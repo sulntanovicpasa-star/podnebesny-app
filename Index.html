@@ -1,1 +1,118 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Podnebesny App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090711;color:#f5efff;font-family:Arial,sans-serif}
+header{padding:22px;text-align:center;background:#151023;border-bottom:1px solid #39245c}
+.logo{font-size:25px;font-weight:bold;color:#c69aff}
+header p{color:#9588a9;font-size:12px}
+main{max-width:650px;margin:auto;padding:18px}
+.card{background:#171222;border:1px solid #35264b;border-radius:17px;padding:18px;margin:14px 0}
+h2{color:#d2aaff}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:10px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
+button{background:#8c4ed0;border:0;font-weight:bold;cursor:pointer}
+button:hover{background:#a66ae8}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:15px 0}
+nav button{background:#241936}
+.page{display:none}
+.page.active{display:block}
+.muted{color:#a99bb9;font-size:13px}
+.item{padding:13px;background:#21182e;border-radius:10px;margin:9px 0}
+footer{text-align:center;color:#766984;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✦ PODNEBESNY APP</div>
+  <p>Твоя собственная цифровая вселенная</p>
+</header>
+
+<main>
+<section id="auth" class="card">
+  <h2>Добро пожаловать!</h2>
+  <p class="muted">Войди или создай демонстрационный профиль.</p>
+  <input id="nickname" placeholder="Твой ник">
+  <input id="password" type="password" placeholder="Пароль">
+  <button onclick="enterApp()">Войти / Регистрация</button>
+  <p class="muted">Это пока демонстрация. Настоящие аккаунты и безопасная авторизация ещё не подключены. Не используй настоящий пароль.</p>
+</section>
+
+<section id="app" style="display:none">
+  <h2 id="welcome">Привет!</h2>
+  <nav>
+    <button onclick="showPage('store')">✦ Магазин</button>
+    <button onclick="showPage('messages')">✉ Мессенджер</button>
+    <button onclick="showPage('support')">☁ Поддержка</button>
+    <button onclick="showPage('search')">⌕ Поиск людей</button>
+    <button onclick="showPage('profile')">♙ Профиль</button>
+  </nav>
+
+  <section id="store" class="page active card">
+    <h2>✦ Поднебесный магазин</h2>
+    <div class="item"><b>DEF</b><p class="muted">Консультации по безопасности сообществ.</p></div>
+    <div class="item"><b>Личности</b><p class="muted">Оформление публичных профилей.</p></div>
+    <div class="item"><b>Юзернеймы</b><p class="muted">Идеи и подбор никнеймов.</p></div>
+    <div class="item"><b>Ники</b><p class="muted">Создание уникального стиля.</p></div>
+  </section>
+
+  <section id="messages" class="page card">
+    <h2>✉ Мессенджер</h2>
+    <p class="muted">Здесь будет личная переписка между пользователями.</p>
+    <input placeholder="Найти собеседника по нику или ID">
+    <div class="item">Пока нет диалогов.</div>
+  </section>
+
+  <section id="support" class="page card">
+    <h2>☁ Поддержка</h2>
+    <p class="muted">Здесь будет отдельный чат с администрацией.</p>
+    <textarea id="supportText" placeholder="Опиши свой вопрос..." style="width:100%;height:100px;background:#0e0a17;color:white;border:1px solid #49345f;border-radius:10px;padding:12px"></textarea>
+    <button onclick="alert('Чат поддержки подключим на следующем этапе!')">Отправить</button>
+  </section>
+
+  <section id="search" class="page card">
+    <h2>⌕ Поиск пользователей</h2>
+    <input placeholder="Введи ник или уникальный ID">
+    <button onclick="alert('Поиск пользователей подключим к базе данных позже!')">Найти</button>
+  </section>
+
+  <section id="profile" class="page card">
+    <h2>♙ Мой профиль</h2>
+    <div class="item">Ник: <b id="profileNick"></b></div>
+    <div class="item">ID: <b>Будет выдан сервером</b></div>
+    <button onclick="logout()">Выйти из профиля</button>
+  </section>
+</section>
+</main>
+
+<footer>Podnebesny App · 2026 · В разработке ✦</footer>
+
+<script>
+function enterApp(){
+  const nick=document.getElementById('nickname').value.trim();
+  const pass=document.getElementById('password').value;
+  if(!nick||!pass){alert('Введи ник и пароль');return;}
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('welcome').textContent='Добро пожаловать, '+nick+'!';
+  document.getElementById('profileNick').textContent=nick;
+}
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function logout(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth').style.display='block';
+  document.getElementById('password').value='';
+}
+</script>
+</body>
+</html>
+
+

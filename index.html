@@ -3,27 +3,31 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Podnebesny App</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090711;color:#f5efff;font-family:Arial,sans-serif}
 header{padding:22px;text-align:center;background:#151023;border-bottom:1px solid #39245c}
 .logo{font-size:25px;font-weight:bold;color:#c69aff}
-header p{color:#9588a9;font-size:12px}
-main{max-width:650px;margin:auto;padding:18px}
+header p,.muted{color:#a99bb9;font-size:13px}
+main{max-width:680px;margin:auto;padding:16px}
 .card{background:#171222;border:1px solid #35264b;border-radius:17px;padding:18px;margin:14px 0}
 h2{color:#d2aaff}
-input,button{width:100%;padding:14px;margin:7px 0;border-radius:10px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
+input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
 button{background:#8c4ed0;border:0;font-weight:bold;cursor:pointer}
-button:hover{background:#a66ae8}
-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:15px 0}
+button.secondary{background:#291d3a;border:1px solid #49345f}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:15px 0}
 nav button{background:#241936}
 .page{display:none}
 .page.active{display:block}
-.muted{color:#a99bb9;font-size:13px}
-.item{padding:13px;background:#21182e;border-radius:10px;margin:9px 0}
+.item{padding:14px;background:#21182e;border-radius:11px;margin:9px 0}
+.profile-head{text-align:center;padding:15px}
+.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #a66ae8;background:#2c2040}
+.online{color:#8ee5a8;font-size:13px}
+.tag{display:inline-block;background:#302044;padding:6px 10px;border-radius:20px;font-size:12px;color:#d6b7ff}
 footer{text-align:center;color:#766984;padding:25px;font-size:12px}
+#avatarInput{display:none}
 </style>
 </head>
 <body>
@@ -36,20 +40,19 @@ footer{text-align:center;color:#766984;padding:25px;font-size:12px}
 <main>
 <section id="auth" class="card">
   <h2>Добро пожаловать!</h2>
-  <p class="muted">Войди или создай демонстрационный профиль.</p>
-  <input id="nickname" placeholder="Твой ник">
+  <p class="muted">Войди в свою цифровую вселенную.</p>
+  <input id="nickname" placeholder="Твой ник" maxlength="24">
   <input id="password" type="password" placeholder="Пароль">
   <button onclick="enterApp()">Войти / Регистрация</button>
-  <p class="muted">Это пока демонстрация. Настоящие аккаунты и безопасная авторизация ещё не подключены. Не используй настоящий пароль.</p>
+  <p class="muted">Демонстрационный режим: настоящая авторизация пока не подключена. Не используй настоящий пароль.</p>
 </section>
 
 <section id="app" style="display:none">
-  <h2 id="welcome">Привет!</h2>
+  <h2 id="welcome">Добро пожаловать!</h2>
   <nav>
     <button onclick="showPage('store')">✦ Магазин</button>
     <button onclick="showPage('messages')">✉ Мессенджер</button>
     <button onclick="showPage('support')">☁ Поддержка</button>
-    <button onclick="showPage('search')">⌕ Поиск людей</button>
     <button onclick="showPage('profile')">♙ Профиль</button>
   </nav>
 
@@ -63,29 +66,48 @@ footer{text-align:center;color:#766984;padding:25px;font-size:12px}
 
   <section id="messages" class="page card">
     <h2>✉ Мессенджер</h2>
-    <p class="muted">Здесь будет личная переписка между пользователями.</p>
-    <input placeholder="Найти собеседника по нику или ID">
+    <p class="muted">Здесь будут личные переписки.</p>
+    <input placeholder="Поиск по нику или ID">
     <div class="item">Пока нет диалогов.</div>
   </section>
 
   <section id="support" class="page card">
     <h2>☁ Поддержка</h2>
-    <p class="muted">Здесь будет отдельный чат с администрацией.</p>
-    <textarea id="supportText" placeholder="Опиши свой вопрос..." style="width:100%;height:100px;background:#0e0a17;color:white;border:1px solid #49345f;border-radius:10px;padding:12px"></textarea>
+    <p class="muted">Отдельное пространство для связи с администрацией.</p>
+    <textarea placeholder="Опиши свой вопрос..." rows="4"></textarea>
     <button onclick="alert('Чат поддержки подключим на следующем этапе!')">Отправить</button>
   </section>
 
-  <section id="search" class="page card">
-    <h2>⌕ Поиск пользователей</h2>
-    <input placeholder="Введи ник или уникальный ID">
-    <button onclick="alert('Поиск пользователей подключим к базе данных позже!')">Найти</button>
+  <section id="profile" class="page card">
+    <div class="profile-head">
+      <img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER">
+      <h2 id="profileNick">Пользователь</h2>
+      <div class="online">● В сети</div>
+      <p class="muted">ID: <b id="profileId"></b></p>
+      <span class="tag">Участник Поднебесья</span>
+    </div>
+
+    <div class="item">
+      <b>О себе</b>
+      <p id="profileBio" class="muted">Пока ничего не указано.</p>
+    </div>
+
+    <button onclick="showPage('edit')">✎ Редактировать профиль</button>
+    <button class="secondary" onclick="logout()">Выйти из аккаунта</button>
   </section>
 
-  <section id="profile" class="page card">
-    <h2>♙ Мой профиль</h2>
-    <div class="item">Ник: <b id="profileNick"></b></div>
-    <div class="item">ID: <b>Будет выдан сервером</b></div>
-    <button onclick="logout()">Выйти из профиля</button>
+  <section id="edit" class="page card">
+    <h2>Настройки профиля</h2>
+    <p class="muted">Измени информацию о себе.</p>
+    <label>Аватарка</label>
+    <button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button>
+    <input id="avatarInput" type="file" accept="image/*">
+    <label>Никнейм</label>
+    <input id="editNick" maxlength="24">
+    <label>Описание</label>
+    <textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
+    <button onclick="saveProfile()">Сохранить изменения</button>
+    <button class="secondary" onclick="showPage('profile')">Назад</button>
   </section>
 </section>
 </main>
@@ -93,26 +115,79 @@ footer{text-align:center;color:#766984;padding:25px;font-size:12px}
 <footer>Podnebesny App · 2026 · В разработке ✦</footer>
 
 <script>
+let user={};
+const defaultAvatar='https://placehold.co/110x110/241936/d2aaff?text=USER';
+
 function enterApp(){
-  const nick=document.getElementById('nickname').value.trim();
-  const pass=document.getElementById('password').value;
-  if(!nick||!pass){alert('Введи ник и пароль');return;}
-  document.getElementById('auth').style.display='none';
-  document.getElementById('app').style.display='block';
-  document.getElementById('welcome').textContent='Добро пожаловать, '+nick+'!';
-  document.getElementById('profileNick').textContent=nick;
+ const nick=document.getElementById('nickname').value.trim();
+ const pass=document.getElementById('password').value;
+ if(!nick||!pass){alert('Введи ник и пароль');return;}
+ let saved=localStorage.getItem('podnebesny_demo_'+nick.toLowerCase());
+ if(saved){
+   user=JSON.parse(saved);
+ }else{
+   user={
+    nick:nick,
+    id:'PN-'+Math.random().toString(36).slice(2,9).toUpperCase(),
+    bio:'Пока ничего не указано.',
+    avatar:defaultAvatar
+   };
+ }
+ document.getElementById('auth').style.display='none';
+ document.getElementById('app').style.display='block';
+ renderProfile();
+ showPage('store');
 }
+
+function renderProfile(){
+ document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
+ document.getElementById('profileNick').textContent=user.nick;
+ document.getElementById('profileId').textContent=user.id;
+ document.getElementById('profileBio').textContent=user.bio;
+ document.getElementById('avatar').src=user.avatar||defaultAvatar;
+ document.getElementById('editNick').value=user.nick;
+ document.getElementById('editBio').value=user.bio;
+}
+
 function showPage(id){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(id==='edit')renderProfile();
 }
+
+document.getElementById('avatarInput').addEventListener('change',function(e){
+ const file=e.target.files[0];
+ if(!file)return;
+ if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ');return;}
+ const reader=new FileReader();
+ reader.onload=function(){
+   user.avatar=reader.result;
+   document.getElementById('avatar').src=reader.result;
+ };
+ reader.readAsDataURL(file);
+});
+
+function saveProfile(){
+ const nick=document.getElementById('editNick').value.trim();
+ const bio=document.getElementById('editBio').value.trim();
+ if(!nick){alert('Ник не может быть пустым');return;}
+ user.nick=nick;
+ user.bio=bio||'Пока ничего не указано.';
+ try{
+   localStorage.setItem('podnebesny_demo_'+nick.toLowerCase(),JSON.stringify(user));
+   renderProfile();
+   showPage('profile');
+   alert('Профиль обновлён!');
+ }catch(e){
+   alert('Не удалось сохранить данные. Возможно, фотография слишком большая.');
+ }
+}
+
 function logout(){
-  document.getElementById('app').style.display='none';
-  document.getElementById('auth').style.display='block';
-  document.getElementById('password').value='';
+ document.getElementById('app').style.display='none';
+ document.getElementById('auth').style.display='block';
+ document.getElementById('password').value='';
 }
 </script>
 </body>
 </html>
-
-

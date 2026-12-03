@@ -4,190 +4,189 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100b1b">
 <title>Podnebesny App</title>
 <style>
+:root{--bg:#090711;--panel:#171222;--panel2:#21182e;--line:#38264f;--accent:#a66ae8;--accent2:#d2aaff;--muted:#a99bb9;--good:#8ee5a8}
 *{box-sizing:border-box}
-body{margin:0;background:#090711;color:#f5efff;font-family:Arial,sans-serif}
-header{padding:22px;text-align:center;background:#151023;border-bottom:1px solid #39245c}
-.logo{font-size:25px;font-weight:bold;color:#c69aff}
-header p,.muted{color:#a99bb9;font-size:13px}
-main{max-width:680px;margin:auto;padding:16px}
-.card{background:#171222;border:1px solid #35264b;border-radius:17px;padding:18px;margin:14px 0}
-h2{color:#d2aaff}
-input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
-button{background:#8c4ed0;border:0;font-weight:bold;cursor:pointer}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#28183d 0,#090711 42%);color:#f5efff;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:22px 16px;text-align:center;background:#151023;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:800;letter-spacing:1px;color:var(--accent2)}
+header p,.muted{color:var(--muted);font-size:13px}
+main{max-width:980px;margin:auto;padding:16px}
+.card{background:rgba(23,18,34,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0003}
+h1,h2,h3{color:var(--accent2);margin-top:0}
+h2{font-size:21px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;border-radius:11px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
+button{padding:12px 15px;border-radius:11px;border:0;background:linear-gradient(135deg,#a66ae8,#7540b5);color:white;font-size:14px;font-weight:700;cursor:pointer}
 button.secondary{background:#291d3a;border:1px solid #49345f}
-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:15px 0}
-nav button{background:#241936}
-.page{display:none}
-.page.active{display:block}
-.item{padding:14px;background:#21182e;border-radius:11px;margin:9px 0}
+button.ghost{background:transparent;border:1px solid #49345f;color:var(--accent2)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
+nav button{background:#241936;border:1px solid #49345f}
+.page{display:none}.page.active{display:block}
+.tag,.pill{display:inline-block;background:#302044;padding:6px 10px;border-radius:20px;font-size:12px;color:#d6b7ff;margin:3px}
+.store-tools{display:grid;grid-template-columns:1fr 170px;gap:8px}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.filters button{padding:8px 11px;font-size:12px}
+.filters button.active{background:#a66ae8}
+.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.product{background:linear-gradient(150deg,#241a34,#171222);border:1px solid #44305c;border-radius:15px;padding:14px;display:flex;flex-direction:column;min-width:0}
+.symbol{height:92px;border-radius:12px;background:radial-gradient(circle,#493065,#21182e 70%);display:grid;place-items:center;font-size:38px;margin-bottom:12px}
+.product h3{font-size:16px;margin:3px 0 7px}
+.product p{font-size:13px;color:var(--muted);line-height:1.45;flex:1}
+.price{font-weight:800;color:#e5caff;font-size:17px;margin:8px 0}
+.product-actions{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}
+.product-actions button{padding:10px}
+.fav{width:42px;font-size:18px;padding:8px;background:#302044}
 .profile-head{text-align:center;padding:15px}
-.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #a66ae8;background:#2c2040}
-.online{color:#8ee5a8;font-size:13px}
-.tag{display:inline-block;background:#302044;padding:6px 10px;border-radius:20px;font-size:12px;color:#d6b7ff}
-footer{text-align:center;color:#766984;padding:25px;font-size:12px}
+.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:#2c2040}
+.online{color:var(--good);font-size:13px}
+.item{padding:14px;background:#21182e;border:1px solid #38264f;border-radius:12px;margin:9px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#05030bcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#171222;border:1px solid #69468d;border-radius:18px;padding:20px}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.order{border-left:3px solid var(--accent);padding:12px;background:#21182e;border-radius:8px;margin:9px 0}
+small{color:var(--muted)}
 #avatarInput{display:none}
+.notice{border:1px solid #60447c;background:#21182e;padding:12px;border-radius:12px;color:#cbb6e3;font-size:13px;line-height:1.5}
+@media(min-width:700px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:440px){main{padding:10px}.card{padding:14px}.store-tools{grid-template-columns:1fr}.product-grid{grid-template-columns:1fr 1fr}.product .symbol{height:75px}.product-actions{grid-template-columns:1fr 40px}.product-actions button:first-child{font-size:12px;padding:9px 5px}}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="logo">✦ PODNEBESNY APP</div>
-  <p>Твоя собственная цифровая вселенная</p>
-</header>
-
+<header><div class="logo">✦ PODNEBESNY APP</div><p>Твоя собственная цифровая вселенная</p></header>
 <main>
 <section id="auth" class="card">
-  <h2>Добро пожаловать!</h2>
-  <p class="muted">Войди в свою цифровую вселенную.</p>
-  <input id="nickname" placeholder="Твой ник" maxlength="24">
-  <input id="password" type="password" placeholder="Пароль">
-  <button onclick="enterApp()">Войти / Регистрация</button>
-  <p class="muted">Демонстрационный режим: настоящая авторизация пока не подключена. Не используй настоящий пароль.</p>
+<h2>Добро пожаловать!</h2><p class="muted">Войди в свою цифровую вселенную.</p>
+<input id="nickname" placeholder="Твой ник" maxlength="24">
+<input id="password" type="password" placeholder="Пароль (демо)">
+<button onclick="enterApp()">Войти / Регистрация</button>
+<p class="muted">Демонстрационный режим: настоящая авторизация пока не подключена. Не используй настоящий пароль. Данные хранятся только в этом браузере.</p>
 </section>
-
 <section id="app" style="display:none">
-  <h2 id="welcome">Добро пожаловать!</h2>
-  <nav>
-    <button onclick="showPage('store')">✦ Магазин</button>
-    <button onclick="showPage('messages')">✉ Мессенджер</button>
-    <button onclick="showPage('support')">☁ Поддержка</button>
-    <button onclick="showPage('profile')">♙ Профиль</button>
-  </nav>
-
-  <section id="store" class="page active card">
-    <h2>✦ Поднебесный магазин</h2>
-    <div class="item"><b>DEF</b><p class="muted">Консультации по безопасности сообществ.</p></div>
-    <div class="item"><b>Личности</b><p class="muted">Оформление публичных профилей.</p></div>
-    <div class="item"><b>Юзернеймы</b><p class="muted">Идеи и подбор никнеймов.</p></div>
-    <div class="item"><b>Ники</b><p class="muted">Создание уникального стиля.</p></div>
-  </section>
-
-  <section id="messages" class="page card">
-    <h2>✉ Мессенджер</h2>
-    <p class="muted">Здесь будут личные переписки.</p>
-    <input placeholder="Поиск по нику или ID">
-    <div class="item">Пока нет диалогов.</div>
-  </section>
-
-  <section id="support" class="page card">
-    <h2>☁ Поддержка</h2>
-    <p class="muted">Отдельное пространство для связи с администрацией.</p>
-    <textarea placeholder="Опиши свой вопрос..." rows="4"></textarea>
-    <button onclick="alert('Чат поддержки подключим на следующем этапе!')">Отправить</button>
-  </section>
-
-  <section id="profile" class="page card">
-    <div class="profile-head">
-      <img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER">
-      <h2 id="profileNick">Пользователь</h2>
-      <div class="online">● В сети</div>
-      <p class="muted">ID: <b id="profileId"></b></p>
-      <span class="tag">Участник Поднебесья</span>
-    </div>
-
-    <div class="item">
-      <b>О себе</b>
-      <p id="profileBio" class="muted">Пока ничего не указано.</p>
-    </div>
-
-    <button onclick="showPage('edit')">✎ Редактировать профиль</button>
-    <button class="secondary" onclick="logout()">Выйти из аккаунта</button>
-  </section>
-
-  <section id="edit" class="page card">
-    <h2>Настройки профиля</h2>
-    <p class="muted">Измени информацию о себе.</p>
-    <label>Аватарка</label>
-    <button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button>
-    <input id="avatarInput" type="file" accept="image/*">
-    <label>Никнейм</label>
-    <input id="editNick" maxlength="24">
-    <label>Описание</label>
-    <textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
-    <button onclick="saveProfile()">Сохранить изменения</button>
-    <button class="secondary" onclick="showPage('profile')">Назад</button>
-  </section>
+<div class="row"><h2 id="welcome">Добро пожаловать!</h2><span class="pill">DEMO</span></div>
+<nav>
+<button onclick="showPage('store')">✦ Магазин</button>
+<button onclick="showPage('favorites')">♡ Избранное</button>
+<button onclick="showPage('orders')">▤ Заявки</button>
+<button onclick="showPage('messages')">✉ Чаты</button>
+<button onclick="showPage('profile')">♙ Профиль</button>
+</nav>
+<section id="store" class="page active card">
+<div class="row"><div><h2>✦ Поднебесный магазин</h2><p class="muted">Выбирай услугу и отправляй заявку продавцу</p></div><span class="tag">Каталог</span></div>
+<div class="store-tools"><input id="search" placeholder="Поиск по товарам..." oninput="renderStore()"><select id="sort" onchange="renderStore()"><option value="default">Сначала рекомендуемые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></div>
+<div class="filters" id="filters"></div>
+<div id="products" class="product-grid"></div>
+<p class="notice">Покупка и оплата на сайте не проводятся. Кнопка заявки поможет связаться с продавцом и уточнить условия до принятия решения.</p>
+</section>
+<section id="favorites" class="page card"><h2>♡ Избранное</h2><div id="favoriteList"></div></section>
+<section id="orders" class="page card"><h2>▤ Мои заявки</h2><p class="muted">Заявки сохраняются только на этом устройстве в демо-режиме.</p><div id="orderList"></div></section>
+<section id="messages" class="page card">
+<h2>✉ Мессенджер</h2><p class="muted">Личные переписки появятся после подключения общей базы данных.</p>
+<div class="item"><b>Связь с продавцом</b><p class="muted">Пока можно отправить заявку из карточки товара или написать администратору через Telegram.</p><a href="https://t.me/cvkme" target="_blank" rel="noopener"><button>Открыть Telegram администратора</button></a></div>
+</section>
+<section id="profile" class="page card">
+<div class="profile-head"><img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER"><h2 id="profileNick">Пользователь</h2><div class="online">● В сети (демо)</div><p class="muted">ID: <b id="profileId"></b></p><span class="tag">Участник Поднебесья</span></div>
+<div class="item"><b>О себе</b><p id="profileBio" class="muted">Пока ничего не указано.</p></div>
+<button onclick="showPage('edit')">✎ Редактировать профиль</button><button class="secondary" onclick="logout()">Выйти из аккаунта</button>
+</section>
+<section id="edit" class="page card"><h2>Настройки профиля</h2>
+<label>Аватарка</label><button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button><input id="avatarInput" type="file" accept="image/*">
+<label>Никнейм</label><input id="editNick" maxlength="24"><label>Описание</label><textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
+<button onclick="saveProfile()">Сохранить изменения</button><button class="secondary" onclick="showPage('profile')">Назад</button></section>
 </section>
 </main>
-
 <footer>Podnebesny App · 2026 · В разработке ✦</footer>
 
+<div class="modal" id="productModal" onclick="if(event.target===this)closeModal()"><div class="modal-box" id="modalContent"></div></div>
+<div class="modal" id="requestModal" onclick="if(event.target===this)closeRequest()"><div class="modal-box">
+<div class="row"><h2>Отправить заявку</h2><button class="ghost" onclick="closeRequest()">✕</button></div>
+<p id="requestProduct" class="muted"></p><input id="requestContact" placeholder="Как с тобой связаться? (например, Telegram)" maxlength="80"><textarea id="requestNote" rows="4" maxlength="500" placeholder="Комментарий продавцу (необязательно)"></textarea>
+<button onclick="submitRequest()">Сохранить заявку</button><p class="muted">Это демо: заявка останется в браузере и автоматически продавцу не отправится.</p>
+</div></div>
 <script>
-let user={};
 const defaultAvatar='https://placehold.co/110x110/241936/d2aaff?text=USER';
-
+let user={},activeCategory='Все',requestingProduct=null;
+const categories=['Все','DEF','Личности','Юзернеймы','Ники'];
+const products=[
+{id:'def1',name:'Консультация по безопасности сообщества',category:'DEF',price:'По договорённости',amount:null,symbol:'🛡️',desc:'Обсуждение базовых настроек защиты, правил и безопасной организации сообщества.'},
+{id:'pers1',name:'Оформление публичного профиля',category:'Личности',price:'По договорённости',amount:null,symbol:'✦',desc:'Помощь с оформлением открытого профиля: описание, стиль, структура и визуальная подача.'},
+{id:'user1',name:'Подбор идей для юзернейма',category:'Юзернеймы',price:'По договорённости',amount:null,symbol:'＠',desc:'Подбор оригинальных идей для публичного ника или названия проекта.'},
+{id:'nick1',name:'Создание никнейма',category:'Ники',price:'По договорённости',amount:null,symbol:'✧',desc:'Подбор вариантов никнейма под желаемый стиль, тематику и длину.'},
+{id:'design1',name:'Идея оформления проекта',category:'Личности',price:'По договорённости',amount:null,symbol:'🎨',desc:'Концепция визуального оформления публичного канала или сообщества.'},
+{id:'def2',name:'Памятка по защите аккаунта',category:'DEF',price:'Бесплатно',amount:0,symbol:'🔐',desc:'Памятка по надёжному паролю, двухфакторной защите и распознаванию подозрительных сообщений.'}
+];
+function storageKey(){return 'podnebesny_demo_'+(user.nick||'').toLowerCase()}
+function readArray(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
 function enterApp(){
- const nick=document.getElementById('nickname').value.trim();
- const pass=document.getElementById('password').value;
- if(!nick||!pass){alert('Введи ник и пароль');return;}
+ const nick=document.getElementById('nickname').value.trim(),pass=document.getElementById('password').value;
+ if(!nick||!pass){alert('Введи ник и пароль');return}
  let saved=localStorage.getItem('podnebesny_demo_'+nick.toLowerCase());
- if(saved){
-   user=JSON.parse(saved);
- }else{
-   user={
-    nick:nick,
-    id:'PN-'+Math.random().toString(36).slice(2,9).toUpperCase(),
-    bio:'Пока ничего не указано.',
-    avatar:defaultAvatar
-   };
- }
- document.getElementById('auth').style.display='none';
- document.getElementById('app').style.display='block';
- renderProfile();
- showPage('store');
+ if(saved){try{user=JSON.parse(saved)}catch(e){user={}}}
+ if(!user.nick){user={nick,id:'PN-'+Math.random().toString(36).slice(2,9).toUpperCase(),bio:'Пока ничего не указано.',avatar:defaultAvatar}}
+ document.getElementById('auth').style.display='none';document.getElementById('app').style.display='block';
+ renderProfile();renderStore();showPage('store');
 }
-
+function persistUser(){try{localStorage.setItem(storageKey(),JSON.stringify(user))}catch(e){alert('Не удалось сохранить данные. Попробуй изображение меньшего размера.')}}
 function renderProfile(){
  document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
- document.getElementById('profileNick').textContent=user.nick;
- document.getElementById('profileId').textContent=user.id;
- document.getElementById('profileBio').textContent=user.bio;
+ document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;
+ document.getElementById('profileBio').textContent=user.bio||'Пока ничего не указано.';
  document.getElementById('avatar').src=user.avatar||defaultAvatar;
- document.getElementById('editNick').value=user.nick;
- document.getElementById('editBio').value=user.bio;
+ document.getElementById('editNick').value=user.nick;document.getElementById('editBio').value=user.bio||'';
 }
-
 function showPage(id){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- if(id==='edit')renderProfile();
+ const page=document.getElementById(id);if(page)page.classList.add('active');
+ if(id==='edit')renderProfile();if(id==='favorites')renderFavorites();if(id==='orders')renderOrders();
 }
-
+function renderStore(){
+ document.getElementById('filters').innerHTML=categories.map(c=>`<button class="${c===activeCategory?'active':'secondary'}" onclick="setCategory('${c}')">${c}</button>`).join('');
+ let list=products.filter(p=>(activeCategory==='Все'||p.category===activeCategory)&&((p.name+' '+p.desc+' '+p.category).toLowerCase().includes(document.getElementById('search').value.toLowerCase())));
+ const sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>(a.amount??999999)-(b.amount??999999));if(sort==='high')list.sort((a,b)=>(b.amount??-1)-(a.amount??-1));
+ const favs=readArray(storageKey()+'_favs');
+ document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="symbol">${p.symbol}</div><span class="pill">${p.category}</span><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><div class="product-actions"><button onclick="openProduct('${p.id}')">Подробнее</button><button class="fav" onclick="toggleFavorite('${p.id}')">${favs.includes(p.id)?'♥':'♡'}</button></div></article>`).join(''):'<div class="empty">Ничего не найдено. Попробуй изменить поиск.</div>';
+}
+function setCategory(c){activeCategory=c;renderStore()}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const fav=readArray(storageKey()+'_favs').includes(id);
+ document.getElementById('modalContent').innerHTML=`<div class="row"><span class="pill">${p.category}</span><button class="ghost" onclick="closeModal()">✕</button></div><div class="symbol">${p.symbol}</div><h2>${escapeHTML(p.name)}</h2><p class="muted">${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><p class="notice">Продавец: администрация Podnebesny App. Уточни детали и условия до принятия решения.</p><div class="modal-actions"><button onclick="startRequest('${p.id}')">Связаться с продавцом</button><button class="secondary" onclick="toggleFavorite('${p.id}');openProduct('${p.id}')">${fav?'♥ В избранном':'♡ В избранное'}</button></div><p class="muted">Внутренний чат подключим вместе с серверной частью.</p>`;
+ document.getElementById('productModal').classList.add('open');
+}
+function closeModal(){document.getElementById('productModal').classList.remove('open')}
+function toggleFavorite(id){let f=readArray(storageKey()+'_favs');f=f.includes(id)?f.filter(x=>x!==id):[...f,id];localStorage.setItem(storageKey()+'_favs',JSON.stringify(f));renderStore();renderFavorites()}
+function renderFavorites(){
+ const f=readArray(storageKey()+'_favs'),list=products.filter(p=>f.includes(p.id));
+ document.getElementById('favoriteList').innerHTML=list.length?list.map(p=>`<div class="item row"><div><b>${escapeHTML(p.name)}</b><p class="muted">${p.price}</p></div><button onclick="openProduct('${p.id}')">Открыть</button></div>`).join(''):'<div class="empty">Пока ничего не добавлено в избранное.</div>';
+}
+function startRequest(id){requestingProduct=products.find(p=>p.id===id);if(!requestingProduct)return;closeModal();document.getElementById('requestProduct').textContent=requestingProduct.name+' · '+requestingProduct.price;document.getElementById('requestContact').value='';document.getElementById('requestNote').value='';document.getElementById('requestModal').classList.add('open')}
+function closeRequest(){document.getElementById('requestModal').classList.remove('open')}
+function submitRequest(){
+ const contact=document.getElementById('requestContact').value.trim(),note=document.getElementById('requestNote').value.trim();
+ if(!contact){alert('Укажи способ связи, например Telegram');return}
+ const orders=readArray(storageKey()+'_orders');orders.unshift({id:'REQ-'+Date.now().toString().slice(-7),product:requestingProduct.name,contact,note,status:'Черновик заявки',date:new Date().toLocaleString('ru-RU')});
+ localStorage.setItem(storageKey()+'_orders',JSON.stringify(orders));closeRequest();alert('Заявка сохранена на этом устройстве. Чтобы связаться с администрацией, открой Telegram.');showPage('orders');renderOrders();
+}
+function renderOrders(){
+ const orders=readArray(storageKey()+'_orders');
+ document.getElementById('orderList').innerHTML=orders.length?orders.map(o=>`<div class="order"><div class="row"><b>${escapeHTML(o.product)}</b><span class="pill">${escapeHTML(o.status)}</span></div><p class="muted">Номер: ${escapeHTML(o.id)} · ${escapeHTML(o.date)}</p><p class="muted">Контакт: ${escapeHTML(o.contact)}</p>${o.note?`<p>${escapeHTML(o.note)}</p>`:''}</div>`).join(''):'<div class="empty">Заявок пока нет.</div>';
+}
 document.getElementById('avatarInput').addEventListener('change',function(e){
- const file=e.target.files[0];
- if(!file)return;
- if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ');return;}
- const reader=new FileReader();
- reader.onload=function(){
-   user.avatar=reader.result;
-   document.getElementById('avatar').src=reader.result;
- };
- reader.readAsDataURL(file);
+ const file=e.target.files[0];if(!file)return;if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ');return}
+ const reader=new FileReader();reader.onload=()=>{user.avatar=reader.result;document.getElementById('avatar').src=reader.result;persistUser()};reader.readAsDataURL(file);
 });
-
 function saveProfile(){
- const nick=document.getElementById('editNick').value.trim();
- const bio=document.getElementById('editBio').value.trim();
- if(!nick){alert('Ник не может быть пустым');return;}
- user.nick=nick;
- user.bio=bio||'Пока ничего не указано.';
- try{
-   localStorage.setItem('podnebesny_demo_'+nick.toLowerCase(),JSON.stringify(user));
-   renderProfile();
-   showPage('profile');
-   alert('Профиль обновлён!');
- }catch(e){
-   alert('Не удалось сохранить данные. Возможно, фотография слишком большая.');
- }
+ const nick=document.getElementById('editNick').value.trim(),bio=document.getElementById('editBio').value.trim();
+ if(!nick){alert('Ник не может быть пустым');return}
+ const oldKey=storageKey();user.nick=nick;user.bio=bio||'Пока ничего не указано.';
+ try{localStorage.setItem('podnebesny_demo_'+nick.toLowerCase(),JSON.stringify(user));if(oldKey!=='podnebesny_demo_'+nick.toLowerCase())localStorage.removeItem(oldKey);renderProfile();showPage('profile');alert('Профиль обновлён!')}catch(e){alert('Не удалось сохранить данные. Возможно, фотография слишком большая.')}
 }
-
-function logout(){
- document.getElementById('app').style.display='none';
- document.getElementById('auth').style.display='block';
- document.getElementById('password').value='';
-}
+function logout(){document.getElementById('app').style.display='none';document.getElementById('auth').style.display='block';document.getElementById('password').value=''}
 </script>
 </body>
 </html>

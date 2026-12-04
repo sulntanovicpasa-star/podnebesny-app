@@ -291,7 +291,16 @@ button{cursor:pointer}
     </div>
     <p id="authStatus" class="muted"></p>
   </div>
-</section>
+</section> <div class="card" id="adminPanel">
+  <h3>🛡️ Админ-панель</h3>
+  <p class="muted">Начисление COINS пользователям</p>
+
+  <input id="adminUsername" class="field" placeholder="Username без @">
+  <input id="adminAmount" class="field" type="number" min="1" max="1000000" placeholder="Количество COINS">
+
+  <button class="btn red block" onclick="adminGiveCoins()">Начислить COINS</button>
+  <p id="adminResult" class="muted"></p>
+</div>
 
 <section id="appScreen" class="hidden">
   <header class="topbar">

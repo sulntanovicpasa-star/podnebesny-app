@@ -53,6 +53,29 @@ small{color:var(--muted)}#avatarInput{display:none}
 @media(min-width:700px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:600px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:190px}.chat-window{min-height:260px}}
 @media(max-width:440px){main{padding:10px}.card{padding:14px}.store-tools{grid-template-columns:1fr}.product-grid{grid-template-columns:1fr 1fr}.product .symbol{height:75px}.product-actions{grid-template-columns:1fr 40px}.product-actions button:first-child{font-size:12px;padding:9px 5px}}
+
+/* Telegram-inspired profile and settings */
+.tg-profile{padding:0!important;overflow:hidden;background:transparent!important;border:0!important;box-shadow:none!important}
+.tg-profile-top{background:linear-gradient(145deg,#241936,#171222);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+.tg-identity{display:flex;align-items:center;gap:16px}
+.tg-avatar{width:82px;height:82px;flex-shrink:0}
+.tg-identity-text h2{margin:0 0 7px;font-size:21px}
+.tg-identity-text small{display:block;color:var(--muted);margin-top:7px;overflow-wrap:anywhere}
+.tg-bio{margin:16px 0 12px;line-height:1.5}
+.tg-edit{width:100%;background:#302044;border:1px solid #624580}
+.tg-section-label{font-size:11px;letter-spacing:1.2px;color:#a99bb9;font-weight:800;margin:18px 5px 8px}
+.tg-settings-group{background:#171222;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tg-setting{width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:transparent;border:0;border-bottom:1px solid #30243f;border-radius:0;padding:14px;color:#f5efff}
+.tg-setting:last-child{border-bottom:0}
+.tg-setting-icon{width:38px;height:38px;border-radius:12px;background:#302044;color:#d2aaff;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.tg-setting span:nth-child(2){display:flex;flex-direction:column;gap:4px;flex:1}
+.tg-setting small{font-size:11px;color:var(--muted);font-weight:400}
+.tg-setting i{font-style:normal;color:#9c8cac;font-size:23px}
+.tg-setting.tg-logout{color:#ffaaaa}
+.tg-setting.tg-logout .tg-setting-icon{color:#ffaaaa;background:#40212b}
+.tg-subpage{min-height:240px}
+@media(min-width:700px){.tg-profile{max-width:680px;margin-left:auto;margin-right:auto}}
+
 </style>
 </head>
 <body>
@@ -92,11 +115,40 @@ small{color:var(--muted)}#avatarInput{display:none}
 <div class="chat-compose"><input id="messageInput" maxlength="2000" placeholder="Сообщение..." disabled><button id="sendButton" onclick="sendMessage()" disabled>➤</button></div></div></div>
 <div id="chatStatus" class="muted"></div>
 </section>
-<section id="profile" class="page card">
-<div class="profile-head"><img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER"><h2 id="profileNick">Пользователь</h2><div class="online">● В сети</div><p class="muted">ID: <b id="profileId"></b></p><span class="tag">Участник Поднебесья</span></div>
-<div class="item"><b>О себе</b><p id="profileBio" class="muted">Пока ничего не указано.</p></div>
-<button onclick="showPage('edit')">✎ Редактировать профиль</button><button class="secondary" onclick="logout()">Выйти из аккаунта</button>
+<section id="profile" class="page card tg-profile">
+<div class="tg-profile-top">
+  <div class="tg-identity">
+    <img id="avatar" class="avatar tg-avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER">
+    <div class="tg-identity-text"><h2 id="profileNick">Пользователь</h2><div class="online">● В сети</div><small>ID: <b id="profileId"></b></small></div>
+  </div>
+  <p id="profileBio" class="muted tg-bio">Пока ничего не указано.</p>
+  <button class="tg-edit" onclick="showPage('edit')">Изменить профиль</button>
+</div>
+<div class="tg-section-label">АККАУНТ</div>
+<div class="tg-settings-group">
+  <button class="tg-setting" onclick="showPage('accountSettings')"><span class="tg-setting-icon">♙</span><span><b>Мой аккаунт</b><small>Имя, никнейм, фотография и описание</small></span><i>›</i></button>
+  <button class="tg-setting" onclick="showPage('privacySettings')"><span class="tg-setting-icon">▣</span><span><b>Конфиденциальность</b><small>Кто может находить и писать тебе</small></span><i>›</i></button>
+  <button class="tg-setting" onclick="showPage('securitySettings')"><span class="tg-setting-icon">♢</span><span><b>Безопасность</b><small>Защита аккаунта и сеанс</small></span><i>›</i></button>
+</div>
+<div class="tg-section-label">НАСТРОЙКИ ПРИЛОЖЕНИЯ</div>
+<div class="tg-settings-group">
+  <button class="tg-setting" onclick="showPage('notificationSettings')"><span class="tg-setting-icon">♧</span><span><b>Уведомления</b><small>Настройки уведомлений</small></span><i>›</i></button>
+  <button class="tg-setting" onclick="showPage('appearanceSettings')"><span class="tg-setting-icon">◐</span><span><b>Оформление</b><small>Тема и внешний вид</small></span><i>›</i></button>
+  <button class="tg-setting" onclick="showPage('chatSettings')"><span class="tg-setting-icon">☏</span><span><b>Настройки чатов</b><small>Сообщения и переписки</small></span><i>›</i></button>
+</div>
+<div class="tg-section-label">ДРУГОЕ</div>
+<div class="tg-settings-group">
+  <button class="tg-setting" onclick="showPage('helpSettings')"><span class="tg-setting-icon">?</span><span><b>Помощь</b><small>Поддержка и информация</small></span><i>›</i></button>
+  <button class="tg-setting tg-logout" onclick="logout()"><span class="tg-setting-icon">⇥</span><span><b>Выйти из аккаунта</b><small>Завершить текущий сеанс</small></span><i>›</i></button>
+</div>
 </section>
+<section id="accountSettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Мой аккаунт</h2><div class="item"><b id="accountNick">Пользователь</b><p class="muted">Управление данными профиля</p></div><button onclick="showPage('edit')">✎ Редактировать профиль</button><div class="item"><b>Уникальный ID</b><p id="accountId" class="muted"></p></div></section>
+<section id="privacySettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Конфиденциальность</h2><div class="notice">Настройки приватности будут подключены к серверу отдельно. Пока не показываем переключатели, которые ещё не влияют на доступ других пользователей.</div></section>
+<section id="securitySettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Безопасность</h2><div class="item"><b>Текущий аккаунт</b><p class="muted">Вход выполнен через Supabase Auth.</p></div><button class="secondary" onclick="logout()">Выйти из аккаунта</button></section>
+<section id="notificationSettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Уведомления</h2><div class="notice">Настройки уведомлений добавим вместе с системой уведомлений о сообщениях и событиях.</div></section>
+<section id="appearanceSettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Оформление</h2><div class="item"><b>Тема приложения</b><p class="muted">Тёмная фиолетовая тема включена.</p></div></section>
+<section id="chatSettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Настройки чатов</h2><div class="notice">Дополнительные параметры появятся вместе с обновлённым мессенджером.</div></section>
+<section id="helpSettings" class="page card tg-subpage"><button class="ghost" onclick="showPage('profile')">← Настройки</button><h2>Помощь</h2><div class="item"><b>Поднебесный</b><p class="muted">Магазин и общение в одном приложении.</p></div></section>
 <section id="edit" class="page card"><h2>Настройки профиля</h2>
 <label>Аватарка</label><button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button><input id="avatarInput" type="file" accept="image/*">
 <label>Никнейм</label><input id="editNick" maxlength="24"><label>Описание</label><textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
@@ -141,7 +193,7 @@ async function signUp(){
  if(!/^[a-zA-Z0-9_А-Яа-яЁё.-]{3,24}$/.test(nick)){setStatus('authStatus','Ник: 3–24 символа, используй буквы, цифры, точку, дефис или _.','error');return}
  setAuthBusy(true);
  try{
-  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{username:nick}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{username:nick}}});
   if(error)throw error;
   if(data.user && data.session){user={id:data.user.id,nick,bio:'Пока ничего не указано.',avatar:defaultAvatar};await saveProfileToDB(true);await openApp();}
   else{setStatus('authStatus','Аккаунт создан. Если Supabase просит подтвердить почту, открой письмо, подтверди адрес и затем войди.','success');}
@@ -179,7 +231,7 @@ async function boot(){
 function persistLocal(){try{localStorage.setItem(localKey()+'_profile',JSON.stringify({nick:user.nick,bio:user.bio}));if(user.avatar)localStorage.setItem('podnebesny_avatar_'+user.id,user.avatar)}catch(e){alert('Не удалось сохранить данные на устройстве. Выбери фотографию меньшего размера.')}}
 function renderProfile(){
  document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
- document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;
+ document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;\n document.getElementById('accountNick').textContent=user.nick;document.getElementById('accountId').textContent=user.id;
  document.getElementById('profileBio').textContent=user.bio||'Пока ничего не указано.';
  document.getElementById('avatar').src=user.avatar||defaultAvatar;
  document.getElementById('editNick').value=user.nick;document.getElementById('editBio').value=user.bio||'';
@@ -275,7 +327,7 @@ async function loadChatList(){
  console.error('CHAT ERROR:', error);
  box.innerHTML='<div class="empty">Ошибка: '+escapeHTML(error.message)+'</div>';
  return;
-   }
+}
  const ids=[...new Set((data||[]).flatMap(m=>[m.sender_id,m.receiver_id]).filter(id=>id!==user.id))];
  if(!ids.length){box.innerHTML='<div class="empty">Пока нет переписок. Найди пользователя выше.</div>';return}
  const {data:profiles}=await db.from('profiles').select('id,username').in('id',ids);

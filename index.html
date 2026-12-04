@@ -188,7 +188,7 @@ async function boot(){
  try{const {data:{session}}=await db.auth.getSession();if(session){await loadCurrentUser(session.user);await openApp()}}
  catch(e){console.warn('Session restore:',e.message)}
 }
-function persistLocal(){try{localStorage.setItem(localKey()+'_profile',JSON.stringify({nick:user.nick,bio:user.bio}));if(user.avatar)localStorage.setItem('podnebesny_avatar_'+user.id,user.avatar)}catch(e){alert('Не удалось сохранить данные на устройстве. Выбери фотографию меньшего размера.')}}
+function persistLocal(){try{localStorage.setItem(localKey()+'_profile',JSON.stringify({nick:user.nick,bio:user.bio}));if(user.avatar)localStorage.setItem('podnebesny_avatar_'+user.id,user.avatar)}catch(e){console.warn('Local profile cache failed:',e.message)}}
 function renderProfile(){
  document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
  document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;
@@ -234,10 +234,40 @@ function renderOrders(){
  const orders=readArray(localKey()+'_orders');
  document.getElementById('orderList').innerHTML=orders.length?orders.map(o=>`<div class="order"><div class="row"><b>${escapeHTML(o.product)}</b><span class="pill">${escapeHTML(o.status)}</span></div><p class="muted">Номер: ${escapeHTML(o.id)} · ${escapeHTML(o.date)}</p><p class="muted">Контакт: ${escapeHTML(o.contact)}</p>${o.note?`<p>${escapeHTML(o.note)}</p>`:''}</div>`).join(''):'<div class="empty">Заявок пока нет.</div>';
 }
-document.getElementById('avatarInput').addEventListener('change',function(e){
- const file=e.target.files[0];if(!file)return;if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ');return}
- const reader=new FileReader();reader.onload=()=>{user.avatar=reader.result;document.getElementById('avatar').src=reader.result;persistLocal()};reader.readAsDataURL(file);
+
+/* Аватар загружается в общий Supabase Storage bucket avatars, а не только на устройство. */
+document.getElementById('avatarInput').addEventListener('change', async function(e){
+ const file=e.target.files?.[0];
+ if(!file||!user||!db)return;
+ if(!file.type.startsWith('image/')){alert('Выбери файл изображения.');this.value='';return}
+ if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ.');this.value='';return}
+ const input=this;
+ input.disabled=true;
+ try{
+  const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
+  const ext=extensions[file.type]||'jpg';
+  const path=user.id+'/avatar-'+Date.now()+'.'+ext;
+  const {data,error}=await db.storage.from('avatars').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+  if(error)throw error;
+  const {data:urlData}=db.storage.from('avatars').getPublicUrl(data.path);
+  const publicUrl=urlData.publicUrl;
+  const previousAvatar=user.avatar;
+  user.avatar=publicUrl;
+  const saved=await saveProfileToDB();
+  if(!saved){user.avatar=previousAvatar;throw new Error('Файл загружен, но ссылка не сохранилась в профиле. Проверь права profiles.')}
+  renderProfile();
+  persistLocal();
+  await loadChatPeerHeader();
+  alert('Аватарка загружена и сохранена для всех пользователей!');
+ }catch(error){
+  console.error('Avatar upload:',error);
+  alert('Не удалось загрузить аватарку: '+(error.message||'неизвестная ошибка'));
+ }finally{
+  input.disabled=false;
+  input.value='';
+ }
 });
+
 async function saveProfile(){
  const nick=document.getElementById('editNick').value.trim(),bio=document.getElementById('editBio').value.trim();
  if(!nick){alert('Ник не может быть пустым');return}
@@ -365,4 +395,4 @@ else{setStatus('authStatus','Supabase подключён. Можно зарег�
 boot();
 </script>
 </body>
-   </html>
+</html>

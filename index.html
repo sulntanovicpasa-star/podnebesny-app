@@ -644,8 +644,6 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
 });
 
-checkSession();
-
 /* =====================================
    КОНЕЦ ЧАСТИ 2
 ===================================== */
@@ -1903,6 +1901,10 @@ $('modal').addEventListener('click',closeModalOutside);
 restoreTheme();
 
 console.log('Podnebesny App: интерфейс загружен');
+  checkSession().catch(error => {
+  console.error('Ошибка запуска:', error);
+  setStatus('Ошибка запуска: ' + error.message);
+});
 
 /* =====================================
    КОНЕЦ ПРИЛОЖЕНИЯ

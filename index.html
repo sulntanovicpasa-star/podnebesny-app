@@ -6,392 +6,1374 @@
 <meta name="theme-color" content="#100b1b">
 <title>Podnebesny App</title>
 <style>
-:root{--bg:#090711;--panel:#171222;--panel2:#21182e;--line:#38264f;--accent:#a66ae8;--accent2:#d2aaff;--muted:#a99bb9;--good:#8ee5a8;--danger:#ff9b9b}
+:root{
+ --bg:#090711;
+ --panel:#171222;
+ --panel2:#21182e;
+ --line:#38264f;
+ --accent:#a66ae8;
+ --accent2:#d2aaff;
+ --muted:#a99bb9;
+ --good:#8ee5a8;
+ --danger:#ff9b9b;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 50% -10%,#28183d 0,#090711 42%);color:#f5efff;font-family:Arial,sans-serif;min-height:100vh}
-header{padding:22px 16px;text-align:center;background:#151023;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.logo{font-size:23px;font-weight:800;letter-spacing:1px;color:var(--accent2)}
-header p,.muted{color:var(--muted);font-size:13px}
-main{max-width:980px;margin:auto;padding:16px}
-.card{background:rgba(23,18,34,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0003}
-h1,h2,h3{color:var(--accent2);margin-top:0}h2{font-size:21px}
-input,textarea,select{width:100%;padding:13px;margin:7px 0;border-radius:11px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
-button{padding:12px 15px;border-radius:11px;border:0;background:linear-gradient(135deg,#a66ae8,#7540b5);color:white;font-size:14px;font-weight:700;cursor:pointer}
-button.secondary{background:#291d3a;border:1px solid #49345f}button.ghost{background:transparent;border:1px solid #49345f;color:var(--accent2)}
+body{
+ margin:0;
+ background:radial-gradient(circle at 50% -10%,#28183d 0,#090711 42%);
+ color:#f5efff;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+}
+header{
+ padding:22px 16px;
+ text-align:center;
+ background:#151023;
+ border-bottom:1px solid var(--line);
+ position:sticky;
+ top:0;
+ z-index:5;
+}
+.logo{
+ font-size:23px;
+ font-weight:800;
+ letter-spacing:1px;
+ color:var(--accent2);
+}
+header p,.muted,small{
+ color:var(--muted);
+ font-size:13px;
+}
+main{max-width:1050px;margin:auto;padding:16px}
+.card{
+ background:rgba(23,18,34,.96);
+ border:1px solid var(--line);
+ border-radius:18px;
+ padding:18px;
+ margin:14px 0;
+ box-shadow:0 10px 30px #0003;
+}
+h1,h2,h3{color:var(--accent2);margin-top:0}
+h2{font-size:21px}
+input,textarea,select{
+ width:100%;
+ padding:13px;
+ margin:7px 0;
+ border-radius:11px;
+ border:1px solid #49345f;
+ background:#0e0a17;
+ color:white;
+ font-size:15px;
+}
+button{
+ padding:11px 14px;
+ border-radius:11px;
+ border:0;
+ background:linear-gradient(135deg,#a66ae8,#7540b5);
+ color:white;
+ font-size:14px;
+ font-weight:700;
+ cursor:pointer;
+}
+button.secondary{
+ background:#291d3a;
+ border:1px solid #49345f;
+}
+button.ghost{
+ background:transparent;
+ border:1px solid #49345f;
+ color:var(--accent2);
+}
+button.danger{
+ background:#542a3a;
+ border:1px solid #874b58;
+}
 button:disabled{opacity:.55;cursor:not-allowed}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}nav button{background:#241936;border:1px solid #49345f}
-.page{display:none}.page.active{display:block}
-.tag,.pill{display:inline-block;background:#302044;padding:6px 10px;border-radius:20px;font-size:12px;color:#d6b7ff;margin:3px}
-.store-tools{display:grid;grid-template-columns:1fr 170px;gap:8px}
-.filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filters button{padding:8px 11px;font-size:12px}.filters button.active{background:#a66ae8}
-.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.product{background:linear-gradient(150deg,#241a34,#171222);border:1px solid #44305c;border-radius:15px;padding:14px;display:flex;flex-direction:column;min-width:0}
-.symbol{height:92px;border-radius:12px;background:radial-gradient(circle,#493065,#21182e 70%);display:grid;place-items:center;font-size:38px;margin-bottom:12px}
-.product h3{font-size:16px;margin:3px 0 7px}.product p{font-size:13px;color:var(--muted);line-height:1.45;flex:1}
-.price{font-weight:800;color:#e5caff;font-size:17px;margin:8px 0}
-.product-actions{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}.product-actions button{padding:10px}.fav{width:42px;font-size:18px;padding:8px;background:#302044}
-.profile-head{text-align:center;padding:15px}.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:#2c2040}
-.online{color:var(--good);font-size:13px}.item{padding:14px;background:#21182e;border:1px solid #38264f;border-radius:12px;margin:9px 0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.empty{text-align:center;padding:28px 12px;color:var(--muted)}
-.modal{position:fixed;inset:0;background:#05030bcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
-.modal.open{display:flex}.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#171222;border:1px solid #69468d;border-radius:18px;padding:20px}
-.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.order{border-left:3px solid var(--accent);padding:12px;background:#21182e;border-radius:8px;margin:9px 0}
-small{color:var(--muted)}#avatarInput{display:none}
-.notice{border:1px solid #60447c;background:#21182e;padding:12px;border-radius:12px;color:#cbb6e3;font-size:13px;line-height:1.5}
-.status{padding:10px;border-radius:10px;margin:10px 0;font-size:13px;line-height:1.45;background:#21182e;border:1px solid var(--line);color:#d9c9eb}
-.status.error{border-color:#874b58;color:#ffc0c0}.status.success{border-color:#416b50;color:#b9f4c8}
-.chat-layout{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.4fr);gap:12px}
-.chat-list{max-height:420px;overflow:auto}.chat-user{width:100%;text-align:left;background:#21182e;border:1px solid #49345f;margin:4px 0;display:flex;align-items:center;gap:10px}
-.chat-user.selected{border-color:var(--accent);background:#302044}
-.chat-user img,.chat-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0}
-.chat-user-info{min-width:0;display:flex;flex-direction:column;gap:3px}
-.chat-user-info small{overflow:hidden;text-overflow:ellipsis}
-.chat-window{border:1px solid var(--line);border-radius:13px;padding:12px;min-height:300px;display:flex;flex-direction:column}
-.chat-messages{overflow:auto;max-height:340px;min-height:180px;display:flex;flex-direction:column;gap:8px;padding:6px}
-.bubble{max-width:85%;padding:10px 12px;border-radius:13px;background:#302044;align-self:flex-start;overflow-wrap:anywhere}
-.bubble.mine{background:#57377b;align-self:flex-end}.bubble small{display:block;margin-top:5px}
-.chat-compose{display:flex;gap:7px;align-items:center}.chat-compose input{margin:7px 0}.chat-compose button{flex-shrink:0}
-.chat-person{display:flex;align-items:center;gap:9px;background:transparent;padding:4px;color:white;text-align:left}
-.chat-person img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:#2c2040}
-.chat-person-name{font-weight:700;color:var(--accent2)}
-.chat-person:disabled{opacity:1;cursor:default}
-.profile-modal-avatar{width:115px;height:115px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:#2c2040}
-@media(min-width:700px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{grid-template-columns:repeat(5,1fr)}}
-@media(max-width:600px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:190px}.chat-window{min-height:260px}}
-@media(max-width:440px){main{padding:10px}.card{padding:14px}.store-tools{grid-template-columns:1fr}.product-grid{grid-template-columns:1fr 1fr}.product .symbol{height:75px}.product-actions{grid-template-columns:1fr 40px}.product-actions button:first-child{font-size:12px;padding:9px 5px}}
+nav{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:8px;
+ margin:15px 0;
+}
+nav button{
+ background:#241936;
+ border:1px solid #49345f;
+}
+.page{display:none}
+.page.active{display:block}
+.tag,.pill{
+ display:inline-block;
+ background:#302044;
+ padding:6px 10px;
+ border-radius:20px;
+ font-size:12px;
+ color:#d6b7ff;
+ margin:3px;
+}
+.store-tools{
+ display:grid;
+ grid-template-columns:1fr 170px;
+ gap:8px;
+}
+.filters{
+ display:flex;
+ gap:7px;
+ flex-wrap:wrap;
+ margin:10px 0;
+}
+.filters button{padding:8px 11px;font-size:12px}
+.filters button.active{background:#a66ae8}
+.product-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin-top:14px;
+}
+.product{
+ background:linear-gradient(150deg,#241a34,#171222);
+ border:1px solid #44305c;
+ border-radius:15px;
+ padding:14px;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+}
+.symbol{
+ height:92px;
+ border-radius:12px;
+ background:radial-gradient(circle,#493065,#21182e 70%);
+ display:grid;
+ place-items:center;
+ font-size:38px;
+ margin-bottom:12px;
+}
+.product h3{font-size:16px;margin:3px 0 7px}
+.product p{
+ font-size:13px;
+ color:var(--muted);
+ line-height:1.45;
+ flex:1;
+}
+.price{
+ font-weight:800;
+ color:#e5caff;
+ font-size:17px;
+ margin:8px 0;
+}
+.product-actions{
+ display:grid;
+ grid-template-columns:1fr auto;
+ gap:7px;
+ margin-top:8px;
+}
+.product-actions button{padding:10px}
+.fav{
+ width:42px;
+ font-size:18px;
+ padding:8px;
+ background:#302044;
+}
+.profile-head{text-align:center;padding:15px}
+.avatar{
+ width:110px;
+ height:110px;
+ border-radius:50%;
+ object-fit:cover;
+ border:3px solid var(--accent);
+ background:#2c2040;
+}
+.online{color:var(--good);font-size:13px}
+.item{
+ padding:14px;
+ background:#21182e;
+ border:1px solid #38264f;
+ border-radius:12px;
+ margin:9px 0;
+}
+.row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ flex-wrap:wrap;
+}
+.empty{
+ text-align:center;
+ padding:25px 12px;
+ color:var(--muted);
+}
+.modal{
+ position:fixed;
+ inset:0;
+ background:#05030bcc;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+ z-index:20;
+}
+.modal.open{display:flex}
+.modal-box{
+ width:min(560px,100%);
+ max-height:90vh;
+ overflow:auto;
+ background:#171222;
+ border:1px solid #69468d;
+ border-radius:18px;
+ padding:20px;
+}
+.modal-actions{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px;
+ margin-top:12px;
+}
+.order{
+ border-left:3px solid var(--accent);
+ padding:12px;
+ background:#21182e;
+ border-radius:8px;
+ margin:9px 0;
+}
+#avatarInput,#groupAvatarInput{display:none}
+.notice,.status{
+ border:1px solid #60447c;
+ background:#21182e;
+ padding:12px;
+ border-radius:12px;
+ color:#cbb6e3;
+ font-size:13px;
+ line-height:1.5;
+}
+.status.error{border-color:#874b58;color:#ffc0c0}
+.status.success{border-color:#416b50;color:#b9f4c8}
+.chat-layout,.group-layout{
+ display:grid;
+ grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);
+ gap:12px;
+}
+.chat-list{max-height:420px;overflow:auto}
+.chat-user{
+ width:100%;
+ text-align:left;
+ background:#21182e;
+ border:1px solid #49345f;
+ margin:4px 0;
+ display:flex;
+ align-items:center;
+ gap:10px;
+}
+.chat-user.selected{
+ border-color:var(--accent);
+ background:#302044;
+}
+.chat-user img,.chat-avatar{
+ width:40px;
+ height:40px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid var(--accent);
+ flex-shrink:0;
+}
+.chat-user-info{
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+ gap:3px;
+}
+.chat-window{
+ border:1px solid var(--line);
+ border-radius:13px;
+ padding:12px;
+ min-height:310px;
+ display:flex;
+ flex-direction:column;
+}
+.chat-messages{
+ overflow:auto;
+ max-height:390px;
+ min-height:180px;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ padding:6px;
+}
+.bubble{
+ max-width:88%;
+ padding:10px 12px;
+ border-radius:13px;
+ background:#302044;
+ align-self:flex-start;
+ overflow-wrap:anywhere;
+}
+.bubble.mine{
+ background:#57377b;
+ align-self:flex-end;
+}
+.bubble small{display:block;margin-top:5px}
+.bubble-actions{
+ display:flex;
+ gap:6px;
+ flex-wrap:wrap;
+ margin-top:7px;
+}
+.bubble-actions button{font-size:11px;padding:6px 8px}
+.chat-compose{
+ display:flex;
+ gap:7px;
+ align-items:center;
+}
+.chat-compose input{margin:7px 0}
+.chat-compose button{flex-shrink:0}
+.chat-person{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ background:transparent;
+ padding:4px;
+ color:white;
+ text-align:left;
+}
+.chat-person img{
+ width:42px;
+ height:42px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid var(--accent);
+}
+.chat-person-name{
+ font-weight:700;
+ color:var(--accent2);
+}
+.profile-modal-avatar{
+ width:115px;
+ height:115px;
+ border-radius:50%;
+ object-fit:cover;
+ border:3px solid var(--accent);
+}
+.group-avatar{
+ width:38px;
+ height:38px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid var(--accent);
+}
+.member-line{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ padding:8px;
+ border-bottom:1px solid var(--line);
+}
+.member-line:last-child{border:0}
+.mini-actions{
+ display:flex;
+ gap:5px;
+ flex-wrap:wrap;
+}
+.mini-actions button{font-size:11px;padding:6px 8px}
+.chat-tabs{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin:12px 0;
+}
+.chat-tabs button.active{background:#a66ae8}
+@media(min-width:700px){
+ .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ nav{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:650px){
+ .chat-layout,.group-layout{grid-template-columns:1fr}
+ .chat-list{max-height:190px}
+ .chat-window{min-height:260px}
+}
+@media(max-width:440px){
+ main{padding:10px}
+ .card{padding:14px}
+ .store-tools{grid-template-columns:1fr}
+ .product-grid{grid-template-columns:1fr 1fr}
+ .product .symbol{height:75px}
+ .product-actions{grid-template-columns:1fr 40px}
+}
 </style>
 </head>
 <body>
-<header><div class="logo">✦ PODNEBESNY APP</div><p>Твоя собственная цифровая вселенная</p></header>
+
+<header>
+ <div class="logo">✦ PODNEBESNY APP</div>
+ <p>Твоя собственная цифровая вселенная</p>
+</header>
+
 <main>
 <section id="auth" class="card">
-<h2>Добро пожаловать!</h2><p class="muted">Войди или создай аккаунт. Ник будет виден другим пользователям, почта — нет.</p>
-<input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта">
-<input id="nickname" placeholder="Твой ник" maxlength="24" autocomplete="username">
-<input id="password" type="password" placeholder="Пароль (не менее 8 символов)" autocomplete="current-password">
-<div class="row"><button type="button" id="signupButton">Регистрация</button><button type="button" class="secondary" id="loginButton">Войти</button></div>
-<div id="authStatus" class="status">Для регистрации понадобится действующий адрес электронной почты. Если включено подтверждение почты, сначала проверь входящие письма.</div>
-<p class="muted">Используется Supabase Auth. Не используй пароль от других важных аккаунтов.</p>
+ <h2>Добро пожаловать!</h2>
+ <p class="muted">Войди или создай аккаунт. Ник будет виден другим пользователям, почта — нет.</p>
+ <input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+ <input id="nickname" placeholder="Твой ник" maxlength="24">
+ <input id="password" type="password" placeholder="Пароль (не менее 8 символов)">
+ <div class="row">
+  <button id="signupButton">Регистрация</button>
+  <button class="secondary" id="loginButton">Войти</button>
+ </div>
+ <div id="authStatus" class="status">Supabase подключается…</div>
+ <p class="muted">Не используй пароль от других важных аккаунтов.</p>
+ </section><section id="app" style="display:none">
+  <div class="card">
+    <h2>Главное меню</h2>
+    <div class="chat-tabs">
+      <button onclick="showPage('store')">Магазин</button>
+      <button onclick="showPage('favorites')">Избранное</button>
+      <button onclick="showPage('orders')">Заказы</button>
+      <button onclick="showPage('chats')">Сообщения</button>
+      <button onclick="showPage('groups')">Группы</button>
+      <button onclick="showPage('profile')">Профиль</button>
+    </div>
+  </div>
+
+  <section id="store" class="card page">
+    <h2>Магазин</h2>
+    <div id="storeItems"></div>
+  </section>
+
+  <section id="favorites" class="card page" style="display:none">
+    <h2>Избранное</h2>
+    <div id="favoriteItems"></div>
+  </section>
+
+  <section id="orders" class="card page" style="display:none">
+    <h2>Мои заказы</h2>
+    <div id="orderItems">Заказов пока нет.</div>
+  </section>
+
+  <section id="chats" class="card page" style="display:none">
+    <h2>Личные сообщения</h2>
+    <input id="userSearch" placeholder="Найти пользователя по нику">
+    <button onclick="searchUsers()">Найти</button>
+    <div id="searchResults"></div>
+    <div class="chat-layout">
+      <div id="chatList" class="chat-list"></div>
+      <div class="chat-window">
+        <div id="chatHeader" class="chat-person">Выбери собеседника</div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-compose">
+          <input id="messageInput" placeholder="Написать сообщение">
+          <button onclick="sendMessage()">Отправить</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="groups" class="card page" style="display:none">
+    <h2>Групповые чаты</h2>
+    <button onclick="openCreateGroup()">Создать группу</button>
+    <div class="group-layout">
+      <div id="groupList" class="chat-list"></div>
+      <div class="chat-window">
+        <div id="groupHeader" class="chat-person">Выбери группу</div>
+        <div id="groupMessages" class="chat-messages"></div>
+        <div class="chat-compose">
+          <input id="groupMessageInput" placeholder="Сообщение в группу">
+          <button onclick="sendGroupMessage()">Отправить</button>
+        </div>
+        <div id="groupMembers"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="profile" class="card page" style="display:none">
+    <h2>Мой профиль</h2>
+    <img id="myAvatar" class="avatar" alt="Аватар">
+    <p id="myId"></p>
+    <input id="profileUsername" placeholder="Никнейм">
+    <textarea id="profileBio" placeholder="О себе"></textarea>
+    <input id="avatarFile" type="file" accept="image/*">
+    <button onclick="saveProfile()">Сохранить профиль</button>
+    <button onclick="uploadAvatar()">Загрузить аватар</button>
+    <button onclick="logout()">Выйти</button>
+  </section>
 </section>
-<section id="app" style="display:none">
-<div class="row"><h2 id="welcome">Добро пожаловать!</h2><span class="pill">ONLINE</span></div>
-<nav>
-<button onclick="showPage('store')">✦ Магазин</button>
-<button onclick="showPage('favorites')">♡ Избранное</button>
-<button onclick="showPage('orders')">▤ Заявки</button>
-<button onclick="showPage('messages')">✉ Чаты</button>
-<button onclick="showPage('profile')">♙ Профиль</button>
-</nav>
-<section id="store" class="page active card">
-<div class="row"><div><h2>✦ Поднебесный магазин</h2><p class="muted">Выбирай услугу и отправляй заявку продавцу</p></div><span class="tag">Каталог</span></div>
-<div class="store-tools"><input id="search" placeholder="Поиск по товарам..." oninput="renderStore()"><select id="sort" onchange="renderStore()"><option value="default">Сначала рекомендуемые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></div>
-<div class="filters" id="filters"></div><div id="products" class="product-grid"></div>
-<p class="notice">Покупка и оплата на сайте не проводятся. Кнопка заявки поможет связаться с продавцом и уточнить условия до принятия решения.</p>
-</section>
-<section id="favorites" class="page card"><h2>♡ Избранное</h2><div id="favoriteList"></div></section>
-<section id="orders" class="page card"><h2>▤ Мои заявки</h2><p class="muted">Заявки сохраняются на этом устройстве.</p><div id="orderList"></div></section>
-<section id="messages" class="page card">
-<h2>✉ Мессенджер</h2><p class="muted">Найди пользователя по нику и начни личную переписку.</p>
-<div class="item"><input id="userSearch" placeholder="Поиск по нику"><button onclick="searchUsers()">Найти пользователя</button><div id="userSearchResults"></div></div>
-<div class="chat-layout"><div class="item"><b>Мои чаты</b><div id="chatList" class="chat-list"><div class="empty">Пока нет переписок.</div></div></div>
-<div class="chat-window"><div class="row"><button class="chat-person" id="chatPersonButton" type="button" onclick="openUserProfile()" disabled><img id="chatAvatar" src="https://placehold.co/110x110/241936/d2aaff?text=USER" alt=""><span class="chat-person-name" id="chatTitle">Выбери собеседника</span></button><small id="chatSub"></small></div><div id="chatMessages" class="chat-messages"><div class="empty">Найди пользователя по нику, чтобы начать чат.</div></div>
-<div class="chat-compose"><input id="messageInput" maxlength="2000" placeholder="Сообщение..." disabled><button id="sendButton" onclick="sendMessage()" disabled>➤</button></div></div></div>
-<div id="chatStatus" class="muted"></div>
-</section>
-<section id="profile" class="page card">
-<div class="profile-head"><img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER"><h2 id="profileNick">Пользователь</h2><div class="online">● В сети</div><p class="muted">ID: <b id="profileId"></b></p><span class="tag">Участник Поднебесья</span></div>
-<div class="item"><b>О себе</b><p id="profileBio" class="muted">Пока ничего не указано.</p></div>
-<button onclick="showPage('edit')">✎ Редактировать профиль</button><button class="secondary" onclick="logout()">Выйти из аккаунта</button>
-</section>
-<section id="edit" class="page card"><h2>Настройки профиля</h2>
-<label>Аватарка</label><button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button><input id="avatarInput" type="file" accept="image/*">
-<label>Никнейм</label><input id="editNick" maxlength="24"><label>Описание</label><textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
-<button onclick="saveProfile()">Сохранить изменения</button><button class="secondary" onclick="showPage('profile')">Назад</button></section>
-</section>
-</main>
-<footer style="text-align:center;padding:20px;color:#a99bb9">Podnebesny App · 2026 · В разработке ✦</footer>
-<div class="modal" id="userProfileModal" onclick="if(event.target===this)closeUserProfile()"><div class="modal-box">
-<div class="row"><h2>Профиль пользователя</h2><button class="ghost" onclick="closeUserProfile()">✕</button></div>
-<div class="profile-head"><img id="viewAvatar" class="profile-modal-avatar" src="https://placehold.co/110x110/241936/d2aaff?text=USER" alt="Аватар пользователя"><h2 id="viewNick">Пользователь</h2><p class="muted" id="viewBio">Пока ничего не указано.</p><small id="viewId"></small></div>
-<button class="secondary" onclick="closeUserProfile()">Закрыть</button>
-</div></div>
-<div class="modal" id="productModal" onclick="if(event.target===this)closeModal()"><div class="modal-box" id="modalContent"></div></div>
-<div class="modal" id="requestModal" onclick="if(event.target===this)closeRequest()"><div class="modal-box">
-<div class="row"><h2>Отправить заявку</h2><button class="ghost" onclick="closeRequest()">✕</button></div>
-<p id="requestProduct" class="muted"></p><input id="requestContact" placeholder="Как с тобой связаться? (например, Telegram)" maxlength="80"><textarea id="requestNote" rows="4" maxlength="500" placeholder="Комментарий продавцу (необязательно)"></textarea>
-<button onclick="submitRequest()">Сохранить заявку</button><p class="muted">Заявка сохраняется на этом устройстве. Автоматическая отправка продавцу пока не настроена.</p>
-</div></div>
+
+<div id="userProfileModal" class="modal" style="display:none">
+  <div class="card">
+    <button onclick="closeModal('userProfileModal')">Закрыть</button>
+    <img id="viewAvatar" class="avatar" alt="Аватар">
+    <h2 id="viewUsername"></h2>
+    <p id="viewBio"></p>
+    <p id="viewUserId"></p>
+    <button id="profileMessageButton">Написать</button>
+  </div>
+</div>
+
+<div id="createGroupModal" class="modal" style="display:none">
+  <div class="card">
+    <h2>Новая группа</h2>
+    <input id="newGroupName" placeholder="Название группы">
+    <textarea id="newGroupDescription" placeholder="Описание"></textarea>
+    <button onclick="createGroup()">Создать</button>
+    <button onclick="closeModal('createGroupModal')">Отмена</button>
+  </div>
+</div>
+
+<div id="addMemberModal" class="modal" style="display:none">
+  <div class="card">
+    <h2>Добавить участника</h2>
+    <input id="memberUsername" placeholder="Никнейм пользователя">
+    <button onclick="addGroupMember()">Добавить</button>
+    <button onclick="closeModal('addMemberModal')">Отмена</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* Публичный ключ Supabase. Никогда не вставляй сюда secret/service_role key. */
-const SUPABASE_URL = 'https://ndehjagaduefndibkybu.supabase.co';
+<script>const SUPABASE_URL = 'https://ndehjagaduefndibkybu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2';
-const supabaseReady = !!(window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_PUBLISHABLE_KEY.trim() && !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_'));
-const db = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
-const defaultAvatar='https://placehold.co/110x110/241936/d2aaff?text=USER';
-let user=null,activeCategory='Все',requestingProduct=null,activeChat=null,realtimeChannel=null,chatRefreshTimer=null;
-const categories=['Все','DEF','Личности','Юзернеймы','Ники'];
-const products=[
-{id:'def1',name:'Консультация по безопасности сообщества',category:'DEF',price:'По договорённости',amount:null,symbol:'🛡️',desc:'Обсуждение базовых настроек защиты, правил и безопасной организации сообщества.'},
-{id:'pers1',name:'Оформление публичного профиля',category:'Личности',price:'По договорённости',amount:null,symbol:'✦',desc:'Помощь с оформлением открытого профиля: описание, стиль, структура и визуальная подача.'},
-{id:'user1',name:'Подбор идей для юзернейма',category:'Юзернеймы',price:'По договорённости',amount:null,symbol:'＠',desc:'Подбор оригинальных идей для публичного ника или названия проекта.'},
-{id:'nick1',name:'Создание никнейма',category:'Ники',price:'По договорённости',amount:null,symbol:'✧',desc:'Подбор вариантов никнейма под желаемый стиль, тематику и длину.'},
-{id:'design1',name:'Идея оформления проекта',category:'Личности',price:'По договорённости',amount:null,symbol:'🎨',desc:'Концепция визуального оформления публичного канала или сообщества.'},
-{id:'def2',name:'Памятка по защите аккаунта',category:'DEF',price:'Бесплатно',amount:0,symbol:'🔐',desc:'Памятка по надёжному паролю, двухфакторной защите и распознаванию подозрительных сообщений.'}
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let user = null;
+let activeChat = null;
+let activeGroup = null;
+let viewedUser = null;
+let currentGroupRole = null;
+
+const $ = id => document.getElementById(id);
+
+function value(id) {
+  return $(id) ? $(id).value.trim() : '';
+}
+
+function setText(id, text) {
+  if ($(id)) $(id).textContent = text ?? '';
+}
+
+function showMessage(message) {
+  alert(message);
+}
+
+function closeModal(id) {
+  if ($(id)) $(id).style.display = 'none';
+}
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(section => {
+    section.style.display = 'none';
+  });
+
+  if ($(page)) $(page).style.display = 'block';
+
+  if (page === 'chats') loadChats();
+  if (page === 'groups') loadGroups();
+  if (page === 'profile') loadMyProfile();
+}
+
+function showApp() {
+  if ($('auth')) $('auth').style.display = 'none';
+  if ($('app')) $('app').style.display = 'block';
+  showPage('store');
+  loadMyProfile();
+  loadChats();
+  loadGroups();
+}
+
+async function signUp() {
+  const email = value('email');
+  const password = value('password');
+  const username = value('username');
+
+  if (!email || !password || !username) {
+    return showMessage('Заполни все поля.');
+  }
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password
+  });
+
+  if (error) return showMessage(error.message);
+
+  if (data.user) {
+    const { error: profileError } = await db
+      .from('profiles')
+      .upsert({
+        id: data.user.id,
+        username,
+        bio: ''
+      });
+
+    if (profileError) {
+      return showMessage('Аккаунт создан, но профиль не сохранился: ' + profileError.message);
+    }
+  }
+
+  showMessage('Регистрация выполнена. Если требуется подтверждение почты, проверь почту.');
+}
+
+async function signIn() {
+  const email = value('email');
+  const password = value('password');
+
+  if (!email || !password) {
+    return showMessage('Введи почту и пароль.');
+  }
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) return showMessage(error.message);
+
+  await boot();
+}
+
+async function boot() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  user = data.session?.user || null;
+
+  if (user) {
+    showApp();
+  } else {
+    if ($('auth')) $('auth').style.display = 'block';
+    if ($('app')) $('app').style.display = 'none';
+  }
+}
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) return showMessage(error.message);
+
+  user = null;
+  activeChat = null;
+  activeGroup = null;
+
+  if ($('app')) $('app').style.display = 'none';
+  if ($('auth')) $('auth').style.display = 'block';
+}
+
+async function loadMyProfile() {
+  if (!user) return;
+
+  const { data, error } = await db
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  if (!data) return;
+
+  if ($('profileUsername')) $('profileUsername').value = data.username || '';
+  if ($('profileBio')) $('profileBio').value = data.bio || '';
+
+  if ($('myId')) {
+    $('myId').textContent = 'ID: ' + user.id;
+  }
+
+  if ($('myAvatar')) {
+    $('myAvatar').src = data.avatar_url || '';
+    $('myAvatar').style.display = data.avatar_url ? 'block' : 'none';
+  }
+}
+
+async function saveProfile() {
+  if (!user) return;
+
+  const username = value('profileUsername');
+  const bio = value('profileBio');
+
+  if (!username) return showMessage('Введи никнейм.');
+
+  const { error } = await db
+    .from('profiles')
+    .upsert({
+      id: user.id,
+      username,
+      bio
+    });
+
+  if (error) return showMessage(error.message);
+
+  showMessage('Профиль сохранён.');
+  await loadMyProfile();
+}
+
+async function uploadAvatar() {
+  if (!user) return;
+
+  const file = $('avatarFile')?.files?.[0];
+
+  if (!file) return showMessage('Сначала выбери изображение.');
+
+  if (!file.type.startsWith('image/')) {
+    return showMessage('Выбери файл изображения.');
+  }
+
+  const extension = file.name.split('.').pop() || 'jpg';
+  const path = `${user.id}/avatar-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await db.storage
+    .from('avatars')
+    .upload(path, file, {
+      upsert: true,
+      contentType: file.type
+    });
+
+  if (uploadError) return showMessage(uploadError.message);
+
+  const { data } = db.storage
+    .from('avatars')
+    .getPublicUrl(path);
+
+  const { error: saveError } = await db
+    .from('profiles')
+    .upsert({
+      id: user.id,
+      avatar_url: data.publicUrl
+    });
+
+  if (saveError) return showMessage(saveError.message);
+
+  showMessage('Аватар загружен.');
+  await loadMyProfile();
+}
+
+const products = [
+  { name: 'Подарок', price: 50 },
+  { name: 'Особый подарок', price: 100 },
+  { name: 'Премиум подарок', price: 250 }
 ];
-function localKey(){return 'podnebesny_local_'+(user?.id||'guest')}
-function readArray(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
-function setStatus(id,msg,type=''){const el=document.getElementById(id);if(el){el.textContent=msg;el.className='status'+(type?' '+type:'')}}
-function authError(error){return error?.message||'Не удалось выполнить действие. Проверь подключение и настройки Supabase.'}
-function validSetup(){if(!db){setStatus('authStatus','Сначала проверь Publishable key в коде сайта. Не используй Secret или service_role key.','error');return false}return true}
-async function signUp(){
- if(!validSetup())return;
- const email=document.getElementById('authEmail').value.trim(),nick=document.getElementById('nickname').value.trim(),password=document.getElementById('password').value;
- if(!email||!nick||password.length<8){setStatus('authStatus','Заполни почту и ник. Пароль должен содержать не менее 8 символов.','error');return}
- if(!/^[a-zA-Z0-9_А-Яа-яЁё.-]{3,24}$/.test(nick)){setStatus('authStatus','Ник: 3–24 символа, используй буквы, цифры, точку, дефис или _.','error');return}
- setAuthBusy(true);
- try{
-  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{username:nick}}});
-  if(error)throw error;
-  if(data.user&&data.session){user={id:data.user.id,nick,bio:'Пока ничего не указано.',avatar:defaultAvatar};await saveProfileToDB(true);await openApp();}
-  else{setStatus('authStatus','Аккаунт создан. Если Supabase просит подтвердить почту, открой письмо, подтверди адрес и затем войди.','success');}
- }catch(e){setStatus('authStatus',authError(e),'error')}finally{setAuthBusy(false)}
-}
-async function signIn(){
- if(!validSetup())return;
- const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('password').value;
- if(!email||!password){setStatus('authStatus','Введи почту и пароль.','error');return}
- setAuthBusy(true);
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await loadCurrentUser(data.user);await openApp();}
- catch(e){setStatus('authStatus',authError(e),'error')}finally{setAuthBusy(false)}
-}
-function setAuthBusy(b){document.getElementById('signupButton').disabled=b;document.getElementById('loginButton').disabled=b}
-async function loadCurrentUser(authUser){
- const {data,error}=await db.from('profiles').select('id,username,bio,avatar_url').eq('id',authUser.id).maybeSingle();
- if(error)console.warn('Profile read:',error.message);
- user={id:authUser.id,nick:data?.username||authUser.user_metadata?.username||'Пользователь',bio:data?.bio||'Пока ничего не указано.',avatar:data?.avatar_url||localStorage.getItem('podnebesny_avatar_'+authUser.id)||defaultAvatar};
- if(!data){const {error:insertError}=await db.from('profiles').insert({id:authUser.id,username:user.nick,bio:user.bio,avatar_url:user.avatar===defaultAvatar?null:user.avatar});if(insertError)console.warn('Profile create:',insertError.message)}
-}
-async function saveProfileToDB(isNew=false){
- const payload={id:user.id,username:user.nick,bio:user.bio||'Пока ничего не указано.',avatar_url:user.avatar&&user.avatar!==defaultAvatar?user.avatar:null};
- const {error}=await db.from('profiles').upsert(payload,{onConflict:'id'});
- if(error){if(isNew)throw error;console.warn('Profile save:',error.message);return false}return true;
-}
-async function openApp(){
- document.getElementById('auth').style.display='none';document.getElementById('app').style.display='block';
- renderProfile();renderStore();showPage('store');await loadChatList();subscribeRealtime();
-}
-async function boot(){
- if(!db)return;
- try{const {data:{session}}=await db.auth.getSession();if(session){await loadCurrentUser(session.user);await openApp()}}
- catch(e){console.warn('Session restore:',e.message)}
-}
-function persistLocal(){try{localStorage.setItem(localKey()+'_profile',JSON.stringify({nick:user.nick,bio:user.bio}));if(user.avatar)localStorage.setItem('podnebesny_avatar_'+user.id,user.avatar)}catch(e){console.warn('Local profile cache failed:',e.message)}}
-function renderProfile(){
- document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
- document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;
- document.getElementById('profileBio').textContent=user.bio||'Пока ничего не указано.';
- document.getElementById('avatar').src=user.avatar||defaultAvatar;
- document.getElementById('editNick').value=user.nick;document.getElementById('editBio').value=user.bio||'';
-}
-function showPage(id){
- document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- const page=document.getElementById(id);if(page)page.classList.add('active');
- if(id==='edit')renderProfile();if(id==='favorites')renderFavorites();if(id==='orders')renderOrders();if(id==='messages')loadChatList();
-}
-function renderStore(){
- document.getElementById('filters').innerHTML=categories.map(c=>`<button class="${c===activeCategory?'active':'secondary'}" onclick="setCategory('${c}')">${c}</button>`).join('');
- let list=products.filter(p=>(activeCategory==='Все'||p.category===activeCategory)&&((p.name+' '+p.desc+' '+p.category).toLowerCase().includes(document.getElementById('search').value.toLowerCase())));
- const sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>(a.amount??999999)-(b.amount??999999));if(sort==='high')list.sort((a,b)=>(b.amount??-1)-(a.amount??-1));
- const favs=readArray(localKey()+'_favs');
- document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="symbol">${p.symbol}</div><span class="pill">${p.category}</span><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><div class="product-actions"><button onclick="openProduct('${p.id}')">Подробнее</button><button class="fav" onclick="toggleFavorite('${p.id}')">${favs.includes(p.id)?'♥':'♡'}</button></div></article>`).join(''):'<div class="empty">Ничего не найдено. Попробуй изменить поиск.</div>';
-}
-function setCategory(c){activeCategory=c;renderStore()}
-function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openProduct(id){
- const p=products.find(x=>x.id===id);if(!p)return;
- const fav=readArray(localKey()+'_favs').includes(id);
- document.getElementById('modalContent').innerHTML=`<div class="row"><span class="pill">${p.category}</span><button class="ghost" onclick="closeModal()">✕</button></div><div class="symbol">${p.symbol}</div><h2>${escapeHTML(p.name)}</h2><p class="muted">${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><p class="notice">Продавец: администрация Podnebesny App. Уточни детали и условия до принятия решения.</p><div class="modal-actions"><button onclick="startRequest('${p.id}')">Связаться с продавцом</button><button class="secondary" onclick="toggleFavorite('${p.id}');openProduct('${p.id}')">${fav?'♥ В избранном':'♡ В избранное'}</button></div><p class="muted">Внутренний чат доступен во вкладке «Чаты» после регистрации.</p>`;
- document.getElementById('productModal').classList.add('open');
-}
-function closeModal(){document.getElementById('productModal').classList.remove('open')}
-function toggleFavorite(id){let f=readArray(localKey()+'_favs');f=f.includes(id)?f.filter(x=>x!==id):[...f,id];localStorage.setItem(localKey()+'_favs',JSON.stringify(f));renderStore();renderFavorites()}
-function renderFavorites(){
- const f=readArray(localKey()+'_favs'),list=products.filter(p=>f.includes(p.id));
- document.getElementById('favoriteList').innerHTML=list.length?list.map(p=>`<div class="item row"><div><b>${escapeHTML(p.name)}</b><p class="muted">${p.price}</p></div><button onclick="openProduct('${p.id}')">Открыть</button></div>`).join(''):'<div class="empty">Пока ничего не добавлено в избранное.</div>';
-}
-function startRequest(id){requestingProduct=products.find(p=>p.id===id);if(!requestingProduct)return;closeModal();document.getElementById('requestProduct').textContent=requestingProduct.name+' · '+requestingProduct.price;document.getElementById('requestContact').value='';document.getElementById('requestNote').value='';document.getElementById('requestModal').classList.add('open')}
-function closeRequest(){document.getElementById('requestModal').classList.remove('open')}
-function submitRequest(){
- const contact=document.getElementById('requestContact').value.trim(),note=document.getElementById('requestNote').value.trim();
- if(!contact){alert('Укажи способ связи, например Telegram');return}
- const orders=readArray(localKey()+'_orders');orders.unshift({id:'REQ-'+Date.now().toString().slice(-7),product:requestingProduct.name,contact,note,status:'Черновик заявки',date:new Date().toLocaleString('ru-RU')});
- localStorage.setItem(localKey()+'_orders',JSON.stringify(orders));closeRequest();alert('Заявка сохранена на этом устройстве. Автоматически продавцу она не отправляется.');showPage('orders');renderOrders();
-}
-function renderOrders(){
- const orders=readArray(localKey()+'_orders');
- document.getElementById('orderList').innerHTML=orders.length?orders.map(o=>`<div class="order"><div class="row"><b>${escapeHTML(o.product)}</b><span class="pill">${escapeHTML(o.status)}</span></div><p class="muted">Номер: ${escapeHTML(o.id)} · ${escapeHTML(o.date)}</p><p class="muted">Контакт: ${escapeHTML(o.contact)}</p>${o.note?`<p>${escapeHTML(o.note)}</p>`:''}</div>`).join(''):'<div class="empty">Заявок пока нет.</div>';
+
+function renderStore() {
+  if (!$('storeItems')) return;
+
+  $('storeItems').innerHTML = products.map((product, index) => `
+    <div class="card">
+      <h3>${product.name}</h3>
+      <p>Цена: ${product.price} монет</p>
+      <button onclick="buyProduct(${index})">Купить</button>
+      <button onclick="addFavorite(${index})">В избранное</button>
+    </div>
+  `).join('');
 }
 
-/* Аватар загружается в общий Supabase Storage bucket avatars, а не только на устройство. */
-document.getElementById('avatarInput').addEventListener('change', async function(e){
- const file=e.target.files?.[0];
- if(!file||!user||!db)return;
- if(!file.type.startsWith('image/')){alert('Выбери файл изображения.');this.value='';return}
- if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ.');this.value='';return}
- const input=this;
- input.disabled=true;
- try{
-  const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
-  const ext=extensions[file.type]||'jpg';
-  const path=user.id+'/avatar-'+Date.now()+'.'+ext;
-  const {data,error}=await db.storage.from('avatars').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
-  if(error)throw error;
-  const {data:urlData}=db.storage.from('avatars').getPublicUrl(data.path);
-  const publicUrl=urlData.publicUrl;
-  const previousAvatar=user.avatar;
-  user.avatar=publicUrl;
-  const saved=await saveProfileToDB();
-  if(!saved){user.avatar=previousAvatar;throw new Error('Файл загружен, но ссылка не сохранилась в профиле. Проверь права profiles.')}
-  renderProfile();
-  persistLocal();
-  await loadChatPeerHeader();
-  alert('Аватарка загружена и сохранена для всех пользователей!');
- }catch(error){
-  console.error('Avatar upload:',error);
-  alert('Не удалось загрузить аватарку: '+(error.message||'неизвестная ошибка'));
- }finally{
-  input.disabled=false;
-  input.value='';
- }
+function addFavorite(index) {
+  const favorites = JSON.parse(localStorage.getItem('podnebesnyFavorites') || '[]');
+
+  if (!favorites.includes(index)) favorites.push(index);
+
+  localStorage.setItem('podnebesnyFavorites', JSON.stringify(favorites));
+  renderFavorites();
+  showMessage('Добавлено в избранное.');
+}
+
+function renderFavorites() {
+  if (!$('favoriteItems')) return;
+
+  const favorites = JSON.parse(localStorage.getItem('podnebesnyFavorites') || '[]');
+
+  $('favoriteItems').innerHTML = favorites.length
+    ? favorites.map(index => `
+        <div class="card">
+          <h3>${products[index]?.name || 'Товар'}</h3>
+          <p>${products[index]?.price || 0} монет</p>
+        </div>
+      `).join('')
+    : 'Избранное пока пустое.';
+}
+
+function buyProduct(index) {
+  showMessage('Магазин пока работает в демонстрационном режиме. Покупки ещё не подключены.');
+}
+
+renderStore();
+renderFavorites();async function searchUsers() {
+  if (!user) return;
+
+  const query = value('userSearch');
+  if (!query) return showMessage('Введи никнейм.');
+
+  const { data, error } = await db
+    .from('profiles')
+    .select('id, username, avatar_url, bio')
+    .ilike('username', `%${query}%`)
+    .neq('id', user.id)
+    .limit(20);
+
+  if (error) return showMessage(error.message);
+
+  $('searchResults').innerHTML = '';
+
+  if (!data || !data.length) {
+    $('searchResults').textContent = 'Пользователи не найдены.';
+    return;
+  }
+
+  data.forEach(profile => {
+    const item = document.createElement('div');
+    item.className = 'chat-user';
+
+    const name = document.createElement('span');
+    name.textContent = profile.username || 'Без ника';
+    name.onclick = () => openUserProfile(profile.id);
+
+    const button = document.createElement('button');
+    button.textContent = 'Написать';
+    button.onclick = () => openChat(profile.id);
+
+    item.append(name, button);
+    $('searchResults').appendChild(item);
+  });
+}
+
+async function openUserProfile(id) {
+  const { data, error } = await db
+    .from('profiles')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) return showMessage(error.message);
+  if (!data) return showMessage('Профиль не найден.');
+
+  viewedUser = data;
+
+  $('viewUsername').textContent = data.username || 'Без ника';
+  $('viewBio').textContent = data.bio || 'Описание отсутствует';
+  $('viewUserId').textContent = 'ID: ' + data.id;
+
+  $('viewAvatar').src = data.avatar_url || '';
+  $('viewAvatar').style.display = data.avatar_url ? 'block' : 'none';
+
+  $('profileMessageButton').onclick = () => {
+    closeModal('userProfileModal');
+    openChat(data.id);
+  };
+
+  $('userProfileModal').style.display = 'flex';
+}
+
+async function openChat(otherUserId) {
+  if (!user || otherUserId === user.id) return;
+
+  activeChat = otherUserId;
+
+  const { data: profile } = await db
+    .from('profiles')
+    .select('username, avatar_url')
+    .eq('id', otherUserId)
+    .maybeSingle();
+
+  $('chatHeader').innerHTML = '';
+
+  const name = document.createElement('span');
+  name.textContent = profile?.username || 'Пользователь';
+  name.onclick = () => openUserProfile(otherUserId);
+
+  const avatar = document.createElement('img');
+  avatar.className = 'avatar';
+  avatar.src = profile?.avatar_url || '';
+  avatar.alt = 'Аватар';
+  avatar.onclick = () => openUserProfile(otherUserId);
+
+  $('chatHeader').append(avatar, name);
+
+  await loadMessages();
+}
+
+async function loadMessages() {
+  if (!user || !activeChat) return;
+
+  const { data: hidden, error: hiddenError } = await db
+    .from('message_hidden')
+    .select('message_id')
+    .eq('user_id', user.id);
+
+  if (hiddenError) return showMessage(hiddenError.message);
+
+  const hiddenIds = new Set((hidden || []).map(item => item.message_id));
+
+  const { data, error } = await db
+    .from('messages')
+    .select('*')
+    .or(
+      `and(sender_id.eq.${user.id},receiver_id.eq.${activeChat}),and(sender_id.eq.${activeChat},receiver_id.eq.${user.id})`
+    )
+    .order('created_at', { ascending: true });
+
+  if (error) return showMessage(error.message);
+
+  $('chatMessages').innerHTML = '';
+
+  (data || []).forEach(message => {
+    if (!hiddenIds.has(message.id)) renderMessage(message);
+  });
+
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+
+function renderMessage(message) {
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const text = document.createElement('p');
+  text.textContent = message.body || '';
+
+  const date = document.createElement('small');
+  date.textContent = new Date(message.created_at).toLocaleString();
+
+  const actions = document.createElement('div');
+  actions.className = 'bubble-actions';
+
+  const hideButton = document.createElement('button');
+  hideButton.textContent = 'Удалить у себя';
+  hideButton.onclick = () => hideMessage(message.id);
+
+  actions.appendChild(hideButton);
+
+  if (message.sender_id === user.id) {
+    const deleteButton = document.createElement('button');
+    deleteButton.textContent = 'Удалить у обоих';
+    deleteButton.onclick = () => deleteMessageForEveryone(message.id);
+    actions.appendChild(deleteButton);
+  }
+
+  bubble.append(text, date, actions);
+  $('chatMessages').appendChild(bubble);
+}
+
+async function sendMessage() {
+  if (!user || !activeChat) return showMessage('Сначала открой чат.');
+
+  const body = value('messageInput');
+  if (!body) return;
+
+  const { error } = await db.from('messages').insert({
+    sender_id: user.id,
+    receiver_id: activeChat,
+    body
+  });
+
+  if (error) return showMessage(error.message);
+
+  $('messageInput').value = '';
+  await loadMessages();
+  await loadChats();
+}
+
+async function hideMessage(messageId) {
+  const { error } = await db.from('message_hidden').upsert({
+    message_id: messageId,
+    user_id: user.id
+  });
+
+  if (error) return showMessage(error.message);
+
+  await loadMessages();
+}
+
+async function deleteMessageForEveryone(messageId) {
+  if (!confirm('Удалить сообщение у обоих участников?')) return;
+
+  const { error } = await db
+    .from('messages')
+    .delete()
+    .eq('id', messageId)
+    .eq('sender_id', user.id);
+
+  if (error) return showMessage(error.message);
+
+  await loadMessages();
+}
+
+async function loadChats() {
+  if (!user || !$('chatList')) return;
+
+  const { data, error } = await db
+    .from('messages')
+    .select('sender_id, receiver_id, created_at')
+    .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+    .order('created_at', { ascending: false });
+
+  if (error) return showMessage(error.message);
+
+  const ids = [...new Set((data || []).map(message =>
+    message.sender_id === user.id ? message.receiver_id : message.sender_id
+  ).filter(id => id && id !== user.id))];
+
+  $('chatList').innerHTML = '';
+
+  if (!ids.length) {
+    $('chatList').textContent = 'Пока нет переписок. Найди пользователя выше.';
+    return;
+  }
+
+  const { data: profiles } = await db
+    .from('profiles')
+    .select('id, username, avatar_url')
+    .in('id', ids);
+
+  (profiles || []).forEach(profile => {
+    const item = document.createElement('div');
+    item.className = 'chat-user';
+
+    const name = document.createElement('span');
+    name.textContent = profile.username || 'Без ника';
+    name.onclick = () => openChat(profile.id);
+
+    const button = document.createElement('button');
+    button.textContent = 'Открыть';
+    button.onclick = () => openChat(profile.id);
+
+    item.append(name, button);
+    $('chatList').appendChild(item);
+  });
+}
+
+async function loadGroups() {
+  if (!user || !$('groupList')) return;
+
+  const { data: memberships, error } = await db
+    .from('group_members')
+    .select('group_id, role')
+    .eq('user_id', user.id);
+
+  if (error) return showMessage(error.message);
+
+  $('groupList').innerHTML = '';
+
+  if (!memberships?.length) {
+    $('groupList').textContent = 'Ты пока не состоишь в группах.';
+    return;
+  }
+
+  const ids = memberships.map(item => item.group_id);
+
+  const { data: groups, error: groupError } = await db
+    .from('groups')
+    .select('*')
+    .in('id', ids);
+
+  if (groupError) return showMessage(groupError.message);
+
+  (groups || []).forEach(group => {
+    const button = document.createElement('button');
+    button.className = 'chat-user';
+    button.textContent = group.name;
+    button.onclick = () => openGroup(group.id);
+    $('groupList').appendChild(button);
+  });
+}
+
+async function openCreateGroup() {
+  $('createGroupModal').style.display = 'flex';
+}
+
+async function createGroup() {
+  const name = value('newGroupName');
+  const description = value('newGroupDescription');
+
+  if (!name) return showMessage('Введи название группы.');
+
+  const { error } = await db.rpc('create_group', {
+    p_name: name,
+    p_description: description
+  });
+
+  if (error) return showMessage(error.message);
+
+  closeModal('createGroupModal');
+  $('newGroupName').value = '';
+  $('newGroupDescription').value = '';
+
+  showMessage('Группа создана.');
+  await loadGroups();
+ }async function openGroup(groupId) {
+  activeGroup = groupId;
+
+  const { data: group, error } = await db
+    .from('groups')
+    .select('*')
+    .eq('id', groupId)
+    .single();
+
+  if (error) return showMessage(error.message);
+
+  $('groupHeader').textContent = group.name;
+
+  const { data: membership } = await db
+    .from('group_members')
+    .select('role')
+    .eq('group_id', groupId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  currentGroupRole = membership?.role || 'member';
+
+  await loadGroupMessages();
+  await loadGroupMembers();
+}
+
+async function loadGroupMessages() {
+  if (!activeGroup) return;
+
+  const { data: hidden, error: hiddenError } = await db
+    .from('group_message_hidden')
+    .select('message_id')
+    .eq('user_id', user.id);
+
+  if (hiddenError) return showMessage(hiddenError.message);
+
+  const hiddenIds = new Set((hidden || []).map(item => item.message_id));
+
+  const { data, error } = await db
+    .from('group_messages')
+    .select('*')
+    .eq('group_id', activeGroup)
+    .order('created_at', { ascending: true });
+
+  if (error) return showMessage(error.message);
+
+  $('groupMessages').innerHTML = '';
+
+  (data || []).forEach(message => {
+    if (hiddenIds.has(message.id)) return;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    const text = document.createElement('p');
+    text.textContent = message.body;
+
+    const date = document.createElement('small');
+    date.textContent = new Date(message.created_at).toLocaleString();
+
+    const hide = document.createElement('button');
+    hide.textContent = 'Удалить у себя';
+    hide.onclick = () => hideGroupMessage(message.id);
+
+    bubble.append(text, date, hide);
+
+    if (message.sender_id === user.id || currentGroupRole === 'owner' || currentGroupRole === 'admin') {
+      const remove = document.createElement('button');
+      remove.textContent = 'Удалить для всех';
+      remove.onclick = () => deleteGroupMessage(message.id);
+      bubble.appendChild(remove);
+    }
+
+    $('groupMessages').appendChild(bubble);
+  });
+
+  $('groupMessages').scrollTop = $('groupMessages').scrollHeight;
+}
+
+async function sendGroupMessage() {
+  if (!activeGroup) return showMessage('Сначала выбери группу.');
+
+  const body = value('groupMessageInput');
+  if (!body) return;
+
+  const { error } = await db.from('group_messages').insert({
+    group_id: activeGroup,
+    sender_id: user.id,
+    body
+  });
+
+  if (error) return showMessage(error.message);
+
+  $('groupMessageInput').value = '';
+  await loadGroupMessages();
+}
+
+async function hideGroupMessage(messageId) {
+  const { error } = await db.from('group_message_hidden').insert({
+    message_id: messageId,
+    user_id: user.id
+  });
+
+  if (error) return showMessage(error.message);
+
+  await loadGroupMessages();
+}
+
+async function deleteGroupMessage(messageId) {
+  if (!confirm('Удалить сообщение для всех участников?')) return;
+
+  const { error } = await db
+    .from('group_messages')
+    .delete()
+    .eq('id', messageId);
+
+  if (error) return showMessage(error.message);
+
+  await loadGroupMessages();
+}
+
+async function loadGroupMembers() {
+  if (!activeGroup) return;
+
+  const { data, error } = await db
+    .from('group_members')
+    .select('user_id, role')
+    .eq('group_id', activeGroup);
+
+  if (error) return showMessage(error.message);
+
+  $('groupMembers').innerHTML = '<h3>Участники</h3>';
+
+  for (const member of data || []) {
+    const { data: profile } = await db
+      .from('profiles')
+      .select('username')
+      .eq('id', member.user_id)
+      .maybeSingle();
+
+    const line = document.createElement('div');
+    line.className = 'member-line';
+
+    const label = document.createElement('span');
+    label.textContent = `${profile?.username || 'Пользователь'} — ${member.role}`;
+
+    line.appendChild(label);
+
+    if (currentGroupRole === 'owner' && member.role !== 'owner') {
+      const adminButton = document.createElement('button');
+      adminButton.textContent = member.role === 'admin' ? 'Снять админа' : 'Назначить админом';
+      adminButton.onclick = () => changeMemberRole(member.user_id, member.role);
+      line.appendChild(adminButton);
+    }
+
+    if (
+      (currentGroupRole === 'owner' || currentGroupRole === 'admin') &&
+      member.role !== 'owner' &&
+      member.user_id !== user.id
+    ) {
+      const removeButton = document.createElement('button');
+      removeButton.textContent = 'Исключить';
+      removeButton.onclick = () => removeMember(member.user_id);
+      line.appendChild(removeButton);
+    }
+
+    $('groupMembers').appendChild(line);
+  }
+
+  if (currentGroupRole === 'owner' || currentGroupRole === 'admin') {
+    const addButton = document.createElement('button');
+    addButton.textContent = 'Добавить участника';
+    addButton.onclick = () => {
+      $('addMemberModal').style.display = 'flex';
+    };
+    $('groupMembers').appendChild(addButton);
+  }
+
+  if (currentGroupRole !== 'owner') {
+    const leaveButton = document.createElement('button');
+    leaveButton.textContent = 'Покинуть группу';
+    leaveButton.onclick = leaveGroup;
+    $('groupMembers').appendChild(leaveButton);
+  }
+}
+
+async function changeMemberRole(memberId, oldRole) {
+  const newRole = oldRole === 'admin' ? 'member' : 'admin';
+
+  const { error } = await db.rpc('set_group_member_role', {
+    p_group_id: activeGroup,
+    p_user_id: memberId,
+    p_role: newRole
+  });
+
+  if (error) return showMessage(error.message);
+
+  await loadGroupMembers();
+}
+
+async function removeMember(memberId) {
+  if (!confirm('Исключить участника из группы?')) return;
+
+  const { error } = await db.rpc('remove_group_member', {
+    p_group_id: activeGroup,
+    p_user_id: memberId
+  });
+
+  if (error) return showMessage(error.message);
+
+  await loadGroupMembers();
+}
+
+async function addGroupMember() {
+  const username = value('memberUsername');
+
+  if (!username) return showMessage('Введи никнейм.');
+
+  const { data: profile, error } = await db
+    .from('profiles')
+    .select('id, username')
+    .ilike('username', username)
+    .maybeSingle();
+
+  if (error) return showMessage(error.message);
+  if (!profile) return showMessage('Пользователь не найден.');
+
+  const { error: addError } = await db.rpc('add_group_member', {
+    p_group_id: activeGroup,
+    p_user_id: profile.id
+  });
+
+  if (addError) return showMessage(addError.message);
+
+  $('memberUsername').value = '';
+  closeModal('addMemberModal');
+
+  showMessage('Участник добавлен.');
+  await loadGroupMembers();
+}
+
+async function leaveGroup() {
+  if (!confirm('Точно покинуть группу?')) return;
+
+  const { error } = await db.rpc('leave_group', {
+    p_group_id: activeGroup
+  });
+
+  if (error) return showMessage(error.message);
+
+  activeGroup = null;
+  $('groupHeader').textContent = 'Выбери группу';
+  $('groupMessages').innerHTML = '';
+  $('groupMembers').innerHTML = '';
+
+  showMessage('Ты покинул группу.');
+  await loadGroups();
+}
+
+db.auth.onAuthStateChange((_event, session) => {
+  user = session?.user || null;
+
+  if (user) {
+    showApp();
+  } else {
+    if ($('app')) $('app').style.display = 'none';
+    if ($('auth')) $('auth').style.display = 'block';
+  }
 });
 
-async function saveProfile(){
- const nick=document.getElementById('editNick').value.trim(),bio=document.getElementById('editBio').value.trim();
- if(!nick){alert('Ник не может быть пустым');return}
- if(!/^[a-zA-Z0-9_А-Яа-яЁё.-]{3,24}$/.test(nick)){alert('Ник: 3–24 символа, буквы, цифры, точка, дефис или _.');return}
- const oldNick=user.nick,oldBio=user.bio;user.nick=nick;user.bio=bio||'Пока ничего не указано.';
- const ok=await saveProfileToDB();
- if(!ok){user.nick=oldNick;user.bio=oldBio;alert('Не удалось обновить профиль. Проверь политики доступа profiles в Supabase.');return}
- persistLocal();renderProfile();showPage('profile');alert('Профиль обновлён!');
-}
-async function logout(){
- if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null}
- await db.auth.signOut();user=null;activeChat=null;document.getElementById('app').style.display='none';document.getElementById('auth').style.display='block';document.getElementById('password').value='';setStatus('authStatus','Ты вышел из аккаунта.','success');
-}
-function setChatStatus(s){document.getElementById('chatStatus').textContent=s}
-async function searchUsers(){
- if(!user||!db)return;
- const q=document.getElementById('userSearch').value.trim();
- const box=document.getElementById('userSearchResults');
- box.innerHTML='';setChatStatus('');
- if(q.length<2){box.textContent='Введи минимум 2 символа ника.';return}
- const {data,error}=await db.from('profiles').select('id,username,bio,avatar_url').ilike('username','%'+q.replace(/[%_]/g,'')+'%').neq('id',user.id).limit(10);
- if(error){box.textContent='Ошибка поиска: '+error.message+' ('+(error.code||'без кода')+')';return}
- if(!data?.length){box.innerHTML='<p class="muted">Пользователи не найдены.</p>';return}
- box.innerHTML=data.map(p=>`<div class="item row"><div class="row" style="justify-content:flex-start"><img class="chat-avatar" src="${escapeHTML(p.avatar_url||defaultAvatar)}" alt=""><div><b>${escapeHTML(p.username||'Без ника')}</b><p class="muted">${escapeHTML(p.bio||'')}</p></div></div><button type="button" data-open-chat data-id="${escapeHTML(p.id)}" data-nick="${escapeHTML(p.username||'Пользователь')}">Написать</button></div>`).join('');
-}
-async function openChat(id,nick){
- if(!user||!id||id===user.id)return;
- activeChat={id,nick:nick||'Пользователь'};
- showPage('messages');
- document.getElementById('chatTitle').textContent=activeChat.nick;
- document.getElementById('chatSub').textContent='Личная переписка';
- document.getElementById('chatPersonButton').disabled=false;
- document.getElementById('messageInput').disabled=false;
- document.getElementById('sendButton').disabled=false;
- document.getElementById('chatMessages').innerHTML='<div class="empty">Загружаем переписку…</div>';
- setChatStatus('Открываем чат…');
- await loadChatPeerHeader();
- renderChatListSelection();
- await loadChatMessages();
- await loadChatList();
- setChatStatus('Чат открыт.');
- renderChatListSelection();
-}
-async function loadChatPeerHeader(){
- if(!activeChat)return;
- const {data,error}=await db.from('profiles').select('id,username,avatar_url').eq('id',activeChat.id).maybeSingle();
- if(error)console.warn('Chat profile:',error.message);
- if(data){
-  activeChat.nick=data.username||activeChat.nick;
-  document.getElementById('chatTitle').textContent=activeChat.nick;
-  document.getElementById('chatAvatar').src=data.avatar_url||defaultAvatar;
- }else{document.getElementById('chatAvatar').src=defaultAvatar}
-}
-async function openUserProfile(id=null){
- const targetId=id||activeChat?.id;
- if(!targetId||!db)return;
- const {data,error}=await db.from('profiles').select('id,username,bio,avatar_url').eq('id',targetId).maybeSingle();
- if(error||!data){alert('Не удалось загрузить профиль пользователя. Проверь доступ на чтение profiles.');return}
- document.getElementById('viewAvatar').src=data.avatar_url||defaultAvatar;
- document.getElementById('viewNick').textContent=data.username||'Пользователь';
- document.getElementById('viewBio').textContent=data.bio||'Пока ничего не указано.';
- document.getElementById('viewId').textContent='ID: '+data.id;
- document.getElementById('userProfileModal').classList.add('open');
-}
-function closeUserProfile(){document.getElementById('userProfileModal').classList.remove('open')}
-async function loadChatMessages(){
- if(!activeChat)return;
- const {data,error}=await db.from('messages').select('id,sender_id,receiver_id,body,created_at').or(`and(sender_id.eq.${user.id},receiver_id.eq.${activeChat.id}),and(sender_id.eq.${activeChat.id},receiver_id.eq.${user.id})`).order('created_at',{ascending:true}).limit(100);
- if(error){document.getElementById('chatMessages').innerHTML='<div class="empty">Не удалось загрузить сообщения. Проверь RLS для messages.</div>';return}
- const box=document.getElementById('chatMessages');
- box.innerHTML=data?.length?data.map(m=>`<div class="bubble ${m.sender_id===user.id?'mine':''}">${escapeHTML(m.body)}<small>${new Date(m.created_at).toLocaleString('ru-RU')}</small></div>`).join(''):'<div class="empty">Сообщений пока нет. Напиши первым!</div>';
- box.scrollTop=box.scrollHeight;
-}
-async function sendMessage(){
- const input=document.getElementById('messageInput'),content=input.value.trim();if(!content||!activeChat)return;
- document.getElementById('sendButton').disabled=true;
- const {error}=await db.from('messages').insert({sender_id:user.id,receiver_id:activeChat.id,body:content});
- document.getElementById('sendButton').disabled=false;
- if(error){setChatStatus('Не удалось отправить. Проверь политику INSERT для messages.');return}
- input.value='';setChatStatus('Сообщение отправлено.');await loadChatMessages();await loadChatList();
-}
-async function loadChatList(){
- if(!user||!db)return;
- const box=document.getElementById('chatList');
- const {data,error}=await db.from('messages').select('sender_id,receiver_id,body,created_at').or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order('created_at',{ascending:false}).limit(200);
- if(error){box.innerHTML='<div class="empty">Не удалось загрузить чаты. Проверь политику чтения messages.</div>';return}
- const ids=[...new Set((data||[]).flatMap(m=>[m.sender_id,m.receiver_id]).filter(id=>id!==user.id))];
- if(!ids.length){box.innerHTML='<div class="empty">Пока нет переписок. Найди пользователя выше.</div>';return}
- const {data:profiles,error:profileError}=await db.from('profiles').select('id,username,avatar_url').in('id',ids);
- if(profileError)console.warn('Chat list profiles:',profileError.message);
- const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
- box.innerHTML=ids.map(id=>{
-  const p=profileMap.get(id)||{},nick=p.username||'Пользователь',avatar=p.avatar_url||defaultAvatar;
-  return `<button type="button" class="chat-user ${activeChat?.id===id?'selected':''}" data-open-chat data-id="${escapeHTML(id)}" data-nick="${escapeHTML(nick)}"><img src="${escapeHTML(avatar)}" alt=""><span class="chat-user-info"><b>${escapeHTML(nick)}</b><small>Открыть переписку</small></span></button>`;
- }).join('');
-}
-function renderChatListSelection(){document.querySelectorAll('.chat-user').forEach(b=>b.classList.toggle('selected',b.dataset.id===activeChat?.id))}
-function subscribeRealtime(){
- if(!db||!user)return;
- if(realtimeChannel)db.removeChannel(realtimeChannel);
- realtimeChannel=db.channel('messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
-  const m=payload.new;if(m.sender_id===user.id||m.receiver_id===user.id){loadChatList();if(activeChat&&(m.sender_id===activeChat.id||m.receiver_id===activeChat.id))loadChatMessages()}
- }).subscribe();
-}
-const signupButton=document.getElementById('signupButton');
-const loginButton=document.getElementById('loginButton');
-if(signupButton)signupButton.addEventListener('click',()=>signUp());
-if(loginButton)loginButton.addEventListener('click',()=>signIn());
-const messageInput=document.getElementById('messageInput');
-if(messageInput)messageInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendMessage()}});
-for(const containerId of ['userSearchResults','chatList']){
- const container=document.getElementById(containerId);
- if(container)container.addEventListener('click',event=>{
-  const button=event.target.closest('[data-open-chat]');
-  if(button&&container.contains(button))openChat(button.dataset.id,button.dataset.nick);
- });
-}
-window.addEventListener('error',e=>{
- const status=document.getElementById('authStatus');
- if(status){status.textContent='Ошибка JavaScript: '+(e.message||'неизвестная ошибка')+'. Обнови страницу и попробуй ещё раз.';status.className='status error'}
-});
-if(!window.supabase){setStatus('authStatus','Не загрузилась библиотека Supabase. Проверь интернет и обнови страницу.','error')}
-else if(!db){setStatus('authStatus','Не удалось подключить Supabase. Проверь Publishable key.','error')}
-else{setStatus('authStatus','Supabase подключён. Можно зарегистрироваться или войти.','success')}
+document.addEventListener('DOMContentLoaded', boot);
 boot();
 </script>
 </body>

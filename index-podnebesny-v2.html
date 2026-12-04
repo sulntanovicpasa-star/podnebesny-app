@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffe5ef">
+<title>Podnebesny App</title>
+<style>
+:root{
+ --bg:#fff1f6;--panel:#fffafd;--panel2:#ffe5ef;--line:#f3bfd1;
+ --red:#e84b69;--red2:#c92e54;--blue:#397bdc;--blue2:#245bb0;
+ --text:#54283b;--muted:#956b7d;--white:#fff;--good:#21864d;--danger:#b52d45;
+ --shadow:0 10px 28px rgba(170,67,105,.10)
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#fff1f6,#f5f8ff);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;text-align:center;padding:17px;background:#fffafdE8;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.logo{font-size:22px;font-weight:900;letter-spacing:1px;color:var(--red2)}
+header p,.muted,small{color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:17px;margin:12px 0;box-shadow:var(--shadow)}
+h1,h2,h3{color:var(--red2);margin-top:0}h2{font-size:21px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:15px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #397bdc18}
+textarea{min-height:85px;resize:vertical}
+button{padding:11px 14px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:.18s}
+button:hover{filter:brightness(1.04);transform:translateY(-1px)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button.blue{background:linear-gradient(135deg,var(--blue),var(--blue2))}
+button.secondary{background:#e8f0ff;color:var(--blue2);border:1px solid #c5d8ff}
+button.ghost{background:#fff;color:var(--red2);border:1px solid var(--line)}
+button.danger{background:#b52d45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+nav,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+nav button,.tabs button{flex:1;min-width:100px;background:#ffe5ef;color:var(--red2);border:1px solid var(--line)}
+.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.page{display:none}.page.active{display:block}
+.status,.notice{padding:12px;border-radius:12px;background:#fff0f5;border:1px solid var(--line);font-size:13px;line-height:1.5;margin:10px 0}
+.status.error{color:var(--danger);border-color:#e7a5b2}.status.success{color:var(--good);border-color:#a6d9ba}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f0ff;color:var(--blue2);font-size:12px;margin:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product{background:linear-gradient(150deg,#fff,#fff0f5);border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column;min-width:0}
+.gift-art{height:115px;border-radius:13px;background:radial-gradient(circle,#fff 0,#ffe0eb 65%,#e8efff);display:grid;place-items:center;font-size:56px;margin-bottom:10px}
+.price{font-weight:900;color:var(--red2);font-size:18px;margin:8px 0}
+.item{padding:13px;background:#fff5f8;border:1px solid var(--line);border-radius:13px;margin:9px 0}
+.avatar{width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid var(--red);background:#ffe5ef}
+.small-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--blue);background:#e8f0ff}
+.chat-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:12px}
+.chat-list{max-height:420px;overflow:auto}
+.chat-user{width:100%;text-align:left;background:#fff5f8;color:var(--text);border:1px solid var(--line);margin:4px 0;display:flex;align-items:center;gap:9px}
+.chat-user.selected{border-color:var(--blue);background:#edf3ff}
+.chat-window{border:1px solid var(--line);border-radius:14px;padding:11px;min-height:310px;display:flex;flex-direction:column}
+.chat-messages{overflow:auto;max-height:390px;min-height:180px;display:flex;flex-direction:column;gap:8px;padding:6px}
+.bubble{max-width:88%;padding:10px 12px;border-radius:14px;background:#ffe5ef;align-self:flex-start;overflow-wrap:anywhere}
+.bubble.mine{background:#e3edff;align-self:flex-end}
+.bubble small{display:block;margin-top:5px}
+.bubble-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.bubble-actions button{font-size:11px;padding:6px 8px}
+.compose{display:flex;gap:7px;align-items:center}.compose input{margin:7px 0}
+.modal{position:fixed;inset:0;background:#3a1830a8;display:none;align-items:center;justify-content:center;padding:15px;z-index:20}
+.modal.open{display:flex}.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fffafd;border:1px solid var(--line);border-radius:19px;padding:19px;box-shadow:var(--shadow)}
+.member-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.empty{text-align:center;padding:24px;color:var(--muted)}
+.coin-box{background:linear-gradient(120deg,#fff0f5,#eaf1ff);border:1px solid var(--line);border-radius:15px;padding:15px}
+.setting-row{padding:12px 0;border-bottom:1px solid var(--line)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:180px}.chat-window{min-height:260px}}
+@media(max-width:430px){main{padding:9px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}.gift-art{height:82px;font-size:42px}.compose button{padding:10px}}
+</style>
+</head>
+<body>
+<header><div class="logo">✦ PODNEBESNY APP</div><p>Твоя собственная цифровая вселенная</p></header>
+<main>
+<section id="auth" class="card">
+<h2>Добро пожаловать!</h2><p class="muted">Войди или создай аккаунт. Username будет виден другим пользователям.</p>
+<input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+<input id="nickname" placeholder="Имя пользователя" maxlength="24">
+<input id="newHandle" placeholder="Username без @ (5–24 символа: a-z, 0-9, _)">
+<input id="password" type="password" autocomplete="current-password" placeholder="Пароль (не менее 8 символов)">
+<div class="row"><button id="signupButton" onclick="signUp()">Регистрация</button><button class="blue" id="loginButton" onclick="signIn()">Войти</button></div>
+<div id="authStatus" class="status">Подключение…</div><p class="muted">Не используй пароль от других важных аккаунтов.</p>
+</section>
+<section id="app" style="display:none">
+<div class="card"><div class="row"><div><h2 style="margin-bottom:4px">Главное меню</h2><span id="topHandle" class="pill">@username</span></div><div class="coin-box"><b>🪙 <span id="topCoins">0</span> COINS</b></div></div>
+<nav>
+<button onclick="showPage('store')">Магазин</button><button onclick="showPage('chats')">Сообщения</button><button onclick="showPage('groups')">Группы</button><button onclick="showPage('collection')">Коллекция</button><button onclick="showPage('profile')">Профиль</button><button onclick="showPage('settings')">Настройки</button>
+</nav></div>
+<section id="store" class="card page active"><h2>🎁 Магазин подарков</h2><p class="muted">Покупай подарки за COINS и собирай коллекцию.</p><div id="giftCatalog" class="grid"></div></section>
+<section id="chats" class="card page"><h2>Личные сообщения</h2><div class="row"><input id="userSearch" placeholder="Найти по @username или имени"><button class="blue" onclick="searchUsers()">Найти</button></div><div id="searchResults"></div><div class="chat-layout"><div id="chatList" class="chat-list"></div><div class="chat-window"><div id="chatHeader">Выбери собеседника</div><div id="chatMessages" class="chat-messages"></div><div class="compose"><input id="messageInput" placeholder="Написать сообщение"><button onclick="sendMessage()">Отправить</button></div></div></div></section>
+<section id="groups" class="card page"><h2>Групповые чаты</h2><button onclick="openCreateGroup()">Создать группу</button><div class="chat-layout"><div id="groupList" class="chat-list"></div><div class="chat-window"><div id="groupHeader">Выбери группу</div><div id="groupMessages" class="chat-messages"></div><div class="compose"><input id="groupMessageInput" placeholder="Сообщение в группу"><button onclick="sendGroupMessage()">Отправить</button></div><div id="groupMembers"></div></div></div></section>
+<section id="collection" class="card page"><h2>Моя коллекция</h2><div id="myCollection"></div><h3>История подарков</h3><div id="giftHistory"></div></section>
+<section id="profile" class="card page"><h2>Мой профиль</h2><div class="row"><img id="myAvatar" class="avatar" alt="Аватар"><div><b id="profileDisplayHandle">@username</b><p id="myId" class="muted"></p></div></div><label>Имя</label><input id="profileUsername" maxlength="24" placeholder="Имя"><label>Username</label><input id="profileHandle" maxlength="24" placeholder="username"><label>О себе</label><textarea id="profileBio" placeholder="Расскажи о себе"></textarea><input id="avatarFile" type="file" accept="image/*"><div class="row"><button onclick="uploadAvatar()">Загрузить аватар</button><button class="blue" onclick="saveProfile()">Сохранить профиль</button></div><button class="ghost" onclick="logout()">Выйти из аккаунта</button></section>
+<section id="settings" class="card page"><h2>Настройки</h2><div class="setting-row"><b>Аккаунт</b><p class="muted">Имя, username, описание и аватар редактируются в разделе «Профиль».</p><button onclick="showPage('profile')">Открыть профиль</button></div><div class="setting-row"><b>Уведомления</b><p class="muted">Уведомления браузера можно включить на устройстве, если браузер поддерживает их.</p><button class="blue" onclick="enableNotifications()">Включить уведомления</button></div><div class="setting-row"><b>Оформление</b><p class="muted">Светло-розовая тема с красными и синими акцентами.</p></div><div class="setting-row"><b>Безопасность</b><p class="muted">Не передавай пароль другим людям.</p><button class="ghost" onclick="logout()">Выйти со всех разделов этого устройства</button></div><div class="setting-row"><b>О приложении</b><p class="muted">PODNEBESNY APP · версия 2.0</p></div></section>
+</section>
+</main>
+<div id="userProfileModal" class="modal"><div class="modal-box"><div class="row"><h2>Профиль</h2><button class="ghost" onclick="closeModal('userProfileModal')">Закрыть</button></div><img id="viewAvatar" class="avatar" alt="Аватар"><h2 id="viewUsername"></h2><p id="viewHandle" class="pill"></p><p id="viewBio"></p><p id="viewUserId" class="muted"></p><div class="row"><button id="profileMessageButton">Написать</button><button id="sendGiftToUser" class="blue">Подарить</button></div></div></div>
+<div id="createGroupModal" class="modal"><div class="modal-box"><h2>Новая группа</h2><input id="newGroupName" placeholder="Название группы"><textarea id="newGroupDescription" placeholder="Описание"></textarea><button onclick="createGroup()">Создать</button> <button class="ghost" onclick="closeModal('createGroupModal')">Отмена</button></div></div>
+<div id="addMemberModal" class="modal"><div class="modal-box"><h2>Добавить участника</h2><input id="memberUsername" placeholder="Username"><button onclick="addGroupMember()">Добавить</button> <button class="ghost" onclick="closeModal('addMemberModal')">Отмена</button></div></div>
+<div id="transferGiftModal" class="modal"><div class="modal-box"><h2>Передать подарок</h2><p id="transferGiftName"></p><input id="giftReceiverHandle" placeholder="@username получателя"><button onclick="confirmGiftTransfer()">Передать</button> <button class="ghost" onclick="closeModal('transferGiftModal')">Отмена</button></div></div>
+<div id="giftTargetModal" class="modal"><div class="modal-box"><h2>Кому отправить подарок?</h2><input id="giftTargetHandle" placeholder="@username"><button onclick="giftToHandle()">Продолжить</button><button class="ghost" onclick="closeModal('giftTargetModal')">Отмена</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://ndehjagaduefndibkybu.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const val=id=>$(id)?.value.trim()||'';
+let user=null,activeChat=null,activeGroup=null,viewedUser=null,transferInstance=null,giftTarget=null,currentGroupRole='member';
+const giftDefs=[
+{id:'desk_lamp',name:'Настольная лампа',price:100,rarity:'Редкий',emoji:'💡',desc:'Уютный коллекционный подарок.'},
+{id:'teddy_bear',name:'Мишка',price:150,rarity:'Эпический',emoji:'🧸',desc:'Милый подарок для коллекции.'},
+{id:'ring',name:'Кольцо',price:250,rarity:'Легендарный',emoji:'💍',desc:'Особенный коллекционный подарок.'}
+];
+function msg(t){alert(t)}
+function status(t,kind=''){const e=$('authStatus');if(e){e.textContent=t;e.className='status '+kind}}
+function closeModal(id){$(id)?.classList.remove('open')}
+function showModal(id){$(id)?.classList.add('open')}
+function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id)?.classList.add('active');if(id==='chats')loadChats();if(id==='groups')loadGroups();if(id==='collection')loadCollection();if(id==='profile')loadMyProfile();if(id==='store')loadWallet()}
+function cleanHandle(s){return (s||'').trim().replace(/^@/,'').toLowerCase()}
+function validHandle(s){return /^[a-z0-9_]{5,24}$/.test(s)}
+async function signUp(){
+ const email=val('authEmail'),password=val('password'),username=val('nickname'),handle=cleanHandle(val('newHandle'));
+ if(!email||!password||!username||!handle)return msg('Заполни почту, пароль, имя и username.');
+ if(password.length<8)return msg('Пароль должен содержать не менее 8 символов.');
+ if(!validHandle(handle))return msg('Username: 5–24 символа, только a-z, 0-9 и _.');
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error)return msg(error.message);
+ if(data.user){
+  const {error:pe}=await db.from('profiles').upsert({id:data.user.id,username,username_handle:handle,bio:''});
+  if(pe)return msg('Аккаунт создан, но профиль не сохранился: '+pe.message);
+  await db.from('coin_wallets').upsert({user_id:data.user.id,balance:0});
+ }
+ msg(data.session?'Аккаунт создан!':'Аккаунт создан. Если включено подтверждение почты, подтверди адрес и затем войди.');
+}
+async function signIn(){
+ const email=val('authEmail'),password=val('password');
+ if(!email||!password)return msg('Введи почту и пароль.');
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error)return msg(error.message);
+ await boot();
+}
+async function boot(){
+ const {data,error}=await db.auth.getSession();if(error){status(error.message,'error');return}
+ user=data.session?.user||null;
+ if(user){$('auth').style.display='none';$('app').style.display='block';await ensureProfile();await showApp()}
+ else{$('auth').style.display='block';$('app').style.display='none'}
+}
+async function ensureProfile(){
+ const {data}=await db.from('profiles').select('id,username,username_handle').eq('id',user.id).maybeSingle();
+ if(!data){const fallback='user_'+user.id.replace(/-/g,'').slice(0,6);await db.from('profiles').upsert({id:user.id,username:'Пользователь',username_handle:fallback,bio:''})}
+ else if(!data.username_handle){const fallback='user_'+user.id.replace(/-/g,'').slice(0,6);await db.from('profiles').update({username_handle:fallback}).eq('id',user.id)}
+}
+async function showApp(){await loadMyProfile();await loadWallet();await loadChats();await loadGroups();await loadGiftCatalog();showPage('store')}
+async function logout(){const {error}=await db.auth.signOut();if(error)return msg(error.message);user=null;activeChat=null;activeGroup=null;$('app').style.display='none';$('auth').style.display='block'}
+async function loadMyProfile(){
+ if(!user)return;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error){console.error(error);return}if(!data)return;
+ $('profileUsername').value=data.username||'';$('profileHandle').value=data.username_handle||'';$('profileBio').value=data.bio||'';
+ $('myId').textContent='ID: '+user.id;$('profileDisplayHandle').textContent='@'+(data.username_handle||'username');$('topHandle').textContent='@'+(data.username_handle||'username');
+ $('myAvatar').src=data.avatar_url||'';$('myAvatar').style.visibility=data.avatar_url?'visible':'hidden';
+}
+async function saveProfile(){
+ if(!user)return;const username=val('profileUsername'),handle=cleanHandle(val('profileHandle')),bio=val('profileBio');
+ if(!username)return msg('Введи имя.');if(!validHandle(handle))return msg('Username должен содержать 5–24 символа: a-z, 0-9 и _.');
+ const {error}=await db.from('profiles').update({username,username_handle:handle,bio}).eq('id',user.id);
+ if(error){if(error.code==='23505')return msg('Этот username уже занят.');return msg(error.message)}
+ msg('Профиль сохранён!');await loadMyProfile()
+}
+async function uploadAvatar(){
+ const file=$('avatarFile').files?.[0];if(!file)return msg('Выбери изображение.');if(!file.type.startsWith('image/'))return msg('Нужен файл изображения.');
+ const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=`${user.id}/avatar-${Date.now()}.${ext}`;
+ const {error}=await db.storage.from('avatars').upload(path,file,{upsert:true,contentType:file.type});if(error)return msg(error.message);
+ const {data}=db.storage.from('avatars').getPublicUrl(path);const {error:pe}=await db.from('profiles').update({avatar_url:data.publicUrl}).eq('id',user.id);if(pe)return msg(pe.message);
+ msg('Аватар загружен.');await loadMyProfile()
+}
+async function searchUsers(){
+ const q=val('userSearch');if(!q)return msg('Введи имя или username.');
+ const term=cleanHandle(q);const {data,error}=await db.from('profiles').select('id,username,username_handle,avatar_url,bio').or(`username_handle.ilike.%${term}%,username.ilike.%${q}%`).neq('id',user.id).limit(25);
+ if(error)return msg(error.message);const box=$('searchResults');box.innerHTML='';
+ if(!data?.length){box.textContent='Пользователи не найдены.';return}
+ data.forEach(p=>{const b=document.createElement('button');b.className='chat-user';const im=document.createElement('img');im.className='small-avatar';im.src=p.avatar_url||'';const span=document.createElement('span');span.textContent=(p.username||'Без имени')+' · @'+(p.username_handle||'');b.append(im,span);b.onclick=()=>openUserProfile(p.id);box.append(b)})
+}
+async function openUserProfile(id){
+ const {data,error}=await db.from('profiles').select('*').eq('id',id).maybeSingle();if(error)return msg(error.message);if(!data)return msg('Профиль не найден.');
+ viewedUser=data;$('viewUsername').textContent=data.username||'Без имени';$('viewHandle').textContent='@'+(data.username_handle||'');$('viewBio').textContent=data.bio||'Описание отсутствует';$('viewUserId').textContent='ID: '+data.id;
+ $('viewAvatar').src=data.avatar_url||'';$('viewAvatar').style.visibility=data.avatar_url?'visible':'hidden';
+ $('profileMessageButton').onclick=()=>{closeModal('userProfileModal');openChat(data.id)};
+ $('sendGiftToUser').onclick=()=>{giftTarget=data.id;closeModal('userProfileModal');showModal('giftTargetModal')};showModal('userProfileModal')
+}
+async function openChat(id){
+ if(!user||id===user.id)return;activeChat=id;const {data:p}=await db.from('profiles').select('username,username_handle,avatar_url').eq('id',id).maybeSingle();
+ const h=$('chatHeader');h.innerHTML='';const im=document.createElement('img');im.className='small-avatar';im.src=p?.avatar_url||'';im.onclick=()=>openUserProfile(id);
+ const b=document.createElement('button');b.className='ghost';b.textContent=(p?.username||'Пользователь')+' · @'+(p?.username_handle||'');b.onclick=()=>openUserProfile(id);h.append(im,b);await loadMessages()
+}
+async function loadMessages(){
+ if(!activeChat)return;
+ const {data:hidden,error:he}=await db.from('message_hidden').select('message_id').eq('user_id',user.id);if(he)return msg(he.message);
+ const hiddenIds=new Set((hidden||[]).map(x=>String(x.message_id)));
+ const {data,error}=await db.from('messages').select('*').or(`and(sender_id.eq.${user.id},receiver_id.eq.${activeChat}),and(sender_id.eq.${activeChat},receiver_id.eq.${user.id})`).order('created_at',{ascending:true});if(error)return msg(error.message);
+ const box=$('chatMessages');box.innerHTML='';(data||[]).forEach(m=>{if(!hiddenIds.has(String(m.id)))renderMessage(m)});box.scrollTop=box.scrollHeight
+}
+function renderMessage(m){
+ const b=document.createElement('div');b.className='bubble'+(m.sender_id===user.id?' mine':'');const t=document.createElement('div');t.textContent=m.body||'';const d=document.createElement('small');d.textContent=new Date(m.created_at).toLocaleString();const a=document.createElement('div');a.className='bubble-actions';
+ const hide=document.createElement('button');hide.className='ghost';hide.textContent='Удалить у себя';hide.onclick=()=>hideMessage(m.id);a.append(hide);
+ if(m.sender_id===user.id){const del=document.createElement('button');del.className='danger';del.textContent='Удалить у обоих';del.onclick=()=>deleteMessageForEveryone(m.id);a.append(del)}
+ b.append(t,d,a);$('chatMessages').append(b)
+}
+async function sendMessage(){
+ const body=val('messageInput');if(!activeChat)return msg('Сначала открой чат.');if(!body)return;
+ const {error}=await db.from('messages').insert({sender_id:user.id,receiver_id:activeChat,body});if(error)return msg(error.message);$('messageInput').value='';await loadMessages();await loadChats()
+}
+async function hideMessage(id){const {error}=await db.from('message_hidden').upsert({message_id:id,user_id:user.id});if(error)return msg(error.message);await loadMessages()}
+async function deleteMessageForEveryone(id){if(!confirm('Удалить сообщение у обоих?'))return;const {error}=await db.from('messages').delete().eq('id',id).eq('sender_id',user.id);if(error)return msg(error.message);await loadMessages()}
+async function loadChats(){
+ if(!user)return;const {data,error}=await db.from('messages').select('sender_id,receiver_id,created_at').or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order('created_at',{ascending:false});if(error)return;
+ const ids=[...new Set((data||[]).map(m=>m.sender_id===user.id?m.receiver_id:m.sender_id).filter(x=>x&&x!==user.id))];const box=$('chatList');box.innerHTML='';
+ if(!ids.length){box.textContent='Пока нет переписок. Найди пользователя выше.';return}
+ const {data:ps}=await db.from('profiles').select('id,username,username_handle,avatar_url').in('id',ids);
+ (ps||[]).forEach(p=>{const b=document.createElement('button');b.className='chat-user';const im=document.createElement('img');im.className='small-avatar';im.src=p.avatar_url||'';const s=document.createElement('span');s.textContent=(p.username||'Пользователь')+' · @'+(p.username_handle||'');b.append(im,s);b.onclick=()=>openChat(p.id);box.append(b)})
+}
+async function loadGroups(){
+ if(!user)return;const {data:ms,error}=await db.from('group_members').select('group_id,role').eq('user_id',user.id);if(error)return msg(error.message);const box=$('groupList');box.innerHTML='';if(!ms?.length){box.textContent='Ты пока не состоишь в группах.';return}
+ const {data:gs,error:ge}=await db.from('groups').select('*').in('id',ms.map(x=>x.group_id));if(ge)return msg(ge.message);
+ (gs||[]).forEach(g=>{const b=document.createElement('button');b.className='chat-user';b.textContent='👥 '+g.name;b.onclick=()=>openGroup(g.id);box.append(b)})
+}
+function openCreateGroup(){showModal('createGroupModal')}
+async function createGroup(){
+ const name=val('newGroupName'),description=val('newGroupDescription');if(!name)return msg('Введи название.');
+ const {error}=await db.rpc('create_group',{p_name:name,p_description:description});if(error)return msg(error.message);closeModal('createGroupModal');$('newGroupName').value='';$('newGroupDescription').value='';msg('Группа создана.');await loadGroups()
+}
+async function openGroup(id){
+ activeGroup=id;const {data:g,error}=await db.from('groups').select('*').eq('id',id).single();if(error)return msg(error.message);$('groupHeader').textContent=g.name;
+ const {data:m}=await db.from('group_members').select('role').eq('group_id',id).eq('user_id',user.id).maybeSingle();currentGroupRole=m?.role||'member';await loadGroupMessages();await loadGroupMembers()
+}
+async function loadGroupMessages(){
+ if(!activeGroup)return;const {data:hidden,error:he}=await db.from('group_message_hidden').select('message_id').eq('user_id',user.id);if(he)return msg(he.message);
+ const hiddenIds=new Set((hidden||[]).map(x=>x.message_id));const {data,error}=await db.from('group_messages').select('*').eq('group_id',activeGroup).order('created_at',{ascending:true});if(error)return msg(error.message);
+ const box=$('groupMessages');box.innerHTML='';(data||[]).forEach(m=>{if(hiddenIds.has(m.id))return;const b=document.createElement('div');b.className='bubble'+(m.sender_id===user.id?' mine':'');const t=document.createElement('div');t.textContent=m.body;const d=document.createElement('small');d.textContent=new Date(m.created_at).toLocaleString();const h=document.createElement('button');h.className='ghost';h.textContent='Удалить у себя';h.onclick=()=>hideGroupMessage(m.id);b.append(t,d,h);
+ if(m.sender_id===user.id||currentGroupRole==='owner'||currentGroupRole==='admin'){const del=document.createElement('button');del.className='danger';del.textContent='Удалить для всех';del.onclick=()=>deleteGroupMessage(m.id);b.append(del)}box.append(b)});box.scrollTop=box.scrollHeight
+}
+async function sendGroupMessage(){if(!activeGroup)return msg('Сначала выбери группу.');const body=val('groupMessageInput');if(!body)return;const {error}=await db.from('group_messages').insert({group_id:activeGroup,sender_id:user.id,body});if(error)return msg(error.message);$('groupMessageInput').value='';await loadGroupMessages()}
+async function hideGroupMessage(id){const {error}=await db.from('group_message_hidden').insert({message_id:id,user_id:user.id});if(error)return msg(error.message);await loadGroupMessages()}
+async function deleteGroupMessage(id){if(!confirm('Удалить для всех?'))return;const {error}=await db.from('group_messages').delete().eq('id',id);if(error)return msg(error.message);await loadGroupMessages()}
+async function loadGroupMembers(){
+ if(!activeGroup)return;const {data,error}=await db.from('group_members').select('user_id,role').eq('group_id',activeGroup);if(error)return msg(error.message);const box=$('groupMembers');box.innerHTML='<h3>Участники</h3>';
+ for(const m of data||[]){const {data:p}=await db.from('profiles').select('username,username_handle').eq('id',m.user_id).maybeSingle();const line=document.createElement('div');line.className='member-line';const s=document.createElement('span');s.textContent=(p?.username||'Пользователь')+' · @'+(p?.username_handle||'')+' — '+m.role;line.append(s);
+ if(currentGroupRole==='owner'&&m.role!=='owner'){const r=document.createElement('button');r.className='secondary';r.textContent=m.role==='admin'?'Снять админа':'Назначить админом';r.onclick=()=>changeMemberRole(m.user_id,m.role);line.append(r)}
+ if((currentGroupRole==='owner'||currentGroupRole==='admin')&&m.role!=='owner'&&m.user_id!==user.id){const x=document.createElement('button');x.className='danger';x.textContent='Исключить';x.onclick=()=>removeMember(m.user_id);line.append(x)}box.append(line)}
+ if(currentGroupRole==='owner'||currentGroupRole==='admin'){const a=document.createElement('button');a.textContent='Добавить участника';a.onclick=()=>showModal('addMemberModal');box.append(a)}
+ if(currentGroupRole!=='owner'){const l=document.createElement('button');l.className='ghost';l.textContent='Покинуть группу';l.onclick=leaveGroup;box.append(l)}
+}
+async function changeMemberRole(id,role){const {error}=await db.rpc('set_group_member_role',{p_group_id:activeGroup,p_user_id:id,p_role:role==='admin'?'member':'admin'});if(error)return msg(error.message);await loadGroupMembers()}
+async function removeMember(id){if(!confirm('Исключить участника?'))return;const {error}=await db.rpc('remove_group_member',{p_group_id:activeGroup,p_user_id:id});if(error)return msg(error.message);await loadGroupMembers()}
+async function addGroupMember(){
+ const handle=cleanHandle(val('memberUsername'));if(!handle)return msg('Введи username.');const {data:p,error}=await db.from('profiles').select('id').eq('username_handle',handle).maybeSingle();if(error)return msg(error.message);if(!p)return msg('Пользователь не найден.');
+ const {error:ae}=await db.rpc('add_group_member',{p_group_id:activeGroup,p_user_id:p.id});if(ae)return msg(ae.message);$('memberUsername').value='';closeModal('addMemberModal');msg('Участник добавлен.');await loadGroupMembers()
+}
+async function leaveGroup(){if(!confirm('Покинуть группу?'))return;const {error}=await db.rpc('leave_group',{p_group_id:activeGroup});if(error)return msg(error.message);activeGroup=null;$('groupHeader').textContent='Выбери группу';$('groupMessages').innerHTML='';$('groupMembers').innerHTML='';await loadGroups()}
+async function loadWallet(){
+ if(!user)return;await db.from('coin_wallets').upsert({user_id:user.id,balance:0},{onConflict:'user_id',ignoreDuplicates:true});
+ const {data,error}=await db.from('coin_wallets').select('balance').eq('user_id',user.id).maybeSingle();if(error){console.error(error);return}
+ $('topCoins').textContent=data?.balance??0
+}
+async function loadGiftCatalog(){
+ const box=$('giftCatalog');if(!box)return;box.innerHTML='';
+ const {data,error}=await db.from('gifts').select('*').eq('active',true).order('price_coins');if(error){box.textContent='Не удалось загрузить каталог: '+error.message;return}
+ (data||[]).forEach(g=>{const def=giftDefs.find(x=>x.id===g.id)||{emoji:'🎁',desc:'Коллекционный подарок.'};const c=document.createElement('div');c.className='product';const art=document.createElement('div');art.className='gift-art';art.textContent=def.emoji;const h=document.createElement('h3');h.textContent=g.name;const d=document.createElement('p');d.className='muted';d.textContent=def.desc;const r=document.createElement('span');r.className='pill';r.textContent=g.rarity;const p=document.createElement('div');p.className='price';p.textContent=g.price_coins+' COINS';const b=document.createElement('button');b.textContent='Купить';b.onclick=()=>purchaseGift(g.id);c.append(art,h,d,r,p,b);box.append(c)})
+}
+async function purchaseGift(id){if(!confirm('Купить этот подарок за COINS?'))return;const {error}=await db.rpc('purchase_gift',{p_gift_id:id});if(error)return msg(error.message);msg('Подарок куплен! Он появился в коллекции.');await loadWallet();await loadCollection()}
+async function loadCollection(){
+ if(!user)return;const {data,error}=await db.from('gift_instances').select('id,gift_id,serial_number,acquired_at').eq('owner_id',user.id).order('acquired_at',{ascending:false});const box=$('myCollection');box.innerHTML='';if(error){box.textContent=error.message;return}
+ if(!data?.length){box.textContent='Коллекция пока пуста.'}else data.forEach(i=>{const g=giftDefs.find(x=>x.id===i.gift_id)||{name:i.gift_id,emoji:'🎁'};const row=document.createElement('div');row.className='item row';const left=document.createElement('span');left.textContent=g.emoji+' '+g.name+' · №'+i.serial_number;const b=document.createElement('button');b.className='blue';b.textContent='Передать';b.onclick=()=>{transferInstance=i.id;$('transferGiftName').textContent=g.name+' · №'+i.serial_number;showModal('transferGiftModal')};row.append(left,b);box.append(row)});
+ const {data:hist,error:he}=await db.from('gift_transactions').select('operation,amount,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);const hb=$('giftHistory');hb.innerHTML='';if(he){hb.textContent=he.message;return}if(!hist?.length){hb.textContent='История пока пуста.';return}
+ hist.forEach(x=>{const r=document.createElement('div');r.className='item';r.textContent=x.operation+' · '+(x.amount?x.amount+' COINS':'подарок')+' · '+new Date(x.created_at).toLocaleString();hb.append(r)})
+}
+async function confirmGiftTransfer(){
+ const handle=cleanHandle(val('giftReceiverHandle'));if(!validHandle(handle))return msg('Проверь username.');const {data:p,error}=await db.from('profiles').select('id').eq('username_handle',handle).maybeSingle();if(error)return msg(error.message);if(!p)return msg('Пользователь не найден.');
+ const {error:te}=await db.rpc('transfer_gift',{p_instance_id:transferInstance,p_receiver_id:p.id});if(te)return msg(te.message);closeModal('transferGiftModal');$('giftReceiverHandle').value='';msg('Подарок передан!');await loadCollection()
+}
+function giftToHandle(){const h=cleanHandle(val('giftTargetHandle'));if(!validHandle(h))return msg('Проверь username.');closeModal('giftTargetModal');msg('Чтобы подарить уже купленный предмет, открой свою коллекцию и нажми «Передать».')}
+async function enableNotifications(){if(!('Notification'in window))return msg('Этот браузер не поддерживает уведомления.');const p=await Notification.requestPermission();msg(p==='granted'?'Уведомления разрешены браузером.':'Разрешение не выдано.')}
+db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user){$('auth').style.display='none';$('app').style.display='block';setTimeout(()=>showApp(),0)}else{$('app').style.display='none';$('auth').style.display='block'}});
+document.addEventListener('DOMContentLoaded',boot);
+</script>
+</body>
+</html>

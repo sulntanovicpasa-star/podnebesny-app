@@ -284,8 +284,7 @@ async function loadChatMessages(){
 async function sendMessage(){
  const input=document.getElementById('messageInput'),content=input.value.trim();if(!content||!activeChat)return;
  document.getElementById('sendButton').disabled=true;
- const {error}=await db.from('messages').insert({sender_id:user.id,receiver_id:activeChat.id,content});
- document.getElementById('sendButton').disabled=false;
+ const {error}=await db.from('messages').insert({sender_id:user.id,receiver_id:activeChat.id,body:content});document.getElementById('sendButton').disabled=false;
  if(error){setChatStatus('Ошибка Supabase: '+error.message);return}
    input.value='';setChatStatus('Сообщение отправлено.');await loadChatMessages();await loadChatList();
 }

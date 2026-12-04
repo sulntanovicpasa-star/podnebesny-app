@@ -4,203 +4,297 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100b1b">
-<title>Поднебесный шоп</title>
+<title>Podnebesny App</title>
 <style>
-:root{--bg:#090711;--panel:#171222;--panel2:#21182e;--line:#38264f;--accent:#a66ae8;--accent2:#d2aaff;--muted:#a99bb9;--good:#8ee5a8;--bad:#ff9baf}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#28183d 0,#090711 42%);color:#f5efff;font-family:Arial,sans-serif;min-height:100vh}
-header{padding:20px 14px;text-align:center;background:#151023;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.logo{font-size:22px;font-weight:800;letter-spacing:1px;color:var(--accent2)}header p,.muted,small{color:var(--muted);font-size:13px}
-main{max-width:980px;margin:auto;padding:14px}.card{background:rgba(23,18,34,.97);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 10px 30px #0003}
-h1,h2,h3{color:var(--accent2);margin-top:0}h2{font-size:21px}input,textarea,select{width:100%;padding:13px;margin:6px 0;border-radius:11px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
-button{padding:12px 14px;border-radius:11px;border:0;background:linear-gradient(135deg,#a66ae8,#7540b5);color:white;font-size:14px;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}button.secondary{background:#291d3a;border:1px solid #49345f}button.ghost{background:transparent;border:1px solid #49345f;color:var(--accent2)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.notice{border:1px solid #60447c;background:#21182e;padding:12px;border-radius:12px;color:#cbb6e3;font-size:13px;line-height:1.5}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}nav button{background:#241936;border:1px solid #49345f;padding:11px 6px}.page{display:none}.page.active{display:block}
+:root{--bg:#090711;--panel:#171222;--panel2:#21182e;--line:#38264f;--accent:#a66ae8;--accent2:#d2aaff;--muted:#a99bb9;--good:#8ee5a8;--danger:#ff9b9b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#28183d 0,#090711 42%);color:#f5efff;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:22px 16px;text-align:center;background:#151023;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:800;letter-spacing:1px;color:var(--accent2)}
+header p,.muted{color:var(--muted);font-size:13px}
+main{max-width:980px;margin:auto;padding:16px}
+.card{background:rgba(23,18,34,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0003}
+h1,h2,h3{color:var(--accent2);margin-top:0}h2{font-size:21px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;border-radius:11px;border:1px solid #49345f;background:#0e0a17;color:white;font-size:15px}
+button{padding:12px 15px;border-radius:11px;border:0;background:linear-gradient(135deg,#a66ae8,#7540b5);color:white;font-size:14px;font-weight:700;cursor:pointer}
+button.secondary{background:#291d3a;border:1px solid #49345f}button.ghost{background:transparent;border:1px solid #49345f;color:var(--accent2)}
+button:disabled{opacity:.55;cursor:not-allowed}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}nav button{background:#241936;border:1px solid #49345f}
+.page{display:none}.page.active{display:block}
 .tag,.pill{display:inline-block;background:#302044;padding:6px 10px;border-radius:20px;font-size:12px;color:#d6b7ff;margin:3px}
-.store-tools{display:grid;grid-template-columns:1fr 170px;gap:8px}.filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filters button{padding:8px 11px;font-size:12px}.filters button.active{background:#a66ae8}
-.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}.product{background:linear-gradient(150deg,#241a34,#171222);border:1px solid #44305c;border-radius:15px;padding:13px;display:flex;flex-direction:column;min-width:0}.symbol{height:78px;border-radius:12px;background:radial-gradient(circle,#493065,#21182e 70%);display:grid;place-items:center;font-size:34px;margin-bottom:10px}.product h3{font-size:15px;margin:3px 0 7px}.product p{font-size:13px;color:var(--muted);line-height:1.4;flex:1}.price{font-weight:800;color:#e5caff;font-size:16px;margin:7px 0}.product-actions{display:grid;grid-template-columns:1fr 42px;gap:7px;margin-top:8px}.fav{font-size:18px;padding:8px;background:#302044}
-.item{padding:13px;background:#21182e;border:1px solid #38264f;border-radius:12px;margin:8px 0}.empty{text-align:center;padding:24px 10px;color:var(--muted)}.profile-head{text-align:center;padding:12px}.avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:#2c2040}.online{color:var(--good);font-size:13px}
-.modal{position:fixed;inset:0;background:#05030bcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}.modal.open{display:flex}.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#171222;border:1px solid #69468d;border-radius:18px;padding:18px}
-#status{white-space:pre-wrap;line-height:1.45;margin:9px 0;font-size:13px}.error{color:var(--bad)}.success{color:var(--good)}.chat-layout{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.chat-list{max-height:360px;overflow:auto}.chat-window{min-height:300px;display:flex;flex-direction:column}.messages{flex:1;max-height:300px;overflow:auto;padding:8px;background:#0e0a17;border-radius:12px}.bubble{max-width:85%;padding:9px 11px;border-radius:12px;margin:6px 0;background:#302044;overflow-wrap:anywhere}.bubble.mine{margin-left:auto;background:#58367b}.chat-send{display:flex;gap:7px;align-items:center}.chat-send input{flex:1}
-footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
+.store-tools{display:grid;grid-template-columns:1fr 170px;gap:8px}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filters button{padding:8px 11px;font-size:12px}.filters button.active{background:#a66ae8}
+.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.product{background:linear-gradient(150deg,#241a34,#171222);border:1px solid #44305c;border-radius:15px;padding:14px;display:flex;flex-direction:column;min-width:0}
+.symbol{height:92px;border-radius:12px;background:radial-gradient(circle,#493065,#21182e 70%);display:grid;place-items:center;font-size:38px;margin-bottom:12px}
+.product h3{font-size:16px;margin:3px 0 7px}.product p{font-size:13px;color:var(--muted);line-height:1.45;flex:1}
+.price{font-weight:800;color:#e5caff;font-size:17px;margin:8px 0}
+.product-actions{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}.product-actions button{padding:10px}.fav{width:42px;font-size:18px;padding:8px;background:#302044}
+.profile-head{text-align:center;padding:15px}.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:#2c2040}
+.online{color:var(--good);font-size:13px}.item{padding:14px;background:#21182e;border:1px solid #38264f;border-radius:12px;margin:9px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#05030bcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#171222;border:1px solid #69468d;border-radius:18px;padding:20px}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.order{border-left:3px solid var(--accent);padding:12px;background:#21182e;border-radius:8px;margin:9px 0}
+small{color:var(--muted)}#avatarInput{display:none}
+.notice{border:1px solid #60447c;background:#21182e;padding:12px;border-radius:12px;color:#cbb6e3;font-size:13px;line-height:1.5}
+.status{padding:10px;border-radius:10px;margin:10px 0;font-size:13px;line-height:1.45;background:#21182e;border:1px solid var(--line);color:#d9c9eb}
+.status.error{border-color:#874b58;color:#ffc0c0}.status.success{border-color:#416b50;color:#b9f4c8}
+.chat-layout{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.4fr);gap:12px}
+.chat-list{max-height:420px;overflow:auto}.chat-user{width:100%;text-align:left;background:#21182e;border:1px solid #49345f;margin:4px 0}
+.chat-user.selected{border-color:var(--accent);background:#302044}
+.chat-window{border:1px solid var(--line);border-radius:13px;padding:12px;min-height:300px;display:flex;flex-direction:column}
+.chat-messages{overflow:auto;max-height:340px;min-height:180px;display:flex;flex-direction:column;gap:8px;padding:6px}
+.bubble{max-width:85%;padding:10px 12px;border-radius:13px;background:#302044;align-self:flex-start;overflow-wrap:anywhere}
+.bubble.mine{background:#57377b;align-self:flex-end}.bubble small{display:block;margin-top:5px}
+.chat-compose{display:flex;gap:7px;align-items:center}.chat-compose input{margin:7px 0}.chat-compose button{flex-shrink:0}
 @media(min-width:700px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{grid-template-columns:repeat(5,1fr)}}
-@media(max-width:560px){main{padding:9px}.card{padding:13px}.store-tools{grid-template-columns:1fr}.chat-layout{grid-template-columns:1fr}.chat-list{max-height:170px}.product-grid{grid-template-columns:1fr 1fr}.product-actions{grid-template-columns:1fr 40px}}
+@media(max-width:600px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:190px}.chat-window{min-height:260px}}
+@media(max-width:440px){main{padding:10px}.card{padding:14px}.store-tools{grid-template-columns:1fr}.product-grid{grid-template-columns:1fr 1fr}.product .symbol{height:75px}.product-actions{grid-template-columns:1fr 40px}.product-actions button:first-child{font-size:12px;padding:9px 5px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header><div class="logo">✦ PODNEBESНЫЙ ШОП</div><p>Твоя собственная цифровая вселенная</p></header>
+<header><div class="logo">✦ PODNEBESNY APP</div><p>Твоя собственная цифровая вселенная</p></header>
 <main>
 <section id="auth" class="card">
-<h2>Добро пожаловать!</h2><p class="muted">Создай аккаунт или войди в свою цифровую вселенную.</p>
-<div id="status" role="status">Подключаем сервис…</div>
-<div id="signupFields"><input id="regNick" placeholder="Твой ник" maxlength="24" autocomplete="nickname"><input id="regEmail" type="email" placeholder="Электронная почта" autocomplete="email"><input id="regPass" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="new-password"></div>
-<div class="actions"><button id="signupBtn" type="button">Зарегистрироваться</button><button id="loginBtn" class="secondary" type="button">Войти</button></div>
-<p class="muted">Для регистрации нужны ник, почта и пароль. Не используй пароль от других важных аккаунтов.</p>
+<h2>Добро пожаловать!</h2><p class="muted">Войди или создай аккаунт. Ник будет виден другим пользователям, почта — нет.</p>
+<input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+<input id="nickname" placeholder="Твой ник" maxlength="24" autocomplete="username">
+<input id="password" type="password" placeholder="Пароль (не менее 8 символов)" autocomplete="current-password">
+<div class="row"><button id="signupButton" onclick="signUp()">Регистрация</button><button class="secondary" id="loginButton" onclick="signIn()">Войти</button></div>
+<div id="authStatus" class="status">Для регистрации понадобится действующий адрес электронной почты. Если включено подтверждение почты, сначала проверь входящие письма.</div>
+<p class="muted">Используется Supabase Auth. Не используй пароль от других важных аккаунтов.</p>
 </section>
 <section id="app" style="display:none">
-<div class="row"><h2 id="welcome">Добро пожаловать!</h2><span class="pill">PODNEBESNY</span></div>
+<div class="row"><h2 id="welcome">Добро пожаловать!</h2><span class="pill">ONLINE</span></div>
 <nav>
-<button data-page="store">✦ Магазин</button><button data-page="favorites">♡ Избранное</button><button data-page="orders">▤ Заявки</button><button data-page="messages">✉ Чаты</button><button data-page="profile">♙ Профиль</button>
+<button onclick="showPage('store')">✦ Магазин</button>
+<button onclick="showPage('favorites')">♡ Избранное</button>
+<button onclick="showPage('orders')">▤ Заявки</button>
+<button onclick="showPage('messages')">✉ Чаты</button>
+<button onclick="showPage('profile')">♙ Профиль</button>
 </nav>
-<section id="store" class="page active card"><div class="row"><div><h2>✦ Поднебесный магазин</h2><p class="muted">Выбирай услугу и отправляй заявку продавцу</p></div><span class="tag">Каталог</span></div>
-<div class="store-tools"><input id="search" placeholder="Поиск по товарам…"><select id="sort"><option value="default">Рекомендуемые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></div><div class="filters" id="filters"></div><div id="products" class="product-grid"></div>
-<p class="notice">Покупка и оплата на сайте не проводятся. Заявка — только черновик на этом устройстве; перед любыми договорённостями уточняй условия у продавца.</p></section>
-<section id="favorites" class="page card"><h2>♡ Избранное</h2><div id="favoriteList"></div></section>
-<section id="orders" class="page card"><h2>▤ Мои заявки</h2><p class="muted">Заявки хранятся на этом устройстве.</p><div id="orderList"></div></section>
-<section id="messages" class="page card"><h2>✉ Личные сообщения</h2><p class="muted">Найди пользователя по нику и открой личный чат.</p><input id="userSearch" placeholder="Поиск по нику"><button id="searchUsersBtn" type="button">Найти пользователя</button><div id="userResults"></div>
-<div class="chat-layout"><div><h3>Мои чаты</h3><div id="chatList" class="chat-list"></div></div><div class="chat-window"><div class="row"><b id="chatTitle">Выбери собеседника</b><small id="chatHint"></small></div><div id="messagesList" class="messages"><div class="empty">Сообщения появятся здесь.</div></div><div class="chat-send"><input id="messageInput" placeholder="Напиши сообщение…" maxlength="1500" disabled><button id="sendMessageBtn" type="button" disabled>➤</button></div></div></div>
+<section id="store" class="page active card">
+<div class="row"><div><h2>✦ Поднебесный магазин</h2><p class="muted">Выбирай услугу и отправляй заявку продавцу</p></div><span class="tag">Каталог</span></div>
+<div class="store-tools"><input id="search" placeholder="Поиск по товарам..." oninput="renderStore()"><select id="sort" onchange="renderStore()"><option value="default">Сначала рекомендуемые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></div>
+<div class="filters" id="filters"></div><div id="products" class="product-grid"></div>
+<p class="notice">Покупка и оплата на сайте не проводятся. Кнопка заявки поможет связаться с продавцом и уточнить условия до принятия решения.</p>
 </section>
-<section id="profile" class="page card"><div class="profile-head"><img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/96x96/241936/d2aaff?text=USER"><h2 id="profileNick">Пользователь</h2><div class="online">● Аккаунт подключён</div><p class="muted">ID: <b id="profileId"></b></p></div><div class="item"><b>О себе</b><p id="profileBio" class="muted">Пока ничего не указано.</p></div><button id="editProfileBtn">✎ Редактировать профиль</button> <button id="logoutBtn" class="secondary">Выйти</button></section>
-<section id="edit" class="page card"><h2>Настройки профиля</h2><label>Аватар (сохраняется в этом браузере)</label><input id="avatarInput" type="file" accept="image/*"><label>Никнейм</label><input id="editNick" maxlength="24"><label>Описание</label><textarea id="editBio" rows="3" maxlength="160" placeholder="Расскажи немного о себе…"></textarea><button id="saveProfileBtn">Сохранить</button> <button class="secondary" data-page="profile">Назад</button></section>
+<section id="favorites" class="page card"><h2>♡ Избранное</h2><div id="favoriteList"></div></section>
+<section id="orders" class="page card"><h2>▤ Мои заявки</h2><p class="muted">Заявки сохраняются на этом устройстве.</p><div id="orderList"></div></section>
+<section id="messages" class="page card">
+<h2>✉ Мессенджер</h2><p class="muted">Найди пользователя по нику и начни личную переписку.</p>
+<div class="item"><input id="userSearch" placeholder="Поиск по нику"><button onclick="searchUsers()">Найти пользователя</button><div id="userSearchResults"></div></div>
+<div class="chat-layout"><div class="item"><b>Мои чаты</b><div id="chatList" class="chat-list"><div class="empty">Пока нет переписок.</div></div></div>
+<div class="chat-window"><div class="row"><b id="chatTitle">Выбери собеседника</b><small id="chatSub"></small></div><div id="chatMessages" class="chat-messages"><div class="empty">Найди пользователя по нику, чтобы начать чат.</div></div>
+<div class="chat-compose"><input id="messageInput" maxlength="2000" placeholder="Сообщение..." disabled><button id="sendButton" onclick="sendMessage()" disabled>➤</button></div></div></div>
+<div id="chatStatus" class="muted"></div>
+</section>
+<section id="profile" class="page card">
+<div class="profile-head"><img id="avatar" class="avatar" alt="Аватар" src="https://placehold.co/110x110/241936/d2aaff?text=USER"><h2 id="profileNick">Пользователь</h2><div class="online">● В сети</div><p class="muted">ID: <b id="profileId"></b></p><span class="tag">Участник Поднебесья</span></div>
+<div class="item"><b>О себе</b><p id="profileBio" class="muted">Пока ничего не указано.</p></div>
+<button onclick="showPage('edit')">✎ Редактировать профиль</button><button class="secondary" onclick="logout()">Выйти из аккаунта</button>
+</section>
+<section id="edit" class="page card"><h2>Настройки профиля</h2>
+<label>Аватарка</label><button class="secondary" onclick="document.getElementById('avatarInput').click()">Выбрать фотографию</button><input id="avatarInput" type="file" accept="image/*">
+<label>Никнейм</label><input id="editNick" maxlength="24"><label>Описание</label><textarea id="editBio" rows="4" maxlength="160" placeholder="Расскажи немного о себе..."></textarea>
+<button onclick="saveProfile()">Сохранить изменения</button><button class="secondary" onclick="showPage('profile')">Назад</button></section>
 </section>
 </main>
-<footer>Podnebesny App · 2026 · В разработке ✦</footer>
-<div class="modal" id="productModal"><div class="modal-box" id="modalContent"></div></div>
-<div class="modal" id="requestModal"><div class="modal-box"><div class="row"><h2>Отправить заявку</h2><button class="ghost" id="closeRequestBtn">✕</button></div><p id="requestProduct" class="muted"></p><input id="requestContact" placeholder="Как с тобой связаться? (например, Telegram)" maxlength="80"><textarea id="requestNote" rows="3" maxlength="500" placeholder="Комментарий продавцу (необязательно)"></textarea><button id="submitRequestBtn">Сохранить заявку</button></div></div>
+<footer style="text-align:center;padding:20px;color:#a99bb9">Podnebesny App · 2026 · В разработке ✦</footer>
+<div class="modal" id="productModal" onclick="if(event.target===this)closeModal()"><div class="modal-box" id="modalContent"></div></div>
+<div class="modal" id="requestModal" onclick="if(event.target===this)closeRequest()"><div class="modal-box">
+<div class="row"><h2>Отправить заявку</h2><button class="ghost" onclick="closeRequest()">✕</button></div>
+<p id="requestProduct" class="muted"></p><input id="requestContact" placeholder="Как с тобой связаться? (например, Telegram)" maxlength="80"><textarea id="requestNote" rows="4" maxlength="500" placeholder="Комментарий продавцу (необязательно)"></textarea>
+<button onclick="submitRequest()">Сохранить заявку</button><p class="muted">Заявка сохраняется на этом устройстве. Автоматическая отправка продавцу пока не настроена.</p>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-'use strict';
-// Вставь сюда URL проекта и Publishable key из Supabase → Project Settings → API.
+/* ВСТАВЬ СВОЙ SUPABASE PUBLISHABLE KEY В СТРОКУ НИЖЕ.
+   Project URL уже указан. Никогда не вставляй сюда secret/service_role key. */
 const SUPABASE_URL = 'https://ndehjagaduefndibkybu.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2';
-const supabaseReady = Boolean(window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_PUBLISHABLE_KEY && !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_'));
+const SUPABASE_PUBLISHABLE_KEY = 'PASTE_YOUR_PUBLISHABLE_KEY_HERE';
+const supabaseReady = !!(window.supabase && SUPABASE_PUBLISHABLE_KEY !== 'PASTE_YOUR_PUBLISHABLE_KEY_HERE' && SUPABASE_PUBLISHABLE_KEY.trim());
 const db = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
-
-const $ = id => document.getElementById(id);
-const defaultAvatar='https://placehold.co/96x96/241936/d2aaff?text=USER';
-let currentUser=null, profile=null, activeCategory='Все', requestingProduct=null, activeChat=null, realtimeChannel=null;
+const defaultAvatar='https://placehold.co/110x110/241936/d2aaff?text=USER';
+let user=null,activeCategory='Все',requestingProduct=null,activeChat=null,realtimeChannel=null,chatRefreshTimer=null;
 const categories=['Все','DEF','Личности','Юзернеймы','Ники'];
 const products=[
-{id:'def1',name:'Консультация по безопасности сообщества',category:'DEF',price:'По договорённости',amount:null,symbol:'🛡️',desc:'Обсуждение настроек защиты, правил и безопасной организации сообщества.'},
-{id:'pers1',name:'Оформление публичного профиля',category:'Личности',price:'По договорённости',amount:null,symbol:'✦',desc:'Помощь с оформлением открытого профиля: описание, стиль и визуальная подача.'},
+{id:'def1',name:'Консультация по безопасности сообщества',category:'DEF',price:'По договорённости',amount:null,symbol:'🛡️',desc:'Обсуждение базовых настроек защиты, правил и безопасной организации сообщества.'},
+{id:'pers1',name:'Оформление публичного профиля',category:'Личности',price:'По договорённости',amount:null,symbol:'✦',desc:'Помощь с оформлением открытого профиля: описание, стиль, структура и визуальная подача.'},
 {id:'user1',name:'Подбор идей для юзернейма',category:'Юзернеймы',price:'По договорённости',amount:null,symbol:'＠',desc:'Подбор оригинальных идей для публичного ника или названия проекта.'},
 {id:'nick1',name:'Создание никнейма',category:'Ники',price:'По договорённости',amount:null,symbol:'✧',desc:'Подбор вариантов никнейма под желаемый стиль, тематику и длину.'},
 {id:'design1',name:'Идея оформления проекта',category:'Личности',price:'По договорённости',amount:null,symbol:'🎨',desc:'Концепция визуального оформления публичного канала или сообщества.'},
 {id:'def2',name:'Памятка по защите аккаунта',category:'DEF',price:'Бесплатно',amount:0,symbol:'🔐',desc:'Памятка по надёжному паролю, двухфакторной защите и распознаванию подозрительных сообщений.'}
 ];
-function setStatus(message,type=''){const el=$('status');if(el){el.textContent=message;el.className=type;}}
-function setBusy(busy){$('signupBtn').disabled=busy;$('loginBtn').disabled=busy;}
-function showError(error){console.error(error);setStatus(error?.message||String(error)||'Неизвестная ошибка', 'error');}
-function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function localKey(suffix){return 'podnebesny_'+(currentUser?.id||'guest')+'_'+suffix;}
-function readArray(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id)?.classList.add('active');if(id==='favorites')renderFavorites();if(id==='orders')renderOrders();if(id==='messages')loadChatList();}
-function showApp(){ $('auth').style.display='none';$('app').style.display='block';$('welcome').textContent='Добро пожаловать, '+(profile?.username||currentUser.email)+'!';renderProfile();renderStore();showPage('store');}
-async function ensureProfile(){
- const {data,error}=await db.from('profiles').select('id,username,bio,avatar_url').eq('id',currentUser.id).maybeSingle();
- if(error) throw error;
- if(data){profile=data;return;}
- const username=(currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Пользователь').trim().slice(0,24);
- const {data:created,error:createError}=await db.from('profiles').upsert({id:currentUser.id,username,bio:'Пока ничего не указано.'},{onConflict:'id'}).select('id,username,bio,avatar_url').single();
- if(createError) throw createError;profile=created;
-}
-async function handleSession(session){
- if(!session?.user){currentUser=null;profile=null;$('app').style.display='none';$('auth').style.display='block';return;}
- currentUser=session.user;
- try{await ensureProfile();showApp();setStatus('Аккаунт подключён.','success');}
- catch(e){showApp();setStatus('Вход выполнен, но профиль не загрузился: '+(e.message||e),'error');}
-}
-async function signup(){
- if(!db){setStatus('Не настроен Publishable key. Вставь ключ в строку SUPABASE_PUBLISHABLE_KEY и сохрани файл.','error');return;}
- const username=$('regNick').value.trim(),email=$('regEmail').value.trim(),password=$('regPass').value;
- if(username.length<2){setStatus('Ник должен содержать минимум 2 символа.','error');return;}
- if(!email){setStatus('Введи электронную почту.','error');return;}
- if(password.length<6){setStatus('Пароль должен содержать минимум 6 символов.','error');return;}
- setBusy(true);setStatus('Создаём аккаунт…');
+function localKey(){return 'podnebesny_local_'+(user?.id||'guest')}
+function readArray(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
+function setStatus(id,msg,type=''){const el=document.getElementById(id);if(el){el.textContent=msg;el.className='status'+(type?' '+type:'')}}
+function authError(error){return error?.message||'Не удалось выполнить действие. Проверь подключение и настройки Supabase.'}
+function validSetup(){if(!db){setStatus('authStatus','Сначала вставь свой Publishable key в код сайта. Не используй Secret или service_role key.','error');return false}return true}
+async function signUp(){
+ if(!validSetup())return;
+ const email=document.getElementById('authEmail').value.trim(),nick=document.getElementById('nickname').value.trim(),password=document.getElementById('password').value;
+ if(!email||!nick||password.length<8){setStatus('authStatus','Заполни почту и ник. Пароль должен содержать не менее 8 символов.','error');return}
+ if(!/^[a-zA-Z0-9_А-Яа-яЁё.-]{3,24}$/.test(nick)){setStatus('authStatus','Ник: 3–24 символа, используй буквы, цифры, точку, дефис или _.','error');return}
+ setAuthBusy(true);
  try{
-  const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
+  const {data,error}=await db.auth.signUp({
+   email,
+   password,
+   options:{
+    emailRedirectTo: window.location.origin + window.location.pathname,
+    data:{username:nick}
+   }
+  });
   if(error)throw error;
-  if(data.session){await handleSession(data.session);setStatus('Регистрация успешна!','success');}
-  else setStatus('Аккаунт создан. Проверь почту и подтверди адрес, затем войди. Если письмо не пришло, проверь папку «Спам».','success');
- }catch(e){showError(e);}finally{setBusy(false);}
+  if(data.user && data.session){user={id:data.user.id,nick,bio:'Пока ничего не указано.',avatar:defaultAvatar};await saveProfileToDB(true);await openApp();}
+  else{setStatus('authStatus','Аккаунт создан. Если Supabase просит подтвердить почту, открой письмо, подтверди адрес и затем войди.','success');}
+ }catch(e){setStatus('authStatus',authError(e),'error')}finally{setAuthBusy(false)}
 }
-async function login(){
- if(!db){setStatus('Не настроен Publishable key. Вставь ключ в строку SUPABASE_PUBLISHABLE_KEY.','error');return;}
- const email=$('regEmail').value.trim(),password=$('regPass').value;
- if(!email||!password){setStatus('Для входа введи почту и пароль.','error');return;}
- setBusy(true);setStatus('Входим…');
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await handleSession(data.session);}
- catch(e){showError(e);}finally{setBusy(false);}
+async function signIn(){
+ if(!validSetup())return;
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('password').value;
+ if(!email||!password){setStatus('authStatus','Введи почту и пароль.','error');return}
+ setAuthBusy(true);
+ try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await loadCurrentUser(data.user);await openApp();}
+ catch(e){setStatus('authStatus',authError(e),'error')}finally{setAuthBusy(false)}
 }
+function setAuthBusy(b){document.getElementById('signupButton').disabled=b;document.getElementById('loginButton').disabled=b}
+async function loadCurrentUser(authUser){
+ const {data,error}=await db.from('profiles').select('id,username,bio,avatar_url').eq('id',authUser.id).maybeSingle();
+ if(error)console.warn('Profile read:',error.message);
+ user={id:authUser.id,nick:data?.username||authUser.user_metadata?.username||'Пользователь',bio:data?.bio||'Пока ничего не указано.',avatar:data?.avatar_url||localStorage.getItem('podnebesny_avatar_'+authUser.id)||defaultAvatar};
+ if(!data){const {error:insertError}=await db.from('profiles').insert({id:authUser.id,username:user.nick,bio:user.bio});if(insertError)console.warn('Profile create:',insertError.message)}
+}
+async function saveProfileToDB(isNew=false){
+ const payload={id:user.id,username:user.nick,bio:user.bio||'Пока ничего не указано.'};
+ const {error}=await db.from('profiles').upsert(payload,{onConflict:'id'});
+ if(error){if(isNew)throw error;return false}return true;
+}
+async function openApp(){
+ document.getElementById('auth').style.display='none';document.getElementById('app').style.display='block';
+ renderProfile();renderStore();showPage('store');await loadChatList();subscribeRealtime();
+}
+async function boot(){
+ if(!db)return;
+ try{const {data:{session}}=await db.auth.getSession();if(session){await loadCurrentUser(session.user);await openApp()}}
+ catch(e){console.warn('Session restore:',e.message)}
+}
+function persistLocal(){try{localStorage.setItem(localKey()+'_profile',JSON.stringify({nick:user.nick,bio:user.bio}));if(user.avatar)localStorage.setItem('podnebesny_avatar_'+user.id,user.avatar)}catch(e){alert('Не удалось сохранить данные на устройстве. Выбери фотографию меньшего размера.')}}
 function renderProfile(){
- if(!profile)return;
- $('profileNick').textContent=profile.username||'Пользователь';$('profileId').textContent=currentUser.id;
- $('profileBio').textContent=profile.bio||'Пока ничего не указано.';$('editNick').value=profile.username||'';$('editBio').value=profile.bio||'';
- const saved=localStorage.getItem(localKey('avatar'));$('avatar').src=saved||profile.avatar_url||defaultAvatar;
+ document.getElementById('welcome').textContent='Добро пожаловать, '+user.nick+'!';
+ document.getElementById('profileNick').textContent=user.nick;document.getElementById('profileId').textContent=user.id;
+ document.getElementById('profileBio').textContent=user.bio||'Пока ничего не указано.';
+ document.getElementById('avatar').src=user.avatar||defaultAvatar;
+ document.getElementById('editNick').value=user.nick;document.getElementById('editBio').value=user.bio||'';
 }
-async function saveProfile(){
- const username=$('editNick').value.trim(),bio=$('editBio').value.trim();
- if(username.length<2){alert('Ник должен содержать минимум 2 символа.');return;}
- const {data,error}=await db.from('profiles').update({username,bio:bio||'Пока ничего не указано.'}).eq('id',currentUser.id).select('id,username,bio,avatar_url').single();
- if(error){showError(error);return;}profile=data;$('welcome').textContent='Добро пожаловать, '+profile.username+'!';renderProfile();showPage('profile');
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ const page=document.getElementById(id);if(page)page.classList.add('active');
+ if(id==='edit')renderProfile();if(id==='favorites')renderFavorites();if(id==='orders')renderOrders();if(id==='messages')loadChatList();
 }
-function logout(){if(realtimeChannel)db.removeChannel(realtimeChannel);db.auth.signOut().then(({error})=>{if(error)showError(error);});}
 function renderStore(){
- $('filters').innerHTML=categories.map(c=>`<button type="button" class="${c===activeCategory?'active':'secondary'}" data-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join('');
- let list=products.filter(p=>(activeCategory==='Все'||p.category===activeCategory)&&((p.name+' '+p.desc+' '+p.category).toLowerCase().includes($('search').value.toLowerCase())));
- const sort=$('sort').value;if(sort==='low')list.sort((a,b)=>(a.amount??999999)-(b.amount??999999));if(sort==='high')list.sort((a,b)=>(b.amount??-1)-(a.amount??-1));
- const favs=readArray(localKey('favs'));
- $('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="symbol">${p.symbol}</div><span class="pill">${p.category}</span><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><div class="product-actions"><button type="button" data-product="${p.id}">Подробнее</button><button type="button" class="fav" data-fav="${p.id}">${favs.includes(p.id)?'♥':'♡'}</button></div></article>`).join(''):'<div class="empty">Ничего не найдено.</div>';
+ document.getElementById('filters').innerHTML=categories.map(c=>`<button class="${c===activeCategory?'active':'secondary'}" onclick="setCategory('${c}')">${c}</button>`).join('');
+ let list=products.filter(p=>(activeCategory==='Все'||p.category===activeCategory)&&((p.name+' '+p.desc+' '+p.category).toLowerCase().includes(document.getElementById('search').value.toLowerCase())));
+ const sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>(a.amount??999999)-(b.amount??999999));if(sort==='high')list.sort((a,b)=>(b.amount??-1)-(a.amount??-1));
+ const favs=readArray(localKey()+'_favs');
+ document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="symbol">${p.symbol}</div><span class="pill">${p.category}</span><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><div class="product-actions"><button onclick="openProduct('${p.id}')">Подробнее</button><button class="fav" onclick="toggleFavorite('${p.id}')">${favs.includes(p.id)?'♥':'♡'}</button></div></article>`).join(''):'<div class="empty">Ничего не найдено. Попробуй изменить поиск.</div>';
 }
-function toggleFavorite(id){let f=readArray(localKey('favs'));f=f.includes(id)?f.filter(x=>x!==id):[...f,id];localStorage.setItem(localKey('favs'),JSON.stringify(f));renderStore();renderFavorites();}
-function renderFavorites(){const f=readArray(localKey('favs')),list=products.filter(p=>f.includes(p.id));$('favoriteList').innerHTML=list.length?list.map(p=>`<div class="item row"><div><b>${escapeHTML(p.name)}</b><p class="muted">${p.price}</p></div><button data-product="${p.id}">Открыть</button></div>`).join(''):'<div class="empty">Пока ничего не добавлено.</div>';}
-function openProduct(id){const p=products.find(x=>x.id===id);if(!p)return;$('modalContent').innerHTML=`<div class="row"><span class="pill">${p.category}</span><button class="ghost" id="closeProductBtn">✕</button></div><div class="symbol">${p.symbol}</div><h2>${escapeHTML(p.name)}</h2><p class="muted">${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><p class="notice">Перед любыми договорённостями уточни условия у продавца. Оплата на сайте не проводится.</p><div class="actions"><button id="startRequestBtn">Оставить заявку</button><button class="secondary" id="modalFavBtn">♡ В избранное</button></div>`;$('productModal').classList.add('open');$('closeProductBtn').onclick=closeProduct;$('startRequestBtn').onclick=()=>startRequest(id);$('modalFavBtn').onclick=()=>toggleFavorite(id);}
-function closeProduct(){$('productModal').classList.remove('open');}
-function startRequest(id){requestingProduct=products.find(p=>p.id===id);if(!requestingProduct)return;closeProduct();$('requestProduct').textContent=requestingProduct.name+' · '+requestingProduct.price;$('requestContact').value='';$('requestNote').value='';$('requestModal').classList.add('open');}
-function closeRequest(){$('requestModal').classList.remove('open');}
-function submitRequest(){const contact=$('requestContact').value.trim(),note=$('requestNote').value.trim();if(!contact){alert('Укажи способ связи, например Telegram.');return;}const orders=readArray(localKey('orders'));orders.unshift({id:'REQ-'+Date.now().toString().slice(-7),product:requestingProduct?.name||'Услуга',contact,note,date:new Date().toLocaleString('ru-RU')});localStorage.setItem(localKey('orders'),JSON.stringify(orders));closeRequest();showPage('orders');}
-function renderOrders(){const orders=readArray(localKey('orders'));$('orderList').innerHTML=orders.length?orders.map(o=>`<div class="item"><b>${escapeHTML(o.product)}</b><p class="muted">${escapeHTML(o.id)} · ${escapeHTML(o.date)}</p><p>Контакт: ${escapeHTML(o.contact)}</p>${o.note?`<p>${escapeHTML(o.note)}</p>`:''}</div>`).join(''):'<div class="empty">Заявок пока нет.</div>';}
+function setCategory(c){activeCategory=c;renderStore()}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const fav=readArray(localKey()+'_favs').includes(id);
+ document.getElementById('modalContent').innerHTML=`<div class="row"><span class="pill">${p.category}</span><button class="ghost" onclick="closeModal()">✕</button></div><div class="symbol">${p.symbol}</div><h2>${escapeHTML(p.name)}</h2><p class="muted">${escapeHTML(p.desc)}</p><div class="price">${p.price}</div><p class="notice">Продавец: администрация Podnebesny App. Уточни детали и условия до принятия решения.</p><div class="modal-actions"><button onclick="startRequest('${p.id}')">Связаться с продавцом</button><button class="secondary" onclick="toggleFavorite('${p.id}');openProduct('${p.id}')">${fav?'♥ В избранном':'♡ В избранное'}</button></div><p class="muted">Внутренний чат доступен во вкладке «Чаты» после регистрации.</p>`;
+ document.getElementById('productModal').classList.add('open');
+}
+function closeModal(){document.getElementById('productModal').classList.remove('open')}
+function toggleFavorite(id){let f=readArray(localKey()+'_favs');f=f.includes(id)?f.filter(x=>x!==id):[...f,id];localStorage.setItem(localKey()+'_favs',JSON.stringify(f));renderStore();renderFavorites()}
+function renderFavorites(){
+ const f=readArray(localKey()+'_favs'),list=products.filter(p=>f.includes(p.id));
+ document.getElementById('favoriteList').innerHTML=list.length?list.map(p=>`<div class="item row"><div><b>${escapeHTML(p.name)}</b><p class="muted">${p.price}</p></div><button onclick="openProduct('${p.id}')">Открыть</button></div>`).join(''):'<div class="empty">Пока ничего не добавлено в избранное.</div>';
+}
+function startRequest(id){requestingProduct=products.find(p=>p.id===id);if(!requestingProduct)return;closeModal();document.getElementById('requestProduct').textContent=requestingProduct.name+' · '+requestingProduct.price;document.getElementById('requestContact').value='';document.getElementById('requestNote').value='';document.getElementById('requestModal').classList.add('open')}
+function closeRequest(){document.getElementById('requestModal').classList.remove('open')}
+function submitRequest(){
+ const contact=document.getElementById('requestContact').value.trim(),note=document.getElementById('requestNote').value.trim();
+ if(!contact){alert('Укажи способ связи, например Telegram');return}
+ const orders=readArray(localKey()+'_orders');orders.unshift({id:'REQ-'+Date.now().toString().slice(-7),product:requestingProduct.name,contact,note,status:'Черновик заявки',date:new Date().toLocaleString('ru-RU')});
+ localStorage.setItem(localKey()+'_orders',JSON.stringify(orders));closeRequest();alert('Заявка сохранена на этом устройстве. Автоматически продавцу она не отправляется.');showPage('orders');renderOrders();
+}
+function renderOrders(){
+ const orders=readArray(localKey()+'_orders');
+ document.getElementById('orderList').innerHTML=orders.length?orders.map(o=>`<div class="order"><div class="row"><b>${escapeHTML(o.product)}</b><span class="pill">${escapeHTML(o.status)}</span></div><p class="muted">Номер: ${escapeHTML(o.id)} · ${escapeHTML(o.date)}</p><p class="muted">Контакт: ${escapeHTML(o.contact)}</p>${o.note?`<p>${escapeHTML(o.note)}</p>`:''}</div>`).join(''):'<div class="empty">Заявок пока нет.</div>';
+}
+document.getElementById('avatarInput').addEventListener('change',function(e){
+ const file=e.target.files[0];if(!file)return;if(file.size>2*1024*1024){alert('Выбери фотографию размером до 2 МБ');return}
+ const reader=new FileReader();reader.onload=()=>{user.avatar=reader.result;document.getElementById('avatar').src=reader.result;persistLocal()};reader.readAsDataURL(file);
+});
+async function saveProfile(){
+ const nick=document.getElementById('editNick').value.trim(),bio=document.getElementById('editBio').value.trim();
+ if(!nick){alert('Ник не может быть пустым');return}
+ if(!/^[a-zA-Z0-9_А-Яа-яЁё.-]{3,24}$/.test(nick)){alert('Ник: 3–24 символа, буквы, цифры, точка, дефис или _.');return}
+ const oldNick=user.nick;user.nick=nick;user.bio=bio||'Пока ничего не указано.';
+ const ok=await saveProfileToDB();
+ if(!ok){user.nick=oldNick;alert('Не удалось обновить профиль. Проверь политики доступа profiles в Supabase.');return}
+ persistLocal();renderProfile();showPage('profile');alert('Профиль обновлён!');
+}
+async function logout(){
+ if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null}
+ await db.auth.signOut();user=null;activeChat=null;document.getElementById('app').style.display='none';document.getElementById('auth').style.display='block';document.getElementById('password').value='';setStatus('authStatus','Ты вышел из аккаунта.','success');
+}
+function setChatStatus(s){document.getElementById('chatStatus').textContent=s}
 async function searchUsers(){
- const q=$('userSearch').value.trim();if(q.length<2){$('userResults').innerHTML='<p class="muted">Введи минимум 2 символа.</p>';return;}
- $('userResults').textContent='Ищем…';
- try{const {data,error}=await db.from('profiles').select('id,username,bio').ilike('username','%'+q.replace(/[%_]/g,'')+'%').neq('id',currentUser.id).limit(15);if(error)throw error;
- $('userResults').innerHTML=data.length?data.map(u=>`<div class="item row"><div><b>${escapeHTML(u.username)}</b><p class="muted">${escapeHTML(u.bio||'')}</p><small>ID: ${escapeHTML(u.id)}</small></div><button data-open-chat="${u.id}" data-chat-name="${escapeHTML(u.username)}">Написать</button></div>`).join(''):'<p class="muted">Пользователи не найдены.</p>';
- }catch(e){$('userResults').textContent='Ошибка поиска: '+e.message;}
+ if(!user)return;const q=document.getElementById('userSearch').value.trim();const box=document.getElementById('userSearchResults');box.innerHTML='';
+ if(q.length<2){box.textContent='Введи минимум 2 символа ника.';return}
+ const {data,error}=await db.from('profiles').select('id,username,bio').ilike('username','%'+q.replace(/[%_]/g,'')+'%').neq('id',user.id).limit(10);
+ if(error){box.textContent='Не удалось выполнить поиск. Проверь политику чтения profiles.';return}
+ if(!data?.length){box.innerHTML='<p class="muted">Пользователи не найдены.</p>';return}
+ box.innerHTML=data.map(p=>`<div class="item row"><div><b>${escapeHTML(p.username||'Без ника')}</b><p class="muted">${escapeHTML(p.bio||'')}</p></div><button onclick="openChat('${p.id}','${escapeHTML(p.username||'Пользователь').replace(/'/g,'&#39;')}')">Написать</button></div>`).join('');
 }
-async function openChat(id,name){
- activeChat={id,name};$('chatTitle').textContent=name;$('chatHint').textContent='Личный чат';$('messageInput').disabled=false;$('sendMessageBtn').disabled=false;await loadMessages();
+async function openChat(id,nick){
+ if(id===user.id)return;activeChat={id,nick};document.getElementById('chatTitle').textContent=nick;document.getElementById('chatSub').textContent='Личная переписка';document.getElementById('messageInput').disabled=false;document.getElementById('sendButton').disabled=false;await loadChatMessages();renderChatListSelection();
 }
-async function loadMessages(){
+async function loadChatMessages(){
  if(!activeChat)return;
- try{const filter=`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeChat.id}),and(sender_id.eq.${activeChat.id},receiver_id.eq.${currentUser.id})`;
- const {data,error}=await db.from('messages').select('id,sender_id,receiver_id,content,created_at').or(filter).order('created_at',{ascending:true}).limit(100);
- if(error)throw error;
- $('messagesList').innerHTML=data.length?data.map(m=>`<div class="bubble ${m.sender_id===currentUser.id?'mine':''}">${escapeHTML(m.content)}<br><small>${new Date(m.created_at).toLocaleString('ru-RU')}</small></div>`).join(''):'<div class="empty">Пока нет сообщений. Напиши первым!</div>';
- $('messagesList').scrollTop=$('messagesList').scrollHeight;
- }catch(e){$('messagesList').textContent='Не удалось загрузить сообщения: '+e.message;}
+ const {data,error}=await db.from('messages').select('id,sender_id,receiver_id,content,created_at').or(`and(sender_id.eq.${user.id},receiver_id.eq.${activeChat.id}),and(sender_id.eq.${activeChat.id},receiver_id.eq.${user.id})`).order('created_at',{ascending:true}).limit(100);
+ if(error){document.getElementById('chatMessages').innerHTML='<div class="empty">Не удалось загрузить сообщения. Проверь RLS для messages.</div>';return}
+ const box=document.getElementById('chatMessages');
+ box.innerHTML=data?.length?data.map(m=>`<div class="bubble ${m.sender_id===user.id?'mine':''}">${escapeHTML(m.content)}<small>${new Date(m.created_at).toLocaleString('ru-RU')}</small></div>`).join(''):'<div class="empty">Сообщений пока нет. Напиши первым!</div>';
+ box.scrollTop=box.scrollHeight;
 }
 async function sendMessage(){
- const content=$('messageInput').value.trim();if(!content||!activeChat)return;
- $('sendMessageBtn').disabled=true;
- try{const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeChat.id,content});if(error)throw error;$('messageInput').value='';await loadMessages();}
- catch(e){$('chatHint').textContent='Ошибка: '+e.message;}
- finally{$('sendMessageBtn').disabled=false;}
+ const input=document.getElementById('messageInput'),content=input.value.trim();if(!content||!activeChat)return;
+ document.getElementById('sendButton').disabled=true;
+ const {error}=await db.from('messages').insert({sender_id:user.id,receiver_id:activeChat.id,content});
+ document.getElementById('sendButton').disabled=false;
+ if(error){setChatStatus('Не удалось отправить. Проверь политику INSERT для messages.');return}
+ input.value='';setChatStatus('Сообщение отправлено.');await loadChatMessages();await loadChatList();
 }
 async function loadChatList(){
- if(!currentUser)return;
- try{const {data,error}=await db.from('messages').select('sender_id,receiver_id,created_at').or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(100);if(error)throw error;
- const ids=[...new Set(data.map(m=>m.sender_id===currentUser.id?m.receiver_id:m.sender_id))];
- if(!ids.length){$('chatList').innerHTML='<div class="empty">Чатов пока нет.</div>';return;}
- const {data:users,error:userError}=await db.from('profiles').select('id,username').in('id',ids);if(userError)throw userError;
- $('chatList').innerHTML=users.map(u=>`<div class="item"><button class="secondary" data-open-chat="${u.id}" data-chat-name="${escapeHTML(u.username)}">${escapeHTML(u.username)}</button></div>`).join('');
- }catch(e){$('chatList').textContent='Не удалось загрузить чаты: '+e.message;}
+ if(!user||!db)return;
+ const box=document.getElementById('chatList');
+ const {data,error}=await db.from('messages').select('sender_id,receiver_id,content,created_at').or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order('created_at',{ascending:false}).limit(200);
+ if(error){box.innerHTML='<div class="empty">Не удалось загрузить чаты. Проверь политику чтения messages.</div>';return}
+ const ids=[...new Set((data||[]).flatMap(m=>[m.sender_id,m.receiver_id]).filter(id=>id!==user.id))];
+ if(!ids.length){box.innerHTML='<div class="empty">Пока нет переписок. Найди пользователя выше.</div>';return}
+ const {data:profiles}=await db.from('profiles').select('id,username').in('id',ids);
+ const names=new Map((profiles||[]).map(p=>[p.id,p.username]));
+ box.innerHTML=ids.map(id=>`<button class="chat-user ${activeChat?.id===id?'selected':''}" onclick="openChat('${id}','${escapeHTML(names.get(id)||'Пользователь').replace(/'/g,'&#39;')}')">${escapeHTML(names.get(id)||'Пользователь')}</button>`).join('');
 }
-document.addEventListener('click',e=>{
- const page=e.target.closest('[data-page]');if(page){showPage(page.dataset.page);return;}
- const cat=e.target.closest('[data-category]');if(cat){activeCategory=cat.dataset.category;renderStore();return;}
- const prod=e.target.closest('[data-product]');if(prod){openProduct(prod.dataset.product);return;}
- const fav=e.target.closest('[data-fav]');if(fav){toggleFavorite(fav.dataset.fav);return;}
- const chat=e.target.closest('[data-open-chat]');if(chat){openChat(chat.dataset.openChat,chat.dataset.chatName);return;}
-});
-$('signupBtn').addEventListener('click',signup);$('loginBtn').addEventListener('click',login);
-$('search').addEventListener('input',renderStore);$('sort').addEventListener('change',renderStore);
-$('searchUsersBtn').addEventListener('click',searchUsers);$('sendMessageBtn').addEventListener('click',sendMessage);
-$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
-$('editProfileBtn').addEventListener('click',()=>showPage('edit'));$('saveProfileBtn').addEventListener('click',saveProfile);$('logoutBtn').addEventListener('click',logout);
-$('closeRequestBtn').addEventListener('click',closeRequest);$('submitRequestBtn').addEventListener('click',submitRequest);
-$('avatarInput').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){alert('Выбери изображение до 2 МБ.');return;}const reader=new FileReader();reader.onload=()=>{localStorage.setItem(localKey('avatar'),reader.result);$('avatar').src=reader.result;};reader.readAsDataURL(file);});
-$('productModal').addEventListener('click',e=>{if(e.target.id==='productModal')closeProduct();});$('requestModal').addEventListener('click',e=>{if(e.target.id==='requestModal')closeRequest();});
-renderStore();
-if(!supabaseReady){setStatus('Supabase ещё не настроен: вставь Publishable key в строку SUPABASE_PUBLISHABLE_KEY.','error');}
-else{setStatus('Supabase подключён. Можно войти или зарегистрироваться.','success');db.auth.getSession().then(({data,error})=>{if(error)showError(error);else handleSession(data.session);});db.auth.onAuthStateChange((_event,session)=>{if(session)handleSession(session);else handleSession(null);});}
+function renderChatListSelection(){document.querySelectorAll('.chat-user').forEach(b=>b.classList.toggle('selected',b.textContent===activeChat?.nick))}
+function subscribeRealtime(){
+ if(!db||!user)return;
+ if(realtimeChannel)db.removeChannel(realtimeChannel);
+ realtimeChannel=db.channel('messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
+  const m=payload.new;if(m.sender_id===user.id||m.receiver_id===user.id){loadChatList();if(activeChat&&(m.sender_id===activeChat.id||m.receiver_id===activeChat.id))loadChatMessages()}
+ }).subscribe();
+}
+document.getElementById('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendMessage()}});
+boot();
 </script>
 </body>
 </html>

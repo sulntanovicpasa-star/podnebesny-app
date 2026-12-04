@@ -248,15 +248,31 @@ async function logout(){
 }
 function setChatStatus(s){document.getElementById('chatStatus').textContent=s}
 async function searchUsers(){
- if(!user)return;const q=document.getElementById('userSearch').value.trim();const box=document.getElementById('userSearchResults');box.innerHTML='';
+ if(!user||!db)return;
+ const q=document.getElementById('userSearch').value.trim();
+ const box=document.getElementById('userSearchResults');
+ box.innerHTML='';setChatStatus('');
  if(q.length<2){box.textContent='Введи минимум 2 символа ника.';return}
  const {data,error}=await db.from('profiles').select('id,username,bio').ilike('username','%'+q.replace(/[%_]/g,'')+'%').neq('id',user.id).limit(10);
- if(error){box.textContent='Не удалось выполнить поиск. Проверь политику чтения profiles.';return}
+ if(error){box.textContent='Ошибка поиска: '+error.message+' ('+(error.code||'без кода')+')';return}
  if(!data?.length){box.innerHTML='<p class="muted">Пользователи не найдены.</p>';return}
- box.innerHTML=data.map(p=>`<div class="item row"><div><b>${escapeHTML(p.username||'Без ника')}</b><p class="muted">${escapeHTML(p.bio||'')}</p></div><button onclick="openChat('${p.id}','${escapeHTML(p.username||'Пользователь').replace(/'/g,'&#39;')}')">Написать</button></div>`).join('');
+ box.innerHTML=data.map(p=>`<div class="item row"><div><b>${escapeHTML(p.username||'Без ника')}</b><p class="muted">${escapeHTML(p.bio||'')}</p></div><button type="button" data-open-chat data-id="${escapeHTML(p.id)}" data-nick="${escapeHTML(p.username||'Пользователь')}">Написать</button></div>`).join('');
 }
 async function openChat(id,nick){
- if(id===user.id)return;activeChat={id,nick};document.getElementById('chatTitle').textContent=nick;document.getElementById('chatSub').textContent='Личная переписка';document.getElementById('messageInput').disabled=false;document.getElementById('sendButton').disabled=false;await loadChatMessages();renderChatListSelection();
+ if(!user||!id||id===user.id)return;
+ activeChat={id,nick:nick||'Пользователь'};
+ showPage('messages');
+ document.getElementById('chatTitle').textContent=activeChat.nick;
+ document.getElementById('chatSub').textContent='Личная переписка';
+ document.getElementById('messageInput').disabled=false;
+ document.getElementById('sendButton').disabled=false;
+ document.getElementById('chatMessages').innerHTML='<div class="empty">Загружаем переписку…</div>';
+ setChatStatus('Открываем чат…');
+ renderChatListSelection();
+ await loadChatMessages();
+ await loadChatList();
+ setChatStatus('Чат открыт.');
+ renderChatListSelection();
 }
 async function loadChatMessages(){
  if(!activeChat)return;
@@ -283,9 +299,9 @@ async function loadChatList(){
  if(!ids.length){box.innerHTML='<div class="empty">Пока нет переписок. Найди пользователя выше.</div>';return}
  const {data:profiles}=await db.from('profiles').select('id,username').in('id',ids);
  const names=new Map((profiles||[]).map(p=>[p.id,p.username]));
- box.innerHTML=ids.map(id=>`<button class="chat-user ${activeChat?.id===id?'selected':''}" onclick="openChat('${id}','${escapeHTML(names.get(id)||'Пользователь').replace(/'/g,'&#39;')}')">${escapeHTML(names.get(id)||'Пользователь')}</button>`).join('');
+ box.innerHTML=ids.map(id=>{const nick=names.get(id)||'Пользователь';return `<button type="button" class="chat-user ${activeChat?.id===id?'selected':''}" data-open-chat data-id="${escapeHTML(id)}" data-nick="${escapeHTML(nick)}">${escapeHTML(nick)}</button>`}).join('');
 }
-function renderChatListSelection(){document.querySelectorAll('.chat-user').forEach(b=>b.classList.toggle('selected',b.textContent===activeChat?.nick))}
+function renderChatListSelection(){document.querySelectorAll('.chat-user').forEach(b=>b.classList.toggle('selected',b.dataset.id===activeChat?.id))}
 function subscribeRealtime(){
  if(!db||!user)return;
  if(realtimeChannel)db.removeChannel(realtimeChannel);
@@ -300,6 +316,15 @@ if (signupButton) signupButton.addEventListener('click', () => signUp());
 if (loginButton) loginButton.addEventListener('click', () => signIn());
 const messageInput = document.getElementById('messageInput');
 if (messageInput) messageInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } });
+// Делегирование событий: кнопки открытия чата не используют inline onclick,
+// поэтому ники со спецсимволами не ломают JavaScript-обработчик.
+for (const containerId of ['userSearchResults','chatList']) {
+ const container=document.getElementById(containerId);
+ if(container)container.addEventListener('click',event=>{
+  const button=event.target.closest('[data-open-chat]');
+  if(button&&container.contains(button))openChat(button.dataset.id,button.dataset.nick);
+ });
+}
 window.addEventListener('error', e => {
   const status = document.getElementById('authStatus');
   if (status) { status.textContent = 'Ошибка JavaScript: ' + (e.message || 'неизвестная ошибка') + '. Обнови страницу и попробуй ещё раз.'; status.className = 'status error'; }

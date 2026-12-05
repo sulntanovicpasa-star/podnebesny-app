@@ -1,355 +1,729 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#17191f">
-<title>Podnebesny App</title>
+<meta name="theme-color" content="#ffe5ef">
+<title>PODNEBESNY</title>
 
 <style>
 :root{
-  --bg:#111318;
-  --panel:#1b1e26;
-  --panel2:#232733;
-  --line:#303542;
-  --text:#f1f2f6;
-  --muted:#9299a8;
-  --red:#b83d55;
-  --blue:#397bc7;
-  --accent:#b83d55;
-  --radius:17px;
+ --bg:#fff1f6;
+ --panel:#fffafd;
+ --panel2:#ffe5ef;
+ --line:#f3bfd1;
+ --red:#e84b69;
+ --red2:#c92e54;
+ --blue:#397bdc;
+ --blue2:#245bb0;
+ --text:#54283b;
+ --muted:#956b7d;
+ --good:#21864d;
+ --danger:#b52d45;
+ --shadow:0 10px 28px rgba(170,67,105,.10);
 }
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,Arial,sans-serif;
+ margin:0;
+ background:linear-gradient(145deg,#fff1f6,#f5f8ff);
+ color:var(--text);
+ font-family:Arial,sans-serif;
+ min-height:100vh;
 }
-button,input,textarea{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-.wrap{max-width:1100px;margin:auto;padding:16px}
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  padding:16px;
-  margin-bottom:13px;
+header{
+ position:sticky;
+ top:0;
+ z-index:5;
+ text-align:center;
+ padding:17px;
+ background:#fffafde8;
+ border-bottom:1px solid var(--line);
+ backdrop-filter:blur(12px);
 }
-.btn{
-  border:0;border-radius:12px;padding:12px 16px;
-  color:white;background:var(--red);font-weight:700;
+.logo{
+ font-size:25px;
+ font-weight:900;
+ letter-spacing:2px;
+ color:var(--red2);
 }
-.btn.blue{background:var(--blue)}
-.btn.ghost{background:var(--panel2);border:1px solid var(--line)}
-.field{
-  width:100%;padding:13px;margin:6px 0 12px;
-  background:var(--panel2);border:1px solid var(--line);
-  border-radius:12px;color:var(--text);outline:none;
+header p,.muted,small{
+ color:var(--muted);
+ font-size:13px;
 }
-.field:focus{border-color:var(--blue)}
-.row{display:flex;align-items:center;gap:10px}
-.between{justify-content:space-between}
-.avatar{
-  width:44px;height:44px;border-radius:50%;
-  object-fit:cover;background:#343947;
-  display:flex;align-items:center;justify-content:center;
+main{max-width:1100px;margin:auto;padding:14px}
+.card{
+ background:var(--panel);
+ border:1px solid var(--line);
+ border-radius:19px;
+ padding:17px;
+ margin:12px 0;
+ box-shadow:var(--shadow);
 }
-.topbar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:13px 16px;background:var(--panel);
-  border-bottom:1px solid var(--line);
-  position:sticky;top:0;z-index:5;
+h1,h2,h3{color:var(--red2);margin-top:0}
+h2{font-size:21px}
+input,textarea,select{
+ width:100%;
+ padding:13px;
+ margin:7px 0;
+ border-radius:12px;
+ border:1px solid var(--line);
+ background:#fff;
+ color:var(--text);
+ font-size:15px;
+ outline:none;
 }
-.brand{font-weight:900;letter-spacing:.5px}
-.brand span{color:var(--red)}
-.nav{
-  display:flex;gap:7px;overflow-x:auto;padding:10px 0;
+input:focus,textarea:focus,select:focus{
+ border-color:var(--blue);
+ box-shadow:0 0 0 3px #397bdc18;
 }
-.nav button{
-  flex:0 0 auto;background:var(--panel);
-  border:1px solid var(--line);color:var(--muted);
-  border-radius:12px;padding:10px 13px;
+textarea{min-height:85px;resize:vertical}
+button{
+ padding:11px 14px;
+ border:0;
+ border-radius:12px;
+ background:linear-gradient(135deg,var(--red),var(--red2));
+ color:#fff;
+ font-size:14px;
+ font-weight:700;
+ cursor:pointer;
+ transition:.18s;
 }
-.nav button.active{background:#39212b;color:#fff;border-color:var(--red)}
+button:hover{filter:brightness(1.04);transform:translateY(-1px)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button.blue{background:linear-gradient(135deg,var(--blue),var(--blue2))}
+button.secondary{
+ background:#e8f0ff;
+ color:var(--blue2);
+ border:1px solid #c5d8ff;
+}
+button.ghost{
+ background:#fff;
+ color:var(--red2);
+ border:1px solid var(--line);
+}
+button.danger{background:#b52d45}
+.row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:9px;
+ flex-wrap:wrap;
+}
+nav,.tabs{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin:12px 0;
+}
+nav button,.tabs button{
+ flex:1;
+ min-width:100px;
+ background:#ffe5ef;
+ color:var(--red2);
+ border:1px solid var(--line);
+}
+.tabs button.active{
+ background:var(--blue);
+ color:#fff;
+ border-color:var(--blue);
+}
 .page{display:none}
 .page.active{display:block}
-.card{
-  padding:14px;background:var(--panel);
-  border:1px solid var(--line);border-radius:15px;
-  margin:9px 0;
+.status,.notice{
+ padding:12px;
+ border-radius:12px;
+ background:#fff0f5;
+ border:1px solid var(--line);
+ font-size:13px;
+ line-height:1.5;
+ margin:10px 0;
+}
+.status.error{color:var(--danger);border-color:#e7a5b2}
+.status.success{color:var(--good);border-color:#a6d9ba}
+.pill{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:20px;
+ background:#e8f0ff;
+ color:var(--blue2);
+ font-size:12px;
+ margin:3px;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.product{
+ background:linear-gradient(150deg,#fff,#fff0f5);
+ border:1px solid var(--line);
+ border-radius:16px;
+ padding:13px;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+}
+.gift-art{
+ height:115px;
+ border-radius:13px;
+ background:radial-gradient(circle,#fff 0,#ffe0eb 65%,#e8efff);
+ display:grid;
+ place-items:center;
+ font-size:56px;
+ margin-bottom:10px;
+ position:relative;
+ overflow:hidden;
+ cursor:pointer;
+ isolation:isolate;
+}
+.price{
+ font-weight:900;
+ color:var(--red2);
+ font-size:18px;
+ margin:8px 0;
 }
 .item{
-  display:flex;align-items:center;gap:12px;
-  padding:12px;border-bottom:1px solid var(--line);
+ padding:13px;
+ background:#fff5f8;
+ border:1px solid var(--line);
+ border-radius:13px;
+ margin:9px 0;
 }
-.item:last-child{border-bottom:0}
-.item-main{flex:1;min-width:0}
-.item-title{font-weight:700}
-.item-sub{font-size:12px;color:var(--muted);margin-top:4px}
-.chat-layout{display:grid;grid-template-columns:300px 1fr;gap:12px}
-.chat-box{min-height:360px;display:flex;flex-direction:column}
-.messages{flex:1;overflow-y:auto;max-height:430px;padding:8px}
+.avatar{
+ width:100px;
+ height:100px;
+ border-radius:50%;
+ object-fit:cover;
+ border:3px solid var(--red);
+ background:#ffe5ef;
+}
+.small-avatar{
+ width:42px;
+ height:42px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid var(--blue);
+ background:#e8f0ff;
+}
+.chat-layout{
+ display:grid;
+ grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);
+ gap:12px;
+}
+.chat-list{max-height:420px;overflow:auto}
+.chat-user{
+ width:100%;
+ text-align:left;
+ background:#fff5f8;
+ color:var(--text);
+ border:1px solid var(--line);
+ margin:4px 0;
+ display:flex;
+ align-items:center;
+ gap:9px;
+}
+.chat-user.selected{
+ border-color:var(--blue);
+ background:#edf3ff;
+}
+.chat-window{
+ border:1px solid var(--line);
+ border-radius:14px;
+ padding:11px;
+ min-height:310px;
+ display:flex;
+ flex-direction:column;
+}
+.chat-messages{
+ overflow:auto;
+ max-height:390px;
+ min-height:180px;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ padding:6px;
+}
 .bubble{
-  max-width:82%;padding:10px 13px;margin:7px 0;
-  border-radius:14px;background:var(--panel2);
-  overflow-wrap:anywhere;
+ max-width:88%;
+ padding:10px 12px;
+ border-radius:14px;
+ background:#ffe5ef;
+ align-self:flex-start;
+ overflow-wrap:anywhere;
 }
-.bubble.mine{margin-left:auto;background:#273e59}
-.message-time{font-size:10px;color:var(--muted);margin-top:5px}
-.composer{display:flex;gap:8px;padding-top:10px}
-.composer input{flex:1;min-width:0}
-.settings-row{
-  display:flex;align-items:center;gap:12px;
-  padding:15px 12px;border-bottom:1px solid var(--line);
-  cursor:pointer;
+.bubble.mine{
+ background:#e3edff;
+ align-self:flex-end;
 }
-.settings-row:last-child{border:0}
-.settings-icon{
-  width:38px;height:38px;border-radius:12px;
-  display:grid;place-items:center;background:var(--panel2);
-  font-size:19px;
+.bubble small{display:block;margin-top:5px}
+.bubble-actions{
+ display:flex;
+ gap:5px;
+ flex-wrap:wrap;
+ margin-top:7px;
 }
-.settings-row .item-main{flex:1}
-.toggle{
-  width:43px;height:25px;border-radius:20px;
-  background:#454b58;position:relative;display:inline-block;
-}
-.toggle:after{
-  content:"";position:absolute;width:19px;height:19px;
-  border-radius:50%;background:white;left:3px;top:3px;
-  transition:.2s;
-}
-.toggle.on{background:var(--blue)}
-.toggle.on:after{left:21px}
-.subpage-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.back-btn{
-  border:1px solid var(--line);background:var(--panel2);
-  color:white;border-radius:11px;padding:9px 13px;
-}
+.bubble-actions button{font-size:11px;padding:6px 8px}
+.compose{display:flex;gap:7px;align-items:center}
+.compose input{margin:7px 0}
 .modal{
-  position:fixed;inset:0;background:#0009;z-index:20;
-  display:none;align-items:center;justify-content:center;padding:18px;
+ position:fixed;
+ inset:0;
+ background:#3a1830a8;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:15px;
+ z-index:20;
 }
 .modal.open{display:flex}
-.modal-content{
-  width:min(440px,100%);background:var(--panel);
-  border:1px solid var(--line);border-radius:18px;padding:20px;
+.modal-box{
+ width:min(560px,100%);
+ max-height:90vh;
+ overflow:auto;
+ background:#fffafd;
+ border:1px solid var(--line);
+ border-radius:19px;
+ padding:19px;
+ box-shadow:var(--shadow);
 }
-@media(max-width:700px){
-  .wrap{padding:10px}
-  .chat-layout{grid-template-columns:1fr}
-  .chat-box{min-height:300px}
-  .topbar{padding:11px}
+.member-line{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ padding:9px;
+ border-bottom:1px solid var(--line);
+ flex-wrap:wrap;
+}
+.empty{text-align:center;padding:24px;color:var(--muted)}
+.coin-box{
+ background:linear-gradient(120deg,#fff0f5,#eaf1ff);
+ border:1px solid var(--line);
+ border-radius:15px;
+ padding:15px;
+}
+.setting-row{padding:12px 0;border-bottom:1px solid var(--line)}
+
+/* Анимации подарков */
+.gift-art:before{
+ content:"";
+ position:absolute;
+ inset:-45%;
+ background:conic-gradient(
+  from 0deg,
+  transparent,
+  #ffffffb8,
+  transparent,
+  #a9c8ff88,
+  transparent
+ );
+ animation:giftShine 5s linear infinite;
+ z-index:-1;
+}
+.gift-emoji{
+ display:block;
+ filter:drop-shadow(0 12px 12px #9a527566);
+ animation:giftFloat 3s ease-in-out infinite;
+ transform-style:preserve-3d;
+}
+.gift-art:after{
+ content:"✦";
+ position:absolute;
+ right:13%;
+ top:12%;
+ color:#fff;
+ font-size:18px;
+ text-shadow:0 0 12px #fff;
+ animation:twinkle 1.8s ease-in-out infinite;
+}
+@keyframes giftShine{to{transform:rotate(360deg)}}
+@keyframes giftFloat{
+ 0%,100%{transform:translateY(2px) rotateY(-8deg) rotateZ(-2deg)}
+ 50%{transform:translateY(-8px) rotateY(8deg) rotateZ(2deg)}
+}
+@keyframes twinkle{
+ 0%,100%{opacity:.25;transform:scale(.7)}
+ 50%{opacity:1;transform:scale(1.25)}
+}
+@media(min-width:700px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .chat-layout{grid-template-columns:1fr}
+ .chat-list{max-height:180px}
+ .chat-window{min-height:260px}
+}
+@media(max-width:430px){
+ main{padding:9px}
+ .card{padding:13px}
+ .grid{grid-template-columns:1fr 1fr}
+ .gift-art{height:82px;font-size:42px}
+ .compose button{padding:10px}
 }
 </style>
-</head>
-<body>
+</head><body>
 
-<div id="authScreen" class="wrap">
-  <div style="max-width:420px;margin:8vh auto">
-    <div class="panel" style="text-align:center;padding:25px">
-      <div style="font-size:42px">🌑</div>
-      <h1 class="brand">PODNEBESNY <span>APP</span></h1>
-      <p class="muted">Твоё пространство для общения</p>
+<header>
+  <div class="logo">✦ PODNEBESNY</div>
+  <p>Твоя собственная цифровая вселенная</p>
+</header>
 
-      <div id="loginForm">
-        <h3>Вход</h3>
-        <input id="authEmail" class="field" placeholder="Email" type="email">
-        <input id="password" class="field" placeholder="Пароль" type="password">
-        <button class="btn" style="width:100%" onclick="login()">Войти</button>
-        <p class="muted small">Нет аккаунта?
-          <a href="#" onclick="showRegister();return false">Регистрация</a>
-        </p>
+<main>
+
+<!-- АВТОРИЗАЦИЯ -->
+<section id="auth" class="card">
+  <h2>Добро пожаловать!</h2>
+  <p class="muted">Создай аккаунт или войди в существующий.</p>
+
+  <input id="authEmail" type="email"
+    autocomplete="email"
+    placeholder="Электронная почта">
+
+  <input id="nickname"
+    maxlength="24"
+    placeholder="Имя пользователя">
+
+  <input id="newHandle"
+    maxlength="24"
+    placeholder="Username без @ (5–24 символа)">
+
+  <input id="password"
+    type="password"
+    autocomplete="current-password"
+    placeholder="Пароль (не менее 8 символов)">
+
+  <div class="row">
+    <button id="signupButton" onclick="signUp()">Регистрация</button>
+    <button class="blue" id="loginButton" onclick="signIn()">Войти</button>
+  </div>
+
+  <div id="authStatus" class="status">
+    Подключение к серверу...
+  </div>
+
+  <p class="muted">
+    Username будет виден другим пользователям.
+    Не используй пароль от других важных аккаунтов.
+  </p>
+</section>
+
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<section id="app" style="display:none">
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong id="welcomeName">Пользователь</strong>
+        <div class="muted" id="welcomeHandle">@username</div>
       </div>
 
-      <div id="registerForm" class="hidden">
-        <h3>Создать аккаунт</h3>
-        <input id="regEmail" class="field" placeholder="Email" type="email">
-        <input id="regName" class="field" placeholder="Имя">
-        <input id="regHandle" class="field" placeholder="Username без @">
-        <input id="regPassword" class="field" placeholder="Пароль" type="password">
-        <button class="btn blue" style="width:100%" onclick="register()">Зарегистрироваться</button>
-        <p class="muted small">
-          Уже есть аккаунт?
-          <a href="#" onclick="showLogin();return false">Войти</a>
-        </p>
+      <div class="coin-box">
+        <div class="muted">Мой баланс</div>
+        <strong id="coinBalance">0 🪙</strong>
       </div>
-      <p id="authStatus" class="small muted"></p>
     </div>
   </div>
-</div>
 
-<div id="appScreen" class="hidden">
-  <header class="topbar">
-    <div class="brand">🌘 PODNEBESNY <span>APP</span></div>
-    <div class="row">
-      <span>🪙 <b id="coinBalance">0</b></span>
-      <button class="btn ghost" onclick="logout()">Выйти</button>
+  <!-- НАВИГАЦИЯ -->
+  <nav>
+    <button onclick="showPage('store')">🛍️ Магазин</button>
+    <button onclick="showPage('chats')">💬 Чаты</button>
+    <button onclick="showPage('groups')">👥 Группы</button>
+    <button onclick="showPage('collection')">🎁 Коллекция</button>
+    <button onclick="showPage('profile')">👤 Профиль</button>
+    <button onclick="showPage('settings')">⚙️ Настройки</button>
+  </nav>
+
+  <!-- МАГАЗИН -->
+  <section id="page-store" class="page active">
+    <div class="card">
+      <h2>🛍️ Магазин</h2>
+      <p class="muted">Цифровые товары и коллекционные подарки.</p>
+
+      <div class="tabs">
+        <button class="active" onclick="storeTab('products',this)">Товары</button>
+        <button onclick="storeTab('gifts',this)">NFT-подарки</button>
+      </div>
+
+      <div id="store-products">
+        <div id="productGrid" class="grid"></div>
+      </div>
+
+      <div id="store-gifts" style="display:none">
+        <div class="notice">
+          ✨ Собирай подарки, открывай редкие варианты и улучшай свою коллекцию.
+        </div>
+        <div id="giftGrid" class="grid"></div>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <main class="wrap">
-    <nav class="nav">
-      <button class="active" data-page="chats" onclick="showPage('chats',this)">💬 Чаты</button>
-      <button data-page="groups" onclick="showPage('groups',this)">👥 Группы</button>
-      <button data-page="store" onclick="showPage('store',this)">🎁 Магазин</button>
-      <button data-page="collection" onclick="showPage('collection',this)">🧸 Коллекция</button>
-      <button data-page="profile" onclick="showPage('profile',this)">👤 Профиль</button>
-      <button data-page="settings" onclick="showPage('settings',this)">⚙️ Настройки</button>
-    </nav>
+  <!-- ЧАТЫ -->
+  <section id="page-chats" class="page">
+    <div class="card">
+      <h2>💬 Мессенджер</h2>
+      <p class="muted">Находи пользователей по их username.</p>
 
-    <section id="page-chats" class="page active">
-      <h2>💬 Сообщения</h2>
+      <div class="row">
+        <input id="chatSearch"
+          placeholder="Найти пользователя..."
+          style="flex:1">
+        <button class="blue" onclick="searchUsers()">Найти</button>
+      </div>
+
+      <div id="chatSearchResults"></div>
+
       <div class="chat-layout">
-        <div class="panel">
-          <input id="userSearch" class="field" placeholder="🔎 Найти пользователя">
-          <div id="searchResults"></div>
-          <h3>Последние чаты</h3>
+        <div class="card chat-list">
+          <h3>Мои чаты</h3>
           <div id="chatList"></div>
         </div>
-        <div class="panel chat-box">
-          <h3 id="chatTitle">Выбери собеседника</h3>
-          <div id="messages" class="messages"></div>
-          <div class="composer">
-            <input id="messageInput" class="field" placeholder="Сообщение...">
-            <button class="btn" onclick="sendMessage()">➤</button>
+
+        <div class="chat-window">
+          <div id="chatHeader">
+            <strong>Выбери собеседника</strong>
+          </div>
+
+          <div id="chatMessages" class="chat-messages">
+            <div class="empty">Здесь появятся сообщения</div>
+          </div>
+
+          <div class="compose">
+            <input id="messageInput"
+              placeholder="Написать сообщение..."
+              onkeydown="if(event.key==='Enter')sendMessage()">
+            <button onclick="sendMessage()">➤</button>
           </div>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="page-groups" class="page">
-      <h2>👥 Группы</h2>
-      <div class="panel">
-        <h3>Создать группу</h3>
-        <input id="groupName" class="field" placeholder="Название группы">
-        <input id="groupDescription" class="field" placeholder="Описание">
-        <button class="btn" onclick="createGroup()">＋ Создать</button>
+  <!-- ГРУППЫ -->
+  <section id="page-groups" class="page">
+    <div class="card">
+      <div class="row">
+        <h2>👥 Группы</h2>
+        <button onclick="openCreateGroup()">＋ Создать</button>
       </div>
-      <div class="chat-layout">
-        <div class="panel"><h3>Мои группы</h3><div id="groupList"></div></div>
-        <div class="panel chat-box">
-          <h3 id="groupTitle">Выбери группу</h3>
-          <div id="groupMessages" class="messages"></div>
-          <div class="composer">
-            <input id="groupMessageInput" class="field" placeholder="Сообщение в группу">
-            <button class="btn blue" onclick="sendGroupMessage()">➤</button>
-          </div>
-        </div>
+
+      <div id="groupsList"></div>
+    </div>
+  </section>
+
+  <!-- КОЛЛЕКЦИЯ -->
+  <section id="page-collection" class="page">
+    <div class="card">
+      <h2>🎁 Моя коллекция</h2>
+      <p class="muted">Твои подарки, NFT и редкие экземпляры.</p>
+
+      <div class="row">
+        <span class="pill" id="collectionCount">0 предметов</span>
+        <button class="secondary" onclick="loadCollection()">Обновить</button>
       </div>
-    </section>
 
-    <section id="page-store" class="page">
-      <h2>🎁 Магазин подарков</h2>
-      <p class="muted">Покупай подарки за COINS.</p>
-      <div id="giftCatalog"></div>
-    </section>
+      <div id="collectionGrid" class="grid"></div>
+    </div>
+  </section>
 
-    <section id="page-collection" class="page">
-      <h2>🧸 Моя коллекция</h2>
-      <div id="collectionList"></div>
-      <h3>📜 История операций</h3>
-      <div id="giftHistory"></div>
-    </section>
-
-    <section id="page-profile" class="page">
+  <!-- ПРОФИЛЬ -->
+  <section id="page-profile" class="page">
+    <div class="card">
       <h2>👤 Мой профиль</h2>
-      <div class="panel">
-        <div class="row">
-          <img id="myAvatar" class="avatar" alt="Аватар">
-          <div><b id="myName">Пользователь</b><div id="myHandle" class="muted"></div></div>
-        </div>
-        <p class="small muted">ID: <span id="myId"></span></p>
-        <hr style="border-color:var(--line)">
-        <label>Имя</label>
-        <input id="profileName" class="field" placeholder="Имя">
-        <label>Username</label>
-        <input id="profileHandle" class="field" placeholder="username">
-        <label>О себе</label>
-        <textarea id="profileBio" class="field" rows="3" placeholder="Расскажи о себе"></textarea>
-        <label>Аватар</label>
-        <input id="avatarFile" class="field" type="file" accept="image/*">
-        <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
-      </div>
-    </section>
 
-    <section id="page-settings" class="page">
+      <div style="text-align:center">
+        <img id="profileAvatar" class="avatar"
+          src="https://placehold.co/120x120/ffe5ef/c92e54?text=P"
+          alt="Аватар">
+
+        <h3 id="profileName">Пользователь</h3>
+        <div id="profileHandle" class="muted">@username</div>
+      </div>
+
+      <label>Имя</label>
+      <input id="editNickname" maxlength="24">
+
+      <label>О себе</label>
+      <textarea id="editBio" maxlength="300"
+        placeholder="Расскажи немного о себе..."></textarea>
+
+      <label>Ссылка на аватар</label>
+      <input id="editAvatar" placeholder="https://...">
+
+      <button onclick="saveProfile()">Сохранить профиль</button>
+    </div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section id="page-settings" class="page">
+    <div class="card">
       <h2>⚙️ Настройки</h2>
-      <div class="panel">
-        <div class="row">
-          <img id="settingsAvatar" class="avatar" alt="">
-          <div><b id="settingsName">Пользователь</b><div id="settingsHandle" class="muted"></div></div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="settings-row" onclick="openSettingsPage('notifications')">
-          <div class="settings-icon">🔔</div><div class="item-main"><b>Уведомления</b><div class="item-sub">Звуки и оповещения</div></div><span>›</span>
-        </div>
-        <div class="settings-row" onclick="openSettingsPage('privacy')">
-          <div class="settings-icon">🔐</div><div class="item-main"><b>Конфиденциальность</b><div class="item-sub">Параметры приватности</div></div><span>›</span>
-        </div>
-        <div class="settings-row" onclick="openSettingsPage('appearance')">
-          <div class="settings-icon">🎨</div><div class="item-main"><b>Оформление</b><div class="item-sub">Цвета и внешний вид</div></div><span>›</span>
-        </div>
-        <div class="settings-row" onclick="openSettingsPage('chatsSettings')">
-          <div class="settings-icon">💬</div><div class="item-main"><b>Настройки чатов</b><div class="item-sub">Поведение сообщений</div></div><span>›</span>
-        </div>
-        <div class="settings-row" onclick="openSettingsPage('help')">
-          <div class="settings-icon">❔</div><div class="item-main"><b>Помощь</b><div class="item-sub">Информация о приложении</div></div><span>›</span>
-        </div>
-        <div id="adminSettingsEntry" class="settings-row hidden" onclick="openSettingsPage('admin')">
-          <div class="settings-icon">🛡️</div><div class="item-main"><b>Администрирование</b><div class="item-sub">Управление COINS</div></div><span>›</span>
-        </div>
-      </div>
-      <div id="settingsSubpage" class="hidden">
-        <div class="subpage-head">
-          <button class="back-btn" onclick="closeSettingsPage()">← Назад</button>
-          <h3 id="settingsSubTitle">Настройки</h3>
-        </div>
-        <div id="settingsSubContent" class="panel"></div>
-      </div>
-    </section>
-  </main>
-</div>
 
-<div id="modal" class="modal">
-  <div class="modal-content">
-    <div class="row between"><h3 id="modalTitle">Информация</h3><button class="back-btn" onclick="closeModal()">✕</button></div>
-    <div id="modalBody"></div>
+      <div class="setting-row">
+        <strong>Аккаунт</strong>
+        <p class="muted">Управление твоим профилем.</p>
+      </div>
+
+      <div class="setting-row">
+        <strong>Уведомления</strong>
+        <p class="muted">Настройки уведомлений приложения.</p>
+      </div>
+
+      <div class="setting-row">
+        <strong>Поддержка</strong>
+        <p class="muted">Связь с администрацией.</p>
+        <button class="secondary"
+          onclick="window.open('https://t.me/cvkme','_blank')">
+          Написать продавцу
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <strong>Выход</strong>
+        <p class="muted">Завершить текущий сеанс.</p>
+        <button class="danger" onclick="signOut()">Выйти из аккаунта</button>
+      </div>
+    </div>
+  </section>
+
+</section>
+
+  </main><!-- ОКНО NFT-ПОДАРКА -->
+<div class="modal" id="giftModal">
+  <div class="modal-box">
+    <div class="row">
+      <h2 id="giftModalTitle">🎁 Подарок</h2>
+      <button class="ghost" onclick="closeModal('giftModal')">✕</button>
+    </div>
+
+    <div class="gift-art" style="height:190px">
+      <span class="gift-emoji" id="giftModalEmoji">🎁</span>
+    </div>
+
+    <div id="giftModalInfo"></div>
+    <div id="giftModalActions" class="row"></div>
   </div>
 </div>
 
+<!-- ОКНО ПОЛУЧЕНИЯ ПОДАРКА -->
+<div class="modal" id="giftOpenModal">
+  <div class="modal-box" style="text-align:center">
+    <h2>✨ Новый подарок!</h2>
+    <div class="gift-art" style="height:220px">
+      <span class="gift-emoji" id="openedGiftEmoji">🎁</span>
+    </div>
+    <h3 id="openedGiftName">Коллекционный подарок</h3>
+    <div id="openedGiftInfo" class="muted"></div>
+    <button onclick="closeModal('giftOpenModal')">Отлично!</button>
+  </div>
+</div>
 
+<!-- ОКНО ПЕРЕДАЧИ -->
+<div class="modal" id="transferModal">
+  <div class="modal-box">
+    <div class="row">
+      <h2>↗️ Передать подарок</h2>
+      <button class="ghost" onclick="closeModal('transferModal')">✕</button>
+    </div>
+
+    <p class="muted">Укажи username получателя.</p>
+    <input id="transferUsername" placeholder="username без @">
+    <input id="transferInstanceId" type="hidden">
+
+    <button onclick="transferGift()">Передать</button>
+    <div id="transferStatus" class="status"></div>
+  </div>
+</div>
+
+<!-- ОКНО СОЗДАНИЯ ГРУППЫ -->
+<div class="modal" id="groupModal">
+  <div class="modal-box">
+    <div class="row">
+      <h2>👥 Новая группа</h2>
+      <button class="ghost" onclick="closeModal('groupModal')">✕</button>
+    </div>
+
+    <input id="groupName" maxlength="40"
+      placeholder="Название группы">
+
+    <textarea id="groupDescription" maxlength="250"
+      placeholder="Описание группы"></textarea>
+
+    <button onclick="createGroup()">Создать группу</button>
+    <div id="groupStatus" class="status"></div>
+  </div>
+</div>
+
+<!-- ОКНО ПРОСМОТРА ГРУППЫ -->
+<div class="modal" id="groupViewModal">
+  <div class="modal-box">
+    <div class="row">
+      <h2 id="groupViewName">Группа</h2>
+      <button class="ghost" onclick="closeModal('groupViewModal')">✕</button>
+    </div>
+
+    <p id="groupViewDescription" class="muted"></p>
+
+    <div id="groupMembers"></div>
+
+    <div class="row">
+      <button class="blue" id="groupJoinButton"
+        onclick="joinCurrentGroup()">Вступить</button>
+      <button class="danger" id="groupLeaveButton"
+        onclick="leaveCurrentGroup()">Покинуть</button>
+    </div>
+  </div>
+</div>
+
+<!-- ОКНО ПОДТВЕРЖДЕНИЯ -->
+<div class="modal" id="confirmModal">
+  <div class="modal-box">
+    <h2 id="confirmTitle">Подтверждение</h2>
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="ghost" onclick="closeModal('confirmModal')">Отмена</button>
+      <button class="blue" id="confirmAction">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<!-- БИБЛИОТЕКА SUPABASE -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-/* =====================================
-   ЧАСТЬ 2 — SUPABASE И АККАУНТЫ
-===================================== */
+'use strict';
 
+/* ПОДКЛЮЧЕНИЕ SUPABASE */
 const SUPABASE_URL = 'https://ndehjagaduefndibkybu.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2';
 
-const OWNER_USER_ID = '5a1d4741-3706-4730-8547-979b0fb9af46';
-
-const supabase = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_PUBLISHABLE_KEY
 );
 
+/* ОСНОВНЫЕ ПЕРЕМЕННЫЕ */
 let currentUser = null;
-let myProfile = null;
-let currentChatUser = null;
+let currentProfile = null;
+let currentChat = null;
 let currentGroup = null;
-let messageSubscription = null;
+let currentGift = null;
+let currentGiftInstance = null;
+let currentGiftAction = null;
+let chatRefreshTimer = null;
+let authBusy = false;
 
+/* КОРОТКИЕ ФУНКЦИИ */
 const $ = id => document.getElementById(id);
 
-function escapeHTML(value){
+function setStatus(id, message, type='') {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'status' + (type ? ' ' + type : '');
+}
+
+function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;',
     '<':'&lt;',
@@ -359,1558 +733,1644 @@ function escapeHTML(value){
   })[char]);
 }
 
-function setStatus(message){
-  if($('authStatus')) $('authStatus').textContent = message;
+function closeModal(id) {
+  const el = $(id);
+  if (el) el.classList.remove('open');
 }
 
-function showRegister(){
-  $('loginForm').classList.add('hidden');
-  $('registerForm').classList.remove('hidden');
-  setStatus('');
+function openModal(id) {
+  const el = $(id);
+  if (el) el.classList.add('open');
 }
 
-function showLogin(){
-  $('registerForm').classList.add('hidden');
-  $('loginForm').classList.remove('hidden');
-  setStatus('');
-}
-
-async function register(){
-  const email = $('regEmail').value.trim();
-  const name = $('regName').value.trim();
-  const handle = $('regHandle').value.trim()
-    .replace(/^@/,'').toLowerCase();
-  const password = $('regPassword').value;
-
-  if(!email || !name || !handle || !password){
-    setStatus('Заполни все поля.');
-    return;
-  }
-
-  if(!/^[a-z0-9_]{5,24}$/.test(handle)){
-    setStatus('Username: 5–24 символа, латиница, цифры и _.');
-    return;
-  }
-
-  if(password.length < 6){
-    setStatus('Пароль должен содержать минимум 6 символов.');
-    return;
-  }
-
-  setStatus('Создаём аккаунт...');
-
-  const {data,error} = await supabase.auth.signUp({
-    email,
-    password
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(page => {
+    page.classList.remove('active');
   });
 
-  if(error){
-    setStatus(error.message);
-    return;
-  }
+  const page = $('page-' + name);
+  if (page) page.classList.add('active');
 
-  if(!data.user){
-    setStatus('Не удалось создать аккаунт.');
-    return;
-  }
-
-  const {error:profileError} = await supabase
-    .from('profiles')
-    .insert({
-      id:data.user.id,
-      username:name,
-      username_handle:handle,
-      bio:''
-    });
-
-  if(profileError){
-    setStatus('Аккаунт создан, но профиль не сохранился: '+profileError.message);
-    return;
-  }
-
-  if(data.session){
-    await bootApp(data.user);
-  }else{
-    setStatus('Аккаунт создан! Проверь почту для подтверждения, затем войди.');
-  }
+  if (name === 'chats') loadChats();
+  if (name === 'groups') loadGroups();
+  if (name === 'collection') loadCollection();
+  if (name === 'store') loadStore();
 }
 
-async function login(){
-  const email = $('authEmail').value.trim();
+function storeTab(name, button) {
+  $('store-products').style.display =
+    name === 'products' ? 'block' : 'none';
+
+  $('store-gifts').style.display =
+    name === 'gifts' ? 'block' : 'none';
+
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.classList.remove('active');
+  });
+
+  if (button) button.classList.add('active');
+
+  if (name === 'gifts') loadGifts();
+  if (name === 'products') loadProducts();
+}
+
+/* ОТКРЫТИЕ И ЗАКРЫТИЕ МОДАЛЬНЫХ ОКОН */
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('click', event => {
+    if (event.target === modal) {
+      modal.classList.remove('open');
+    }
+  });
+});
+
+/* ПЕРЕКЛЮЧЕНИЕ АВТОРИЗАЦИИ */
+function setAuthBusy(value) {
+  authBusy = value;
+  $('signupButton').disabled = value;
+  $('loginButton').disabled = value;
+}
+</script><script>
+/* =========================
+   РЕГИСТРАЦИЯ
+========================= */
+
+async function signUp() {
+  if (authBusy) return;
+
+  const email = $('authEmail').value.trim().toLowerCase();
+  const nickname = $('nickname').value.trim();
+  const handle = $('newHandle').value.trim()
+    .replace(/^@/, '').toLowerCase();
   const password = $('password').value;
 
-  if(!email || !password){
-    setStatus('Введи email и пароль.');
-    return;
+  if (!email || !nickname || !handle || !password) {
+    return setStatus('authStatus','Заполни все поля для регистрации.','error');
   }
 
-  setStatus('Выполняется вход...');
-
-  const {data,error} = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if(error){
-    setStatus(error.message);
-    return;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return setStatus('authStatus','Проверь адрес электронной почты.','error');
   }
 
-  await bootApp(data.user);
+  if (!/^[a-z0-9_]{5,24}$/.test(handle)) {
+    return setStatus('authStatus','Username: 5–24 символа, только a-z, 0-9 и _.','error');
+  }
+
+  if (password.length < 8) {
+    return setStatus('authStatus','Пароль должен содержать минимум 8 символов.','error');
+  }
+
+  if (nickname.length < 2) {
+    return setStatus('authStatus','Имя должно содержать минимум 2 символа.','error');
+  }
+
+  setAuthBusy(true);
+  setStatus('authStatus','Создаём аккаунт...');
+
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          username: nickname,
+          username_handle: handle
+        },
+        emailRedirectTo: location.origin + location.pathname
+      }
+    });
+
+    if (error) throw error;
+
+    if (!data.user) {
+      throw new Error('Сервер не вернул данные аккаунта.');
+    }
+
+    if (data.session) {
+      currentUser = data.user;
+
+      const { error: profileError } = await db
+        .from('profiles')
+        .upsert({
+          id: data.user.id,
+          username: nickname,
+          username_handle: handle,
+          bio: ''
+        }, { onConflict: 'id' });
+
+      if (profileError) throw profileError;
+
+      await ensureWallet();
+      await openApp();
+      return;
+    }
+
+    setStatus(
+      'authStatus',
+      'Аккаунт создан! Проверь почту и подтверди регистрацию по ссылке. Затем войди.',
+      'success'
+    );
+
+  } catch (error) {
+    console.error('Registration error:', error);
+    setStatus('authStatus',error.message || 'Не удалось создать аккаунт.','error');
+  } finally {
+    setAuthBusy(false);
+  }
 }
 
-async function logout(){
-  if(messageSubscription){
-    await supabase.removeChannel(messageSubscription);
-    messageSubscription = null;
+/* =========================
+   ВХОД
+========================= */
+
+async function signIn() {
+  if (authBusy) return;
+
+  const email = $('authEmail').value.trim().toLowerCase();
+  const password = $('password').value;
+
+  if (!email || !password) {
+    return setStatus('authStatus','Введи почту и пароль.','error');
   }
 
-  await supabase.auth.signOut();
+  setAuthBusy(true);
+  setStatus('authStatus','Выполняется вход...');
 
-  currentUser = null;
-  myProfile = null;
-  currentChatUser = null;
-  currentGroup = null;
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  $('appScreen').classList.add('hidden');
-  $('authScreen').classList.remove('hidden');
+    if (error) throw error;
+    if (!data.user) throw new Error('Не удалось получить аккаунт.');
 
-  showLogin();
+    currentUser = data.user;
+    await openApp();
+
+  } catch (error) {
+    console.error('Login error:', error);
+    setStatus('authStatus',error.message || 'Ошибка входа.','error');
+  } finally {
+    setAuthBusy(false);
+  }
 }
 
-async function loadMyProfile(){
-  const {data,error} = await supabase
+/* =========================
+   ВЫХОД
+========================= */
+
+async function signOut() {
+  if (!confirm('Выйти из аккаунта?')) return;
+
+  try {
+    if (chatRefreshTimer) {
+      clearInterval(chatRefreshTimer);
+      chatRefreshTimer = null;
+    }
+
+    const { error } = await db.auth.signOut();
+    if (error) throw error;
+
+    currentUser = null;
+    currentProfile = null;
+    currentChat = null;
+
+    $('app').style.display = 'none';
+    $('auth').style.display = 'block';
+
+    setStatus('authStatus','Ты вышел из аккаунта.','success');
+
+  } catch (error) {
+    alert('Ошибка выхода: ' + error.message);
+  }
+}
+
+/* =========================
+   ЗАГРУЗКА ПРИЛОЖЕНИЯ
+========================= */
+
+async function openApp() {
+  if (!currentUser) return;
+
+  $('auth').style.display = 'none';
+  $('app').style.display = 'block';
+
+  await ensureProfile();
+  await ensureWallet();
+  await loadBalance();
+
+  showPage('store');
+  await loadStore();
+}
+
+/* =========================
+   ПРОФИЛЬ
+========================= */
+
+async function ensureProfile() {
+  const { data, error } = await db
     .from('profiles')
     .select('*')
-    .eq('id',currentUser.id)
-    .single();
+    .eq('id', currentUser.id)
+    .maybeSingle();
 
-  if(error){
-    console.error('Ошибка профиля:',error);
-    alert('Не удалось загрузить профиль: '+error.message);
-    return;
+  if (error) throw error;
+
+  if (!data) {
+    const meta = currentUser.user_metadata || {};
+
+    const username = meta.username || 'Пользователь';
+    const handle = meta.username_handle ||
+      ('user_' + currentUser.id.slice(0,6));
+
+    const { error: insertError } = await db
+      .from('profiles')
+      .insert({
+        id: currentUser.id,
+        username,
+        username_handle: handle,
+        bio: ''
+      });
+
+    if (insertError) throw insertError;
+
+    currentProfile = {
+      id: currentUser.id,
+      username,
+      username_handle: handle,
+      bio: ''
+    };
+  } else {
+    currentProfile = data;
   }
 
-  myProfile = data;
-  renderMyProfile();
+  updateProfileUI();
 }
 
-function renderMyProfile(){
-  if(!myProfile) return;
+function updateProfileUI() {
+  if (!currentProfile) return;
 
-  const name = myProfile.username || 'Пользователь';
-  const handle = myProfile.username_handle
-    ? '@'+myProfile.username_handle
-    : '';
+  const name = currentProfile.username || 'Пользователь';
+  const handle = currentProfile.username_handle || 'username';
 
-  $('myName').textContent = name;
-  $('myHandle').textContent = handle;
-  $('myId').textContent = currentUser.id;
+  $('welcomeName').textContent = name;
+  $('welcomeHandle').textContent = '@' + handle;
 
-  $('settingsName').textContent = name;
-  $('settingsHandle').textContent = handle;
+  $('profileName').textContent = name;
+  $('profileHandle').textContent = '@' + handle;
 
-  $('profileName').value = name;
-  $('profileHandle').value = myProfile.username_handle || '';
-  $('profileBio').value = myProfile.bio || '';
+  $('editNickname').value = name;
+  $('editBio').value = currentProfile.bio || '';
+  $('editAvatar').value = currentProfile.avatar_url || '';
 
-  const avatar = myProfile.avatar_url || '';
-
-  $('myAvatar').src = avatar;
-  $('settingsAvatar').src = avatar;
-
-  $('myAvatar').style.display = avatar ? 'block' : 'none';
-  $('settingsAvatar').style.display = avatar ? 'block' : 'none';
+  if (currentProfile.avatar_url) {
+    $('profileAvatar').src = currentProfile.avatar_url;
+  }
 }
 
-async function saveProfile(){
-  if(!currentUser) return;
+/* =========================
+   СОХРАНЕНИЕ ПРОФИЛЯ
+========================= */
 
-  const name = $('profileName').value.trim();
-  const handle = $('profileHandle').value.trim()
-    .replace(/^@/,'').toLowerCase();
-  const bio = $('profileBio').value.trim();
+async function saveProfile() {
+  if (!currentUser) return;
 
-  if(!name){
-    alert('Имя не может быть пустым.');
+  const username = $('editNickname').value.trim();
+  const bio = $('editBio').value.trim();
+  const avatar = $('editAvatar').value.trim();
+
+  if (username.length < 2) {
+    return alert('Имя слишком короткое.');
+  }
+
+  if (avatar && !/^https?:\/\//i.test(avatar)) {
+    return alert('Ссылка на аватар должна начинаться с https:// или http://');
+  }
+
+  try {
+    const { data, error } = await db
+      .from('profiles')
+      .update({
+        username,
+        bio,
+        avatar_url: avatar || null
+      })
+      .eq('id', currentUser.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    currentProfile = data;
+    updateProfileUI();
+    alert('Профиль сохранён!');
+
+  } catch (error) {
+    console.error(error);
+    alert('Не удалось сохранить профиль: ' + error.message);
+  }
+}
+
+/* =========================
+   КОШЕЛЁК
+========================= */
+
+async function ensureWallet() {
+  if (!currentUser) return;
+
+  const { data, error } = await db
+    .from('coin_wallets')
+    .select('user_id')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (!data) {
+    const { error: insertError } = await db
+      .from('coin_wallets')
+      .insert({
+        user_id: currentUser.id,
+        balance: 0
+      });
+
+    if (insertError && insertError.code !== '23505') {
+      throw insertError;
+    }
+  }
+}
+
+async function loadBalance() {
+  if (!currentUser) return;
+
+  const { data, error } = await db
+    .from('coin_wallets')
+    .select('balance')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Wallet:', error);
     return;
   }
 
-  if(!/^[a-z0-9_]{5,24}$/.test(handle)){
-    alert('Username должен содержать 5–24 символа: латиница, цифры и _.');
-    return;
-  }
+  $('coinBalance').textContent =
+    Number(data?.balance || 0).toLocaleString('ru-RU') + ' 🪙';
+}
 
-  const updates = {
-    username:name,
-    username_handle:handle,
-    bio
+/* =========================
+   ПРОВЕРКА СЕССИИ
+========================= */
+
+async function boot() {
+  try {
+    setStatus('authStatus','Проверяем подключение...');
+
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+
+    if (data.session?.user) {
+      currentUser = data.session.user;
+      await openApp();
+    } else {
+      $('auth').style.display = 'block';
+      $('app').style.display = 'none';
+      setStatus('authStatus','Войди или создай аккаунт.');
+    }
+
+  } catch (error) {
+    console.error('Boot:', error);
+    setStatus('authStatus','Ошибка подключения: ' + error.message,'error');
+  }
+}
+
+/* Следим за изменением сессии */
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    currentProfile = null;
+    $('app').style.display = 'none';
+    $('auth').style.display = 'block';
+  }
+});
+
+/* Запуск */
+boot();
+</script><script>
+/* =========================
+   КАТАЛОГ ТОВАРОВ
+========================= */
+
+const productDefs = [
+  {
+    id:'consultation',
+    name:'Консультация по безопасности',
+    price:100,
+    emoji:'🛡️',
+    desc:'Помощь с настройками безопасности аккаунта.'
+  },
+  {
+    id:'profile_design',
+    name:'Оформление профиля',
+    price:150,
+    emoji:'🎨',
+    desc:'Идеи для оформления цифрового профиля.'
+  },
+  {
+    id:'username_ideas',
+    name:'Идеи username',
+    price:80,
+    emoji:'🔤',
+    desc:'Подбор интересного имени пользователя.'
+  },
+  {
+    id:'nickname',
+    name:'Создание ника',
+    price:60,
+    emoji:'✨',
+    desc:'Оригинальная идея для твоего ника.'
+  },
+  {
+    id:'project_design',
+    name:'Дизайн проекта',
+    price:200,
+    emoji:'🌌',
+    desc:'Концепция оформления твоего проекта.'
+  },
+  {
+    id:'security_guide',
+    name:'Памятка безопасности',
+    price:0,
+    emoji:'📘',
+    desc:'Бесплатные советы по защите аккаунта.'
+  }
+];
+
+/* =========================
+   КОЛЛЕКЦИОННЫЕ ПОДАРКИ
+========================= */
+
+const giftDefs = [
+  {
+    id:'cat_gift',
+    name:'Космический кот',
+    price:100,
+    rarity:'Обычный',
+    emoji:'🐱',
+    model:'Кот',
+    background:'Лунный свет',
+    pattern:'Звёзды',
+    desc:'Маленький кот из цифровой вселенной.'
+  },
+  {
+    id:'frog_gift',
+    name:'Зелёный лягушонок',
+    price:150,
+    rarity:'Редкий',
+    emoji:'🐸',
+    model:'Лягушонок',
+    background:'Изумруд',
+    pattern:'Капли',
+    desc:'Необычный зелёный коллекционный персонаж.'
+  },
+  {
+    id:'skull_gift',
+    name:'Сияющий череп',
+    price:200,
+    rarity:'Эпический',
+    emoji:'💀',
+    model:'Череп',
+    background:'Тёмная материя',
+    pattern:'Искры',
+    desc:'Загадочный предмет из тёмной коллекции.'
+  },
+  {
+    id:'teddy_gift',
+    name:'Мягкий мишка',
+    price:150,
+    rarity:'Редкий',
+    emoji:'🧸',
+    model:'Мишка',
+    background:'Розовый закат',
+    pattern:'Сердца',
+    desc:'Милый подарок для коллекции.'
+  },
+  {
+    id:'ring_gift',
+    name:'Звёздное кольцо',
+    price:250,
+    rarity:'Легендарный',
+    emoji:'💍',
+    model:'Кольцо',
+    background:'Золотое сияние',
+    pattern:'Блики',
+    desc:'Редкий символ коллекции.'
+  },
+  {
+    id:'rocket_gift',
+    name:'Звёздная ракета',
+    price:300,
+    rarity:'Легендарный',
+    emoji:'🚀',
+    model:'Ракета',
+    background:'Галактика',
+    pattern:'Кометы',
+    desc:'Подарок для исследователей вселенной.'
+  },
+  {
+    id:'crown_gift',
+    name:'Кристальная корона',
+    price:400,
+    rarity:'Мифический',
+    emoji:'👑',
+    model:'Корона',
+    background:'Кристалл',
+    pattern:'Алмазы',
+    desc:'Особенный предмет редкой коллекции.'
+  },
+  {
+    id:'diamond_gift',
+    name:'Алмазная звезда',
+    price:500,
+    rarity:'Мифический',
+    emoji:'💎',
+    model:'Звезда',
+    background:'Сияние',
+    pattern:'Кристаллы',
+    desc:'Коллекционный предмет высшей редкости.'
+  }
+];
+
+let serverGifts = [];
+
+/* =========================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+========================= */
+
+function rarityClass(rarity) {
+  const classes = {
+    'Обычный':'common',
+    'Редкий':'rare',
+    'Эпический':'epic',
+    'Легендарный':'legendary',
+    'Мифический':'mythic'
   };
-
-  const file = $('avatarFile').files[0];
-
-  if(file){
-    if(!file.type.startsWith('image/')){
-      alert('Выбери файл изображения.');
-      return;
-    }
-
-    if(file.size > 5 * 1024 * 1024){
-      alert('Размер аватара не должен превышать 5 МБ.');
-      return;
-    }
-
-    const extension = file.name.split('.').pop().toLowerCase();
-    const filePath = currentUser.id+'/'+Date.now()+'.'+extension;
-
-    const {error:uploadError} = await supabase.storage
-      .from('avatars')
-      .upload(filePath,file,{upsert:true});
-
-    if(uploadError){
-      alert('Ошибка загрузки аватара: '+uploadError.message);
-      return;
-    }
-
-    const {data:urlData} = supabase.storage
-      .from('avatars')
-      .getPublicUrl(filePath);
-
-    updates.avatar_url = urlData.publicUrl;
-  }
-
-  const {data,error} = await supabase
-    .from('profiles')
-    .update(updates)
-    .eq('id',currentUser.id)
-    .select()
-    .single();
-
-  if(error){
-    alert('Не удалось сохранить профиль: '+error.message);
-    return;
-  }
-
-  myProfile = data;
-  renderMyProfile();
-  $('avatarFile').value = '';
-
-  alert('Профиль сохранён!');
+  return classes[rarity] || 'common';
 }
 
-async function bootApp(user){
-  currentUser = user;
-
-  $('authScreen').classList.add('hidden');
-  $('appScreen').classList.remove('hidden');
-
-  await loadMyProfile();
-
-  if(!myProfile) return;
-
-  await loadWallet();
-  await loadChats();
-  await loadGroups();
-  await loadGiftCatalog();
-  await loadCollection();
-  await loadGiftHistory();
-
-  setupRealtime();
-
-  if(currentUser.id === OWNER_USER_ID){
-    $('adminSettingsEntry').classList.remove('hidden');
-  }else{
-    $('adminSettingsEntry').classList.add('hidden');
-  }
+function getGiftDefinition(id) {
+  return giftDefs.find(g => g.id === id) ||
+    serverGifts.find(g => g.id === id) || null;
 }
 
-async function checkSession(){
-  const {data,error} = await supabase.auth.getSession();
+/* =========================
+   ЗАГРУЗКА МАГАЗИНА
+========================= */
 
-  if(error){
+async function loadStore() {
+  await Promise.all([
+    loadProducts(),
+    loadGifts()
+  ]);
+}
+
+function loadProducts() {
+  const grid = $('productGrid');
+  if (!grid) return;
+
+  grid.innerHTML = productDefs.map(product => `
+    <div class="product">
+      <div class="gift-art">
+        <span class="gift-emoji">${product.emoji}</span>
+      </div>
+      <h3>${escapeHTML(product.name)}</h3>
+      <p class="muted">${escapeHTML(product.desc)}</p>
+      <div class="price">
+        ${product.price === 0 ? 'Бесплатно' : product.price + ' 🪙'}
+      </div>
+      <button onclick="requestProduct('${product.id}')">
+        Оставить заявку
+      </button>
+    </div>
+  `).join('');
+}
+
+/* =========================
+   ЗАЯВКА НА ТОВАР
+========================= */
+
+async function requestProduct(id) {
+  const product = productDefs.find(p => p.id === id);
+  if (!product || !currentUser) return;
+
+  const message =
+    'Заявка на товар: ' + product.name +
+    '. Username: @' + (currentProfile?.username_handle || '');
+
+  const confirmed = confirm(
+    'Оставить заявку на «' + product.name + '»?'
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await db
+    .from('gift_transactions')
+    .insert({
+      user_id: currentUser.id,
+      operation:'application',
+      amount:product.price,
+      description:message
+    });
+
+  if (error) {
+    alert('Не удалось отправить заявку. Возможно, таблица истории не поддерживает заявки.');
     console.error(error);
     return;
   }
 
-  if(data.session){
-    await bootApp(data.session.user);
-  }
+  alert('Заявка отправлена!');
 }
 
-supabase.auth.onAuthStateChange((event,session)=>{
-  if(event === 'SIGNED_OUT'){
-    currentUser = null;
-    myProfile = null;
-  }
-});
+/* =========================
+   ЗАГРУЗКА NFT
+========================= */
 
-/* =====================================
-   КОНЕЦ ЧАСТИ 2
-===================================== */
-</script>
+async function loadGifts() {
+  const grid = $('giftGrid');
+  if (!grid) return;
 
-<!-- ПРОДОЛЖЕНИЕ: ЧАСТЬ 3 -->
+  grid.innerHTML = '<div class="empty">Загружаем подарки...</div>';
 
-<script>
-/* =====================================
-   ЧАСТЬ 3 — ЛИЧНЫЕ ЧАТЫ
-===================================== */
+  try {
+    const { data, error } = await db
+      .from('gifts')
+      .select('*')
+      .eq('active',true)
+      .order('price_coins');
 
-let chatListData = [];
+    if (error) throw error;
 
-async function searchUsers(){
-  const query = $('userSearch').value.trim()
-    .replace(/^@/,'').toLowerCase();
+    serverGifts = data || [];
 
-  const results = $('searchResults');
-
-  if(query.length < 2){
-    results.innerHTML = '';
-    return;
-  }
-
-  const {data,error} = await supabase
-    .from('profiles')
-    .select('id,username,username_handle,avatar_url')
-    .ilike('username_handle',query+'%')
-    .limit(15);
-
-  if(error){
-    results.innerHTML = '<p class="muted small">Ошибка поиска.</p>';
-    return;
-  }
-
-  const users = (data || []).filter(user=>user.id !== currentUser.id);
-
-  if(!users.length){
-    results.innerHTML = '<p class="muted small">Пользователи не найдены.</p>';
-    return;
-  }
-
-  results.innerHTML = users.map(user=>`
-    <div class="item" onclick="openChat('${user.id}')">
-      <img class="avatar" src="${escapeHTML(user.avatar_url || '')}" alt="">
-      <div class="item-main">
-        <div class="item-title">${escapeHTML(user.username)}</div>
-        <div class="item-sub">@${escapeHTML(user.username_handle || '')}</div>
-      </div>
-      <span>›</span>
-    </div>
-  `).join('');
-}
-
-async function loadChats(){
-  if(!currentUser) return;
-
-  const {data,error} = await supabase
-    .from('messages')
-    .select('id,sender_id,receiver_id,body,created_at')
-    .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
-    .order('created_at',{ascending:false})
-    .limit(200);
-
-  if(error){
-    console.error('Ошибка загрузки чатов:',error);
-    return;
-  }
-
-  const latest = new Map();
-
-  (data || []).forEach(message=>{
-    const otherId = message.sender_id === currentUser.id
-      ? message.receiver_id
-      : message.sender_id;
-
-    if(otherId && !latest.has(otherId)){
-      latest.set(otherId,message);
+    if (!serverGifts.length) {
+      grid.innerHTML = `
+        <div class="notice">
+          Каталог пока не настроен на сервере.
+          После добавления подарков в таблицу gifts они появятся здесь.
+        </div>
+      `;
+      return;
     }
-  });
 
-  chatListData = [];
+    grid.innerHTML = serverGifts.map(gift => {
+      const definition = getGiftDefinition(gift.id) || {};
+      const emoji = definition.emoji || gift.emoji || '🎁';
+      const name = gift.name || definition.name || 'Подарок';
+      const rarity = definition.rarity || gift.rarity || 'Обычный';
 
-  for(const [userId,lastMessage] of latest){
-    const {data:user} = await supabase
-      .from('profiles')
-      .select('id,username,username_handle,avatar_url')
-      .eq('id',userId)
-      .maybeSingle();
-
-    if(user){
-      chatListData.push({user,lastMessage});
-    }
-  }
-
-  renderChatList();
-}
-
-function renderChatList(){
-  const box = $('chatList');
-
-  if(!chatListData.length){
-    box.innerHTML = '<p class="muted small">Пока нет чатов. Найди пользователя выше.</p>';
-    return;
-  }
-
-  box.innerHTML = chatListData.map(item=>`
-    <div class="item" onclick="openChat('${item.user.id}')">
-      <img class="avatar" src="${escapeHTML(item.user.avatar_url || '')}" alt="">
-      <div class="item-main">
-        <div class="item-title">${escapeHTML(item.user.username || 'Пользователь')}</div>
-        <div class="item-sub">${escapeHTML((item.lastMessage.body || '').slice(0,45))}</div>
-      </div>
-      <span>›</span>
-    </div>
-  `).join('');
-}
-
-async function openChat(userId){
-  if(!userId || userId === currentUser.id) return;
-
-  const {data:user,error} = await supabase
-    .from('profiles')
-    .select('id,username,username_handle,avatar_url')
-    .eq('id',userId)
-    .maybeSingle();
-
-  if(error || !user){
-    alert('Не удалось открыть пользователя.');
-    return;
-  }
-
-  currentChatUser = user;
-
-  $('chatTitle').textContent =
-    (user.username || 'Пользователь')+
-    (user.username_handle ? ' · @'+user.username_handle : '');
-
-  $('searchResults').innerHTML = '';
-
-  await loadMessages();
-}
-
-async function loadMessages(){
-  if(!currentChatUser) return;
-
-  const otherId = currentChatUser.id;
-
-  const {data,error} = await supabase
-    .from('messages')
-    .select('*')
-    .or(
-      `and(sender_id.eq.${currentUser.id},receiver_id.eq.${otherId}),and(sender_id.eq.${otherId},receiver_id.eq.${currentUser.id})`
-    )
-    .order('created_at',{ascending:true})
-    .limit(300);
-
-  if(error){
-    console.error('Ошибка сообщений:',error);
-    $('messages').innerHTML =
-      '<p class="muted">Не удалось загрузить сообщения.</p>';
-    return;
-  }
-
-  const ids = (data || []).map(message=>message.id);
-  let hiddenIds = [];
-
-  if(ids.length){
-    const {data:hidden,error:hiddenError} = await supabase
-      .from('message_hidden')
-      .select('message_id')
-      .eq('user_id',currentUser.id)
-      .in('message_id',ids);
-
-    if(hiddenError){
-      console.error('Ошибка скрытых сообщений:',hiddenError);
-    }else{
-      hiddenIds = (hidden || []).map(row=>String(row.message_id));
-    }
-  }
-
-  const visible = (data || []).filter(message=>
-    !hiddenIds.includes(String(message.id))
-  );
-
-  $('messages').innerHTML = visible.map(message=>{
-    const mine = message.sender_id === currentUser.id;
-    const date = new Date(message.created_at).toLocaleString();
-
-    return `
-      <div class="bubble ${mine?'mine':''}">
-        <div>${escapeHTML(message.body)}</div>
-        <div class="message-time">
-          ${escapeHTML(date)}
-          <button class="back-btn"
-            style="padding:3px 7px;font-size:10px"
-            onclick="hideMessage(${Number(message.id)})">
-            Скрыть
+      return `
+        <div class="product">
+          <div class="gift-art"
+            onclick="openGiftDetails('${gift.id}')">
+            <span class="gift-emoji">${emoji}</span>
+          </div>
+          <span class="pill">${escapeHTML(rarity)}</span>
+          <h3>${escapeHTML(name)}</h3>
+          <div class="price">
+            ${Number(gift.price_coins || 0)} 🪙
+          </div>
+          <button onclick="openGiftDetails('${gift.id}')">
+            Подробнее
           </button>
         </div>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Gifts:',error);
+    grid.innerHTML = `
+      <div class="notice">
+        Не удалось загрузить каталог. Проверь таблицу gifts в Supabase.
       </div>
     `;
-  }).join('');
-
-  $('messages').scrollTop = $('messages').scrollHeight;
+  }
 }
 
-async function sendMessage(){
-  if(!currentUser || !currentChatUser){
-    alert('Сначала выбери собеседника.');
-    return;
-  }
+/* =========================
+   ПРОСМОТР ПОДАРКА
+========================= */
 
-  const body = $('messageInput').value.trim();
+function openGiftDetails(id) {
+  const gift = serverGifts.find(g => g.id === id);
+  if (!gift) return;
 
-  if(!body) return;
+  const definition = getGiftDefinition(id) || {};
+  currentGift = gift;
 
-  const {error} = await supabase
-    .from('messages')
-    .insert({
-      sender_id:currentUser.id,
-      receiver_id:currentChatUser.id,
-      body
+  const emoji = definition.emoji || gift.emoji || '🎁';
+  const name = gift.name || definition.name || 'Подарок';
+  const rarity = definition.rarity || gift.rarity || 'Обычный';
+  const description = definition.desc || 'Коллекционный подарок.';
+  const price = Number(gift.price_coins || 0);
+
+  $('giftModalTitle').textContent = name;
+  $('giftModalEmoji').textContent = emoji;
+
+  $('giftModalInfo').innerHTML = `
+    <h3>${escapeHTML(name)}</h3>
+    <p>${escapeHTML(description)}</p>
+    <span class="pill">${escapeHTML(rarity)}</span>
+    <p class="price">${price} 🪙</p>
+  `;
+
+  $('giftModalActions').innerHTML = `
+    <button onclick="buyGift('${gift.id}')">
+      Купить подарок
+    </button>
+    <button class="ghost" onclick="closeModal('giftModal')">
+      Закрыть
+    </button>
+  `;
+
+  openModal('giftModal');
+}
+
+/* =========================
+   ПОКУПКА ПОДАРКА
+========================= */
+
+async function buyGift(id) {
+  if (!currentUser) return;
+
+  const gift = serverGifts.find(g => g.id === id);
+  if (!gift) return;
+
+  if (!confirm('Купить этот подарок?')) return;
+
+  try {
+    const { data, error } = await db.rpc('purchase_gift', {
+      p_gift_id:id
     });
 
-  if(error){
-    alert('Не удалось отправить сообщение: '+error.message);
+    if (error) throw error;
+
+    closeModal('giftModal');
+
+    const definition = getGiftDefinition(id) || {};
+
+    $('openedGiftEmoji').textContent =
+      definition.emoji || gift.emoji || '🎁';
+
+    $('openedGiftName').textContent =
+      gift.name || definition.name || 'Новый подарок';
+
+    $('openedGiftInfo').textContent =
+      'Подарок добавлен в твою коллекцию!';
+
+    openModal('giftOpenModal');
+
+    await loadBalance();
+    await loadCollection();
+
+  } catch (error) {
+    console.error('Purchase:',error);
+    alert('Не удалось купить подарок: ' + error.message);
+  }
+}
+  </script><script>
+/* =========================
+   МОЯ NFT-КОЛЛЕКЦИЯ
+========================= */
+
+let myGiftInstances = [];
+
+async function loadCollection() {
+  if (!currentUser) return;
+
+  const grid = $('collectionGrid');
+  grid.innerHTML = '<div class="empty">Загружаем коллекцию...</div>';
+
+  try {
+    const { data, error } = await db
+      .from('gift_instances')
+      .select('*')
+      .eq('owner_id', currentUser.id)
+      .order('acquired_at', { ascending:false });
+
+    if (error) throw error;
+
+    myGiftInstances = data || [];
+
+    $('collectionCount').textContent =
+      myGiftInstances.length + ' предметов';
+
+    if (!myGiftInstances.length) {
+      grid.innerHTML = `
+        <div class="empty">
+          🎁 Коллекция пока пуста.<br>
+          Загляни в магазин и выбери первый подарок!
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = myGiftInstances.map(instance => {
+      const gift = getGiftDefinition(instance.gift_id) || {};
+      const emoji = gift.emoji || '🎁';
+      const name = gift.name || 'Коллекционный подарок';
+      const rarity = gift.rarity || 'Обычный';
+
+      return `
+        <div class="product">
+          <div class="gift-art"
+            onclick="viewGiftInstance('${instance.id}')">
+            <span class="gift-emoji">${emoji}</span>
+          </div>
+
+          <span class="pill">${escapeHTML(rarity)}</span>
+          <h3>${escapeHTML(name)}</h3>
+
+          <p class="muted">
+            Серия №${escapeHTML(instance.serial_number ?? '?')}
+          </p>
+
+          <button onclick="viewGiftInstance('${instance.id}')">
+            Открыть
+          </button>
+        </div>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Collection:',error);
+    grid.innerHTML = `
+      <div class="notice">
+        Не удалось загрузить коллекцию.
+        Проверь таблицу gift_instances и доступ к ней.
+      </div>
+    `;
+  }
+}
+
+/* =========================
+   ПРОСМОТР ЭКЗЕМПЛЯРА
+========================= */
+
+function viewGiftInstance(id) {
+  const instance = myGiftInstances.find(item => item.id === id);
+  if (!instance) return;
+
+  const gift = getGiftDefinition(instance.gift_id) || {};
+
+  currentGiftInstance = instance;
+
+  const emoji = gift.emoji || '🎁';
+  const name = gift.name || 'Коллекционный подарок';
+  const rarity = gift.rarity || 'Обычный';
+
+  $('giftModalTitle').textContent = name;
+  $('giftModalEmoji').textContent = emoji;
+
+  $('giftModalInfo').innerHTML = `
+    <h3>${escapeHTML(name)}</h3>
+    <span class="pill">${escapeHTML(rarity)}</span>
+    <p>Серийный номер: #${escapeHTML(instance.serial_number ?? '?')}</p>
+    <p>Получен: ${instance.acquired_at
+      ? new Date(instance.acquired_at).toLocaleDateString('ru-RU')
+      : 'Неизвестно'}</p>
+    <p class="muted">Уникальный экземпляр твоей коллекции.</p>
+  `;
+
+  $('giftModalActions').innerHTML = `
+    <button class="blue"
+      onclick="upgradeGift('${instance.id}')">
+      ✨ Улучшить
+    </button>
+
+    <button class="secondary"
+      onclick="openTransfer('${instance.id}')">
+      ↗️ Передать
+    </button>
+
+    <button class="ghost"
+      onclick="closeModal('giftModal')">
+      Закрыть
+    </button>
+  `;
+
+  openModal('giftModal');
+}
+
+/* =========================
+   АНИМАЦИЯ УЛУЧШЕНИЯ
+========================= */
+
+function playUpgradeAnimation() {
+  const art = $('giftModalEmoji');
+  if (!art) return;
+
+  art.animate([
+    {transform:'scale(1) rotate(0deg)',filter:'brightness(1)'},
+    {transform:'scale(1.35) rotate(12deg)',filter:'brightness(2)'},
+    {transform:'scale(.7) rotate(-12deg)',filter:'brightness(1.5)'},
+    {transform:'scale(1.15) rotate(0deg)',filter:'brightness(1.4)'},
+    {transform:'scale(1) rotate(0deg)',filter:'brightness(1)'}
+  ],{
+    duration:1100,
+    easing:'ease-in-out'
+  });
+}
+
+/* =========================
+   УЛУЧШЕНИЕ ПОДАРКА
+========================= */
+
+async function upgradeGift(id) {
+  const instance = myGiftInstances.find(item => item.id === id);
+  if (!instance) return;
+
+  const confirmed = confirm(
+    'Попробовать улучшить подарок? Для настоящего улучшения нужна серверная функция.'
+  );
+
+  if (!confirmed) return;
+
+  playUpgradeAnimation();
+
+  alert(
+    'Анимация улучшения готова! Сам уровень NFT пока не изменён: для этого нужно настроить безопасную серверную функцию в Supabase.'
+  );
+}
+
+/* =========================
+   ПЕРЕДАЧА ПОДАРКА
+========================= */
+
+function openTransfer(id) {
+  const instance = myGiftInstances.find(item => item.id === id);
+  if (!instance) return;
+
+  currentGiftInstance = instance;
+  $('transferInstanceId').value = id;
+  $('transferUsername').value = '';
+
+  setStatus('transferStatus','Укажи username получателя.');
+
+  closeModal('giftModal');
+  openModal('transferModal');
+}
+
+async function transferGift() {
+  if (!currentUser || !currentGiftInstance) return;
+
+  const handle = $('transferUsername').value
+    .trim()
+    .replace(/^@/,'')
+    .toLowerCase();
+
+  if (!/^[a-z0-9_]{5,24}$/.test(handle)) {
+    return setStatus(
+      'transferStatus',
+      'Проверь username получателя.',
+      'error'
+    );
+  }
+
+  if (!confirm('Передать подарок пользователю @' + handle + '?')) {
     return;
   }
 
-  $('messageInput').value = '';
+  setStatus('transferStatus','Ищем получателя...');
 
-  await loadMessages();
-  await loadChats();
-}
+  try {
+    const { data: receiver, error: searchError } = await db
+      .from('profiles')
+      .select('id,username,username_handle')
+      .eq('username_handle',handle)
+      .maybeSingle();
 
-/* ИСПРАВЛЕННОЕ СКРЫТИЕ СООБЩЕНИЙ */
+    if (searchError) throw searchError;
 
-async function hideMessage(messageId){
-  if(!currentUser) return;
+    if (!receiver) {
+      throw new Error('Пользователь не найден.');
+    }
 
-  const {error} = await supabase
-    .from('message_hidden')
-    .insert({
-      message_id:messageId,
-      user_id:currentUser.id
+    if (receiver.id === currentUser.id) {
+      throw new Error('Нельзя передать подарок самому себе.');
+    }
+
+    const { error } = await db.rpc('transfer_gift',{
+      p_instance_id:currentGiftInstance.id,
+      p_receiver_id:receiver.id
     });
 
-  if(error && String(error.code) !== '23505'){
-    console.error('Ошибка скрытия сообщения:',error);
-    alert('Не удалось скрыть сообщение: '+error.message);
-    return;
-  }
+    if (error) throw error;
 
-  await loadMessages();
-}
-
-/* ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ */
-
-function setupRealtime(){
-  if(messageSubscription){
-    supabase.removeChannel(messageSubscription);
-  }
-
-  messageSubscription = supabase
-    .channel('private-messages-'+currentUser.id)
-    .on(
-      'postgres_changes',
-      {
-        event:'INSERT',
-        schema:'public',
-        table:'messages'
-      },
-      payload=>{
-        const message = payload.new;
-
-        if(
-          currentChatUser &&
-          (
-            (message.sender_id === currentUser.id &&
-             message.receiver_id === currentChatUser.id) ||
-            (message.sender_id === currentChatUser.id &&
-             message.receiver_id === currentUser.id)
-          )
-        ){
-          loadMessages();
-        }
-
-        if(
-          message.sender_id === currentUser.id ||
-          message.receiver_id === currentUser.id
-        ){
-          loadChats();
-        }
-      }
-    )
-    .subscribe();
-}
-
-/* ПОИСК И ОТПРАВКА ПО ENTER */
-
-$('userSearch').addEventListener('input',()=>{
-  clearTimeout(window.userSearchTimer);
-  window.userSearchTimer = setTimeout(searchUsers,300);
-});
-
-$('messageInput').addEventListener('keydown',event=>{
-  if(event.key === 'Enter' && !event.shiftKey){
-    event.preventDefault();
-    sendMessage();
-  }
-});
-
-/* =====================================
-   КОНЕЦ ЧАСТИ 3
-===================================== */
-</script>
-
-<!-- ПРОДОЛЖЕНИЕ: ЧАСТЬ 4 -->
-
-<script>
-/* =====================================
-   ЧАСТЬ 4 — ГРУППЫ
-===================================== */
-
-let myGroups = [];
-
-async function loadGroups(){
-  if(!currentUser) return;
-
-  const {data:members,error} = await supabase
-    .from('group_members')
-    .select('group_id,role')
-    .eq('user_id',currentUser.id);
-
-  if(error){
-    console.error('Ошибка загрузки участников:',error);
-    $('groupList').innerHTML =
-      '<p class="muted">Не удалось загрузить группы.</p>';
-    return;
-  }
-
-  const groupIds = (members || []).map(item=>item.group_id);
-
-  if(!groupIds.length){
-    myGroups = [];
-    renderGroups();
-    return;
-  }
-
-  const {data:groups,error:groupsError} = await supabase
-    .from('groups')
-    .select('*')
-    .in('id',groupIds)
-    .order('created_at',{ascending:false});
-
-  if(groupsError){
-    console.error('Ошибка загрузки групп:',groupsError);
-    return;
-  }
-
-  myGroups = (groups || []).map(group=>{
-    const membership = members.find(
-      item=>item.group_id === group.id
+    setStatus(
+      'transferStatus',
+      'Подарок успешно передан!',
+      'success'
     );
 
-    return {
-      ...group,
-      my_role:membership?.role || 'member'
-    };
-  });
+    currentGiftInstance = null;
 
-  renderGroups();
+    await loadCollection();
+
+    setTimeout(() => {
+      closeModal('transferModal');
+    },1200);
+
+  } catch (error) {
+    console.error('Transfer:',error);
+    setStatus(
+      'transferStatus',
+      error.message || 'Ошибка передачи подарка.',
+      'error'
+    );
+  }
 }
 
-function renderGroups(){
-  const box = $('groupList');
+/* =========================
+   ИСТОРИЯ ПОДАРКОВ
+========================= */
 
-  if(!myGroups.length){
-    box.innerHTML =
-      '<p class="muted small">У тебя пока нет групп. Создай первую!</p>';
+async function loadGiftHistory() {
+  if (!currentUser) return [];
+
+  const { data, error } = await db
+    .from('gift_transactions')
+    .select('*')
+    .eq('user_id',currentUser.id)
+    .order('created_at',{ascending:false})
+    .limit(30);
+
+  if (error) {
+    console.error('Gift history:',error);
+    return [];
+  }
+
+  return data || [];
+}
+
+/* =========================
+   ОТКРЫТИЕ ПОДАРКА
+========================= */
+
+function showGiftOpening(gift) {
+  const definition = getGiftDefinition(gift.id) || {};
+
+  $('openedGiftEmoji').textContent =
+    definition.emoji || gift.emoji || '🎁';
+
+  $('openedGiftName').textContent =
+    gift.name || definition.name || 'Новый подарок';
+
+  $('openedGiftInfo').textContent =
+    'Добро пожаловать в твою коллекцию!';
+
+  const emoji = $('openedGiftEmoji');
+
+  emoji.animate([
+    {transform:'scale(.1) rotate(-30deg)',opacity:0},
+    {transform:'scale(1.3) rotate(10deg)',opacity:1},
+    {transform:'scale(1) rotate(0deg)',opacity:1}
+  ],{
+    duration:900,
+    easing:'cubic-bezier(.2,.8,.2,1)'
+  });
+
+  openModal('giftOpenModal');
+}
+  </script> <script>
+/* =========================
+   ПОИСК ПОЛЬЗОВАТЕЛЕЙ
+========================= */
+
+async function searchUsers() {
+  const handle = $('chatSearch').value
+    .trim()
+    .replace(/^@/,'')
+    .toLowerCase();
+
+  if (handle.length < 2) {
+    $('chatSearchResults').innerHTML =
+      '<div class="empty">Введи хотя бы 2 символа.</div>';
     return;
   }
 
-  box.innerHTML = myGroups.map(group=>`
-    <div class="item" onclick="openGroup('${group.id}')">
-      <div class="settings-icon">👥</div>
-      <div class="item-main">
-        <div class="item-title">${escapeHTML(group.name)}</div>
-        <div class="item-sub">${escapeHTML(group.description || 'Групповое общение')}</div>
+  try {
+    const { data, error } = await db
+      .from('profiles')
+      .select('id,username,username_handle,avatar_url')
+      .ilike('username_handle','%' + handle + '%')
+      .limit(15);
+
+    if (error) throw error;
+
+    const users = (data || []).filter(
+      user => user.id !== currentUser.id
+    );
+
+    if (!users.length) {
+      $('chatSearchResults').innerHTML =
+        '<div class="empty">Пользователи не найдены.</div>';
+      return;
+    }
+
+    $('chatSearchResults').innerHTML = users.map(user => `
+      <div class="item row">
+        <div>
+          <strong>${escapeHTML(user.username || 'Пользователь')}</strong>
+          <div class="muted">@${escapeHTML(user.username_handle || '')}</div>
+        </div>
+        <button class="blue"
+          onclick="startChat('${user.id}')">
+          Написать
+        </button>
       </div>
-      <span>›</span>
-    </div>
-  `).join('');
+    `).join('');
+
+  } catch (error) {
+    console.error(error);
+    $('chatSearchResults').textContent =
+      'Ошибка поиска: ' + error.message;
+  }
 }
 
-async function createGroup(){
-  if(!currentUser) return;
+/* =========================
+   СОЗДАНИЕ И ОТКРЫТИЕ ЧАТА
+========================= */
+
+async function startChat(otherUserId) {
+  if (!currentUser || otherUserId === currentUser.id) return;
+
+  try {
+    const { data: existing, error: findError } = await db
+      .from('chats')
+      .select('*')
+      .or(
+        `and(user1_id.eq.${currentUser.id},user2_id.eq.${otherUserId}),and(user1_id.eq.${otherUserId},user2_id.eq.${currentUser.id})`
+      )
+      .limit(1);
+
+    if (findError) throw findError;
+
+    let chat = existing?.[0];
+
+    if (!chat) {
+      const { data, error } = await db
+        .from('chats')
+        .insert({
+          user1_id:currentUser.id,
+          user2_id:otherUserId
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      chat = data;
+    }
+
+    currentChat = chat;
+    showPage('chats');
+    await loadChats();
+    await openChat(chat);
+
+  } catch (error) {
+    console.error(error);
+    alert('Не удалось открыть чат: ' + error.message);
+  }
+}
+
+/* =========================
+   СПИСОК ЧАТОВ
+========================= */
+
+async function loadChats() {
+  if (!currentUser) return;
+
+  const list = $('chatList');
+  list.innerHTML = '<div class="empty">Загрузка чатов...</div>';
+
+  try {
+    const { data, error } = await db
+      .from('chats')
+      .select('*')
+      .or(
+        `user1_id.eq.${currentUser.id},user2_id.eq.${currentUser.id}`
+      )
+      .order('created_at',{ascending:false});
+
+    if (error) throw error;
+
+    if (!data?.length) {
+      list.innerHTML =
+        '<div class="empty">У тебя пока нет чатов.</div>';
+      return;
+    }
+
+    const otherIds = data.map(chat =>
+      chat.user1_id === currentUser.id
+        ? chat.user2_id
+        : chat.user1_id
+    );
+
+    const { data: profiles, error: profileError } = await db
+      .from('profiles')
+      .select('id,username,username_handle,avatar_url')
+      .in('id',otherIds);
+
+    if (profileError) throw profileError;
+
+    const profileMap = {};
+    (profiles || []).forEach(profile => {
+      profileMap[profile.id] = profile;
+    });
+
+    list.innerHTML = data.map(chat => {
+      const otherId = chat.user1_id === currentUser.id
+        ? chat.user2_id
+        : chat.user1_id;
+
+      const profile = profileMap[otherId] || {};
+      const selected = currentChat?.id === chat.id ? 'selected' : '';
+
+      return `
+        <button class="chat-user ${selected}"
+          onclick="openChatById('${chat.id}')">
+          <img class="small-avatar"
+            src="${escapeHTML(profile.avatar_url || 'https://placehold.co/80x80/ffe5ef/c92e54?text=P')}"
+            alt="">
+          <span>
+            <strong>${escapeHTML(profile.username || 'Пользователь')}</strong>
+            <small>@${escapeHTML(profile.username_handle || '')}</small>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error(error);
+    list.innerHTML =
+      '<div class="empty">Ошибка загрузки чатов: ' +
+      escapeHTML(error.message) + '</div>';
+  }
+}
+
+/* =========================
+   ОТКРЫТИЕ ЧАТА
+========================= */
+
+async function openChatById(chatId) {
+  try {
+    const { data, error } = await db
+      .from('chats')
+      .select('*')
+      .eq('id',chatId)
+      .single();
+
+    if (error) throw error;
+
+    currentChat = data;
+    await openChat(data);
+    await loadChats();
+
+  } catch (error) {
+    alert('Не удалось открыть чат: ' + error.message);
+  }
+}
+
+async function openChat(chat) {
+  currentChat = chat;
+
+  const otherId = chat.user1_id === currentUser.id
+    ? chat.user2_id
+    : chat.user1_id;
+
+  const { data: profile, error } = await db
+    .from('profiles')
+    .select('username,username_handle')
+    .eq('id',otherId)
+    .single();
+
+  if (error) throw error;
+
+  $('chatHeader').innerHTML = `
+    <strong>${escapeHTML(profile.username || 'Пользователь')}</strong>
+    <div class="muted">@${escapeHTML(profile.username_handle || '')}</div>
+  `;
+
+  await loadMessages();
+
+  if (chatRefreshTimer) clearInterval(chatRefreshTimer);
+
+  chatRefreshTimer = setInterval(() => {
+    if (currentChat?.id === chat.id) loadMessages();
+  },5000);
+}
+
+/* =========================
+   СООБЩЕНИЯ
+========================= */
+
+async function loadMessages() {
+  if (!currentChat || !currentUser) return;
+
+  try {
+    const { data, error } = await db
+      .from('messages')
+      .select('*')
+      .eq('chat_id',currentChat.id)
+      .order('created_at',{ascending:true})
+      .limit(100);
+
+    if (error) throw error;
+
+    const box = $('chatMessages');
+
+    box.innerHTML = (data || []).map(message => {
+      const mine = message.sender_id === currentUser.id;
+
+      return `
+        <div class="bubble ${mine ? 'mine' : ''}">
+          ${escapeHTML(message.content)}
+          <small>${message.created_at
+            ? new Date(message.created_at).toLocaleString('ru-RU')
+            : ''}</small>
+        </div>
+      `;
+    }).join('') || '<div class="empty">Начни общение!</div>';
+
+    box.scrollTop = box.scrollHeight;
+
+  } catch (error) {
+    console.error('Messages:',error);
+    $('chatMessages').innerHTML =
+      '<div class="empty">Не удалось загрузить сообщения.</div>';
+  }
+}
+
+async function sendMessage() {
+  if (!currentUser || !currentChat) {
+    return alert('Сначала выбери собеседника.');
+  }
+
+  const input = $('messageInput');
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  if (content.length > 4000) {
+    return alert('Сообщение слишком длинное.');
+  }
+
+  input.disabled = true;
+
+  try {
+    const { error } = await db
+      .from('messages')
+      .insert({
+        chat_id:currentChat.id,
+        sender_id:currentUser.id,
+        content
+      });
+
+    if (error) throw error;
+
+    input.value = '';
+    await loadMessages();
+
+  } catch (error) {
+    alert('Не удалось отправить сообщение: ' + error.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+/* =========================
+   ГРУППЫ
+========================= */
+
+function openCreateGroup() {
+  $('groupName').value = '';
+  $('groupDescription').value = '';
+  setStatus('groupStatus','Заполни название группы.');
+  openModal('groupModal');
+}
+
+async function createGroup() {
+  if (!currentUser) return;
 
   const name = $('groupName').value.trim();
   const description = $('groupDescription').value.trim();
 
-  if(name.length < 2){
-    alert('Название группы должно содержать хотя бы 2 символа.');
-    return;
+  if (name.length < 2) {
+    return setStatus('groupStatus','Название слишком короткое.','error');
   }
 
-  const {data,error} = await supabase.rpc('create_group',{
-    p_name:name,
-    p_description:description
-  });
-
-  if(error){
-    alert('Не удалось создать группу: '+error.message);
-    return;
-  }
-
-  $('groupName').value = '';
-  $('groupDescription').value = '';
-
-  await loadGroups();
-
-  const createdId = typeof data === 'string'
-    ? data
-    : data?.id;
-
-  if(createdId){
-    await openGroup(createdId);
-  }
-
-  alert('Группа создана!');
-}
-
-async function openGroup(groupId){
-  if(!currentUser) return;
-
-  const group = myGroups.find(
-    item=>String(item.id) === String(groupId)
-  );
-
-  if(!group){
-    alert('Группа не найдена или у тебя нет доступа.');
-    return;
-  }
-
-  currentGroup = group;
-
-  $('groupTitle').textContent =
-    '👥 '+(group.name || 'Группа');
-
-  await loadGroupMessages();
-}
-
-async function loadGroupMessages(){
-  if(!currentGroup || !currentUser) return;
-
-  const {data,error} = await supabase
-    .from('group_messages')
-    .select('*')
-    .eq('group_id',currentGroup.id)
-    .order('created_at',{ascending:true})
-    .limit(300);
-
-  if(error){
-    console.error('Ошибка групповых сообщений:',error);
-    $('groupMessages').innerHTML =
-      '<p class="muted">Не удалось загрузить сообщения.</p>';
-    return;
-  }
-
-  const ids = (data || []).map(message=>message.id);
-  let hiddenIds = [];
-
-  if(ids.length){
-    const {data:hidden,error:hiddenError} = await supabase
-      .from('group_message_hidden')
-      .select('message_id')
-      .eq('user_id',currentUser.id)
-      .in('message_id',ids);
-
-    if(hiddenError){
-      console.error(hiddenError);
-    }else{
-      hiddenIds = (hidden || []).map(row=>String(row.message_id));
-    }
-  }
-
-  const visible = (data || []).filter(message=>
-    !hiddenIds.includes(String(message.id))
-  );
-
-  const senderIds = [...new Set(
-    visible.map(message=>message.sender_id)
-  )];
-
-  let profiles = {};
-
-  if(senderIds.length){
-    const {data:users} = await supabase
-      .from('profiles')
-      .select('id,username,username_handle')
-      .in('id',senderIds);
-
-    (users || []).forEach(user=>{
-      profiles[user.id] = user;
-    });
-  }
-
-  $('groupMessages').innerHTML = visible.map(message=>{
-    const mine = message.sender_id === currentUser.id;
-    const sender = profiles[message.sender_id];
-    const senderName = sender?.username || 'Пользователь';
-    const date = new Date(message.created_at).toLocaleString();
-
-    return `
-      <div class="bubble ${mine?'mine':''}">
-        <div class="small" style="font-weight:700;margin-bottom:5px">
-          ${escapeHTML(senderName)}
-        </div>
-        <div>${escapeHTML(message.body)}</div>
-        <div class="message-time">
-          ${escapeHTML(date)}
-          <button class="back-btn"
-            style="padding:3px 7px;font-size:10px"
-            onclick="hideGroupMessage(${Number(message.id)})">
-            Скрыть
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  $('groupMessages').scrollTop =
-    $('groupMessages').scrollHeight;
-}
-
-async function sendGroupMessage(){
-  if(!currentUser || !currentGroup){
-    alert('Сначала выбери группу.');
-    return;
-  }
-
-  const body = $('groupMessageInput').value.trim();
-
-  if(!body) return;
-
-  const {error} = await supabase
-    .from('group_messages')
-    .insert({
-      group_id:currentGroup.id,
-      sender_id:currentUser.id,
-      body
-    });
-
-  if(error){
-    alert('Не удалось отправить сообщение: '+error.message);
-    return;
-  }
-
-  $('groupMessageInput').value = '';
-
-  await loadGroupMessages();
-}
-
-async function hideGroupMessage(messageId){
-  if(!currentUser) return;
-
-  const {error} = await supabase
-    .from('group_message_hidden')
-    .insert({
-      message_id:messageId,
-      user_id:currentUser.id
-    });
-
-  if(error && String(error.code) !== '23505'){
-    console.error('Ошибка скрытия:',error);
-    alert('Не удалось скрыть сообщение: '+error.message);
-    return;
-  }
-
-  await loadGroupMessages();
-}
-
-/* ОТПРАВКА ПО ENTER */
-
-$('groupMessageInput').addEventListener('keydown',event=>{
-  if(event.key === 'Enter' && !event.shiftKey){
-    event.preventDefault();
-    sendGroupMessage();
-  }
-});
-
-/* =====================================
-   КОНЕЦ ЧАСТИ 4
-===================================== */
-</script>
-
-<!-- ПРОДОЛЖЕНИЕ: ЧАСТЬ 5 -->
-
-<script>
-/* =====================================
-   ЧАСТЬ 5 — COINS И ПОДАРКИ
-===================================== */
-
-let walletBalance = 0;
-let giftsCatalog = [];
-let myGiftCollection = [];
-
-/* КОШЕЛЁК */
-
-async function loadWallet(){
-  if(!currentUser) return;
-
-  const {data,error} = await supabase
-    .from('coin_wallets')
-    .select('*')
-    .eq('user_id',currentUser.id)
-    .maybeSingle();
-
-  if(error){
-    console.error('Ошибка кошелька:',error);
-    return;
-  }
-
-  walletBalance = Number(data?.balance || 0);
-
-  $('coinBalance').textContent =
-    walletBalance.toLocaleString('ru-RU');
-}
-
-/* КАТАЛОГ ПОДАРКОВ */
-
-async function loadGiftCatalog(){
-  const box = $('giftCatalog');
-
-  const {data,error} = await supabase
-    .from('gifts')
-    .select('*')
-    .order('price',{ascending:true});
-
-  if(error){
-    console.error('Ошибка магазина:',error);
-    box.innerHTML =
-      '<p class="muted">Не удалось загрузить магазин.</p>';
-    return;
-  }
-
-  giftsCatalog = data || [];
-
-  if(!giftsCatalog.length){
-    box.innerHTML =
-      '<p class="muted">Подарков пока нет.</p>';
-    return;
-  }
-
-  renderGiftCatalog();
-}
-
-function giftEmoji(giftId){
-  const emojis = {
-    desk_lamp:'💡',
-    teddy_bear:'🧸',
-    ring:'💍'
-  };
-
-  return emojis[giftId] || '🎁';
-}
-
-function renderGiftCatalog(){
-  $('giftCatalog').innerHTML = giftsCatalog.map(gift=>`
-    <div class="card">
-      <div class="row between">
-        <div class="row">
-          <div class="settings-icon" style="font-size:25px">
-            ${giftEmoji(gift.id)}
-          </div>
-          <div>
-            <div class="item-title">${escapeHTML(gift.name || gift.id)}</div>
-            <div class="item-sub">${Number(gift.price)} COINS</div>
-          </div>
-        </div>
-        <button class="btn"
-          onclick="purchaseGift('${escapeHTML(gift.id)}')">
-          Купить
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* ПОКУПКА */
-
-async function purchaseGift(giftId){
-  if(!currentUser) return;
-
-  const gift = giftsCatalog.find(item=>item.id === giftId);
-
-  if(!gift) return;
-
-  if(!confirm(
-    'Купить '+(gift.name || gift.id)+
-    ' за '+gift.price+' COINS?'
-  )) return;
-
-  const {data,error} = await supabase.rpc(
-    'purchase_gift',
-    {p_gift_id:giftId}
-  );
-
-  if(error){
-    alert('Покупка не удалась: '+error.message);
-    return;
-  }
-
-  alert('🎉 Подарок куплен!');
-
-  await loadWallet();
-  await loadCollection();
-  await loadGiftHistory();
-}
-
-/* МОЯ КОЛЛЕКЦИЯ */
-
-async function loadCollection(){
-  if(!currentUser) return;
-
-  const box = $('collectionList');
-
-  const {data,error} = await supabase
-    .from('gift_instances')
-    .select('*')
-    .eq('owner_id',currentUser.id)
-    .order('created_at',{ascending:false});
-
-  if(error){
-    console.error('Ошибка коллекции:',error);
-    box.innerHTML =
-      '<p class="muted">Не удалось загрузить коллекцию.</p>';
-    return;
-  }
-
-  myGiftCollection = data || [];
-
-  if(!myGiftCollection.length){
-    box.innerHTML =
-      '<p class="muted">Коллекция пока пустая. Загляни в магазин!</p>';
-    return;
-  }
-
-  const giftIds = [...new Set(
-    myGiftCollection.map(item=>item.gift_id)
-  )];
-
-  const {data:gifts} = await supabase
-    .from('gifts')
-    .select('*')
-    .in('id',giftIds);
-
-  const giftMap = {};
-
-  (gifts || []).forEach(gift=>{
-    giftMap[gift.id] = gift;
-  });
-
-  box.innerHTML = myGiftCollection.map(item=>{
-    const gift = giftMap[item.gift_id];
-    const name = gift?.name || item.gift_id;
-
-    return `
-      <div class="card">
-        <div class="row between">
-          <div class="row">
-            <div class="settings-icon" style="font-size:25px">
-              ${giftEmoji(item.gift_id)}
-            </div>
-            <div>
-              <div class="item-title">${escapeHTML(name)}</div>
-              <div class="item-sub">ID: ${escapeHTML(item.id)}</div>
-            </div>
-          </div>
-          <button class="btn blue"
-            onclick="transferGift('${item.id}')">
-            Передать
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-/* ПЕРЕДАЧА ПОДАРКА */
-
-async function transferGift(instanceId){
-  const handle = prompt(
-    'Введи username получателя без @:'
-  );
-
-  if(handle === null) return;
-
-  const username = handle.trim()
-    .replace(/^@/,'').toLowerCase();
-
-  if(!/^[a-z0-9_]{5,24}$/.test(username)){
-    alert('Неверный username.');
-    return;
-  }
-
-  const {data:receiver,error:searchError} = await supabase
-    .from('profiles')
-    .select('id,username')
-    .eq('username_handle',username)
-    .maybeSingle();
-
-  if(searchError || !receiver){
-    alert('Пользователь не найден.');
-    return;
-  }
-
-  if(receiver.id === currentUser.id){
-    alert('Нельзя передать подарок самому себе.');
-    return;
-  }
-
-  if(!confirm(
-    'Передать подарок пользователю '+receiver.username+'?'
-  )) return;
-
-  const {error} = await supabase.rpc(
-    'transfer_gift',
-    {
-      p_instance_id:instanceId,
-      p_receiver_id:receiver.id
-    }
-  );
-
-  if(error){
-    alert('Не удалось передать подарок: '+error.message);
-    return;
-  }
-
-  alert('🎁 Подарок передан!');
-
-  await loadCollection();
-  await loadGiftHistory();
-}
-
-/* ИСТОРИЯ */
-
-async function loadGiftHistory(){
-  if(!currentUser) return;
-
-  const box = $('giftHistory');
-
-  const {data,error} = await supabase
-    .from('gift_transactions')
-    .select('*')
-    .or(
-      `sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`
-    )
-    .order('created_at',{ascending:false})
-    .limit(50);
-
-  if(error){
-    console.error('Ошибка истории:',error);
-    box.innerHTML =
-      '<p class="muted">Не удалось загрузить историю.</p>';
-    return;
-  }
-
-  if(!data || !data.length){
-    box.innerHTML =
-      '<p class="muted">Операций пока нет.</p>';
-    return;
-  }
-
-  box.innerHTML = data.map(item=>{
-    const date = new Date(item.created_at)
-      .toLocaleString('ru-RU');
-
-    const received = item.receiver_id === currentUser.id;
-
-    return `
-      <div class="item">
-        <div class="settings-icon">🎁</div>
-        <div class="item-main">
-          <div class="item-title">
-            ${received?'Получение':'Отправка'}
-          </div>
-          <div class="item-sub">
-            ${escapeHTML(item.gift_id || 'Подарок')} ·
-            ${escapeHTML(date)}
-          </div>
-        </div>
-        <span>${received?'↙️':'↗️'}</span>
-      </div>
-    `;
-  }).join('');
-}
-
-/* АДМИН: НАЧИСЛЕНИЕ COINS */
-
-async function adminGiveCoins(){
-  if(!currentUser || currentUser.id !== OWNER_USER_ID){
-    alert('Нет доступа.');
-    return;
-  }
-
-  const handle = $('coinsTarget').value.trim()
-    .replace(/^@/,'').toLowerCase();
-
-  const amount = Number($('coinsAmount').value);
-
-  if(!/^[a-z0-9_]{5,24}$/.test(handle)){
-    alert('Проверь username получателя.');
-    return;
-  }
-
-  if(!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000){
-    alert('Количество должно быть от 1 до 1 000 000.');
-    return;
-  }
-
-  const {data:target,error:searchError} = await supabase
-    .from('profiles')
-    .select('id,username,username_handle')
-    .eq('username_handle',handle)
-    .maybeSingle();
-
-  if(searchError || !target){
-    alert('Пользователь не найден.');
-    return;
-  }
-
-  if(!confirm(
-    'Начислить '+amount+' COINS пользователю '+
-    target.username+' (@'+target.username_handle+')?'
-  )) return;
-
-  const {error} = await supabase.rpc(
-    'admin_add_coins',
-    {
-      p_user_id:target.id,
-      p_amount:amount
-    }
-  );
-
-  if(error){
-    alert('Начисление не удалось: '+error.message);
-    return;
-  }
-
-  alert('🪙 COINS успешно начислены.');
-
-  $('coinsTarget').value = '';
-  $('coinsAmount').value = '';
-
-  await loadWallet();
-}
-
-/* =====================================
-   КОНЕЦ ЧАСТИ 5
-===================================== */
-</script>
-
-<!-- ПРОДОЛЖЕНИЕ: ЧАСТЬ 6 -->
-
-<script>
-/* =====================================
-   ЧАСТЬ 6 — НАСТРОЙКИ И ЗАВЕРШЕНИЕ
-===================================== */
-
-/* ПЕРЕКЛЮЧЕНИЕ СТРАНИЦ */
-
-function showPage(page,button){
-  document.querySelectorAll('.page').forEach(item=>{
-    item.classList.remove('active');
-  });
-
-  const target = $('page-'+page);
-
-  if(target) target.classList.add('active');
-
-  document.querySelectorAll('.nav button').forEach(item=>{
-    item.classList.remove('active');
-  });
-
-  if(button){
-    button.classList.add('active');
-  }else{
-    const navButton = document.querySelector(
-      `.nav button[data-page="${page}"]`
+  try {
+    const { data: group, error } = await db
+      .from('groups')
+      .insert({
+        name,
+        description,
+        owner_id:currentUser.id
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const { error: memberError } = await db
+      .from('group_members')
+      .insert({
+        group_id:group.id,
+        user_id:currentUser.id
+      });
+
+    if (memberError) throw memberError;
+
+    setStatus('groupStatus','Группа создана!','success');
+    closeModal('groupModal');
+    await loadGroups();
+
+  } catch (error) {
+    console.error(error);
+    setStatus(
+      'groupStatus',
+      'Ошибка создания группы: ' + error.message,
+      'error'
     );
-    if(navButton) navButton.classList.add('active');
   }
-
-  $('settingsSubpage').classList.add('hidden');
 }
 
-/* ЗАКРЫТИЕ ЧАТА */
+async function loadGroups() {
+  if (!currentUser) return;
 
-function closeChat(){
-  currentChatUser = null;
-  $('chatTitle').textContent = 'Выбери собеседника';
-  $('messages').innerHTML = '';
-}
+  const list = $('groupsList');
+  list.innerHTML = '<div class="empty">Загрузка групп...</div>';
 
-/* НАСТРОЙКИ */
+  try {
+    const { data, error } = await db
+      .from('groups')
+      .select('*')
+      .order('created_at',{ascending:false})
+      .limit(50);
 
-function openSettingsPage(page){
-  const subpage = $('settingsSubpage');
-  const content = $('settingsSubContent');
-  const title = $('settingsSubTitle');
+    if (error) throw error;
 
-  subpage.classList.remove('hidden');
-
-  const toggle = (id,label,description,checked=true)=>`
-    <div class="settings-row">
-      <div class="item-main">
-        <b>${label}</b>
-        <div class="item-sub">${description}</div>
-      </div>
-      <span
-        id="${id}"
-        class="toggle ${checked?'on':''}"
-        role="switch"
-        aria-checked="${checked}"
-        tabindex="0"
-        onclick="toggleSetting('${id}')"
-        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSetting('${id}')}">
-      </span>
-    </div>
-  `;
-
-  if(page === 'notifications'){
-    title.textContent = '🔔 Уведомления';
-
-    content.innerHTML = `
-      <h3>Оповещения</h3>
-      ${toggle('notifyMessages','Новые сообщения','Настройка отображения уведомлений',
-        localStorage.getItem('notifyMessages') !== 'false')}
-      ${toggle('notifySounds','Звуки','Звуковые эффекты приложения',
-        localStorage.getItem('notifySounds') !== 'false')}
-      <p class="muted small">
-        Эти настройки сохраняются на этом устройстве.
-        Они не включают фоновые push-уведомления.
-      </p>
-    `;
-  }
-
-  else if(page === 'privacy'){
-    title.textContent = '🔐 Конфиденциальность';
-
-    content.innerHTML = `
-      <h3>Приватность</h3>
-      <div class="card">
-        <b>Твой аккаунт</b>
-        <p class="muted small">
-          ID: ${escapeHTML(currentUser?.id || '')}
-        </p>
-        <p class="muted small">
-          Не сообщай пароль от аккаунта другим людям.
-        </p>
-      </div>
-      <div class="card">
-        <b>Сообщения</b>
-        <p class="muted small">
-          Кнопка «Скрыть» убирает сообщение только из твоего списка.
-          Она не удаляет его у собеседника.
-        </p>
-      </div>
-    `;
-  }
-
-  else if(page === 'appearance'){
-    title.textContent = '🎨 Оформление';
-
-    content.innerHTML = `
-      <h3>Цветовая тема</h3>
-      <div class="card">
-        <button class="btn" onclick="setTheme('dark')">
-          🌑 Графитовая
-        </button>
-        <button class="btn blue" onclick="setTheme('blue')">
-          🔵 Синяя
-        </button>
-        <button class="btn ghost" onclick="setTheme('red')">
-          🔴 Бордовая
-        </button>
-      </div>
-      <p class="muted small">
-        Выбранная тема сохранится на этом устройстве.
-      </p>
-    `;
-  }
-
-  else if(page === 'chatsSettings'){
-    title.textContent = '💬 Настройки чатов';
-
-    content.innerHTML = `
-      <h3>Поведение чатов</h3>
-      ${toggle('compactChats','Компактный вид','Более плотное отображение чатов',
-        localStorage.getItem('compactChats') === 'true')}
-      <div class="card">
-        <p class="muted small">
-          Сообщения обновляются при получении новых записей,
-          если Realtime включён в Supabase.
-        </p>
-      </div>
-    `;
-  }
-
-  else if(page === 'help'){
-    title.textContent = '❔ Помощь';
-
-    content.innerHTML = `
-      <h3>Podnebesny App</h3>
-      <p class="muted">Версия интерфейса 2.0</p>
-      <div class="card">
-        <b>💬 Чаты</b>
-        <p class="muted small">Поиск пользователей и личные сообщения.</p>
-      </div>
-      <div class="card">
-        <b>👥 Группы</b>
-        <p class="muted small">Общение в группах.</p>
-      </div>
-      <div class="card">
-        <b>🪙 COINS</b>
-        <p class="muted small">Кошелёк, подарки и коллекция.</p>
-      </div>
-    `;
-  }
-
-  else if(page === 'admin'){
-    if(!currentUser || currentUser.id !== OWNER_USER_ID){
-      title.textContent = 'Доступ запрещён';
-      content.textContent = 'У тебя нет прав администратора.';
+    if (!data?.length) {
+      list.innerHTML =
+        '<div class="empty">Групп пока нет. Создай первую!</div>';
       return;
     }
 
-    title.textContent = '🛡️ Администрирование';
-
-    content.innerHTML = `
-      <h3>Начисление COINS</h3>
-      <p class="muted small">
-        Найди пользователя по его username и укажи количество монет.
-      </p>
-      <label>Username получателя</label>
-      <input id="coinsTarget" class="field"
-        placeholder="username без @">
-      <label>Количество COINS</label>
-      <input id="coinsAmount" class="field"
-        type="number" min="1" max="1000000"
-        placeholder="Например, 100">
-      <button class="btn" onclick="adminGiveCoins()">
-        🪙 Начислить монеты
-      </button>
-      <div class="card">
-        <b>Защита администратора</b>
-        <p class="muted small">
-          Серверная функция Supabase отдельно проверяет права владельца.
-        </p>
+    list.innerHTML = data.map(group => `
+      <div class="item row">
+        <div>
+          <strong>${escapeHTML(group.name)}</strong>
+          <div class="muted">
+            ${escapeHTML(group.description || 'Без описания')}
+          </div>
+        </div>
+        <button class="blue"
+          onclick="viewGroup('${group.id}')">
+          Открыть
+        </button>
       </div>
-    `;
+    `).join('');
+
+  } catch (error) {
+    console.error(error);
+    list.innerHTML =
+      '<div class="empty">Ошибка загрузки групп: ' +
+      escapeHTML(error.message) + '</div>';
   }
 }
 
-function closeSettingsPage(){
-  $('settingsSubpage').classList.add('hidden');
-}
+/* =========================
+   ПРОСМОТР ГРУППЫ
+========================= */
 
-function toggleSetting(id){
-  const element = $(id);
-  if(!element) return;
+async function viewGroup(groupId) {
+  try {
+    const { data: group, error } = await db
+      .from('groups')
+      .select('*')
+      .eq('id',groupId)
+      .single();
 
-  const enabled = !element.classList.contains('on');
+    if (error) throw error;
 
-  element.classList.toggle('on',enabled);
-  element.setAttribute('aria-checked',String(enabled));
+    currentGroup = group;
 
-  localStorage.setItem(id,String(enabled));
-}
+    $('groupViewName').textContent = group.name;
+    $('groupViewDescription').textContent =
+      group.description || 'Без описания';
 
-/* ЦВЕТОВЫЕ ТЕМЫ */
+    const { data: members, error: memberError } = await db
+      .from('group_members')
+      .select('user_id')
+      .eq('group_id',groupId);
 
-function setTheme(theme){
-  const root = document.documentElement;
+    if (memberError) throw memberError;
 
-  const themes = {
-    dark:{
-      bg:'#111318',
-      panel:'#1b1e26',
-      panel2:'#232733',
-      line:'#303542',
-      text:'#f1f2f6',
-      muted:'#9299a8',
-      accent:'#b83d55'
-    },
-    blue:{
-      bg:'#101722',
-      panel:'#182536',
-      panel2:'#22344a',
-      line:'#30445e',
-      text:'#f0f5ff',
-      muted:'#9eacc1',
-      accent:'#397bc7'
-    },
-    red:{
-      bg:'#171115',
-      panel:'#251a20',
-      panel2:'#34232c',
-      line:'#50313e',
-      text:'#fff0f3',
-      muted:'#b9a0a9',
-      accent:'#b83d55'
+    const memberIds = (members || []).map(member => member.user_id);
+    const isMember = memberIds.includes(currentUser.id);
+
+    $('groupJoinButton').style.display = isMember ? 'none' : 'inline-block';
+    $('groupLeaveButton').style.display = isMember ? 'inline-block' : 'none';
+
+    if (!memberIds.length) {
+      $('groupMembers').innerHTML =
+        '<div class="empty">Участников пока нет.</div>';
+    } else {
+      const { data: profiles, error: profileError } = await db
+        .from('profiles')
+        .select('id,username,username_handle')
+        .in('id',memberIds);
+
+      if (profileError) throw profileError;
+
+      $('groupMembers').innerHTML = `
+        <h3>Участники (${memberIds.length})</h3>
+        ${(profiles || []).map(profile => `
+          <div class="member-line">
+            <span>${escapeHTML(profile.username || 'Пользователь')}</span>
+            <span class="muted">@${escapeHTML(profile.username_handle || '')}</span>
+          </div>
+        `).join('')}
+      `;
     }
-  };
 
-  const selected = themes[theme] || themes.dark;
+    openModal('groupViewModal');
 
-  Object.entries(selected).forEach(([key,value])=>{
-    root.style.setProperty('--'+key,value);
-  });
-
-  localStorage.setItem('podnebesnyTheme',theme);
-}
-
-function restoreTheme(){
-  const theme = localStorage.getItem('podnebesnyTheme') || 'dark';
-  setTheme(theme);
-}
-
-/* МОДАЛЬНОЕ ОКНО */
-
-function closeModal(){
-  $('modal').classList.remove('open');
-}
-
-function showModal(title,content){
-  $('modalTitle').textContent = title;
-  $('modalBody').textContent = content;
-  $('modal').classList.add('open');
-}
-
-function closeModalOutside(event){
-  if(event.target === $('modal')){
-    closeModal();
+  } catch (error) {
+    alert('Не удалось открыть группу: ' + error.message);
   }
 }
 
-$('modal').addEventListener('click',closeModalOutside);
+/* =========================
+   ВСТУПЛЕНИЕ В ГРУППУ
+========================= */
 
-/* ЗАПУСК */
+async function joinCurrentGroup() {
+  if (!currentGroup || !currentUser) return;
 
-restoreTheme();
+  try {
+    const { error } = await db
+      .from('group_members')
+      .insert({
+        group_id:currentGroup.id,
+        user_id:currentUser.id
+      });
 
-console.log('Podnebesny App: интерфейс загружен');
-  checkSession().catch(error => {
-  console.error('Ошибка запуска:', error);
-  setStatus('Ошибка запуска: ' + error.message);
+    if (error) throw error;
+
+    alert('Ты вступил в группу!');
+    await viewGroup(currentGroup.id);
+
+  } catch (error) {
+    alert('Не удалось вступить: ' + error.message);
+  }
+}
+
+/* =========================
+   ВЫХОД ИЗ ГРУППЫ
+========================= */
+
+async function leaveCurrentGroup() {
+  if (!currentGroup || !currentUser) return;
+
+  if (!confirm('Покинуть эту группу?')) return;
+
+  try {
+    const { error } = await db
+      .from('group_members')
+      .delete()
+      .eq('group_id',currentGroup.id)
+      .eq('user_id',currentUser.id);
+
+    if (error) throw error;
+
+    closeModal('groupViewModal');
+    await loadGroups();
+
+  } catch (error) {
+    alert('Не удалось покинуть группу: ' + error.message);
+  }
+}
+
+/* =========================
+   ЗАПУСК И ЗАВЕРШЕНИЕ
+========================= */
+
+window.addEventListener('beforeunload',() => {
+  if (chatRefreshTimer) clearInterval(chatRefreshTimer);
 });
 
-/* =====================================
-   КОНЕЦ ПРИЛОЖЕНИЯ
-===================================== */
 </script>
 
 </body>
-</html>
-
+  </html>

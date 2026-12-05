@@ -3,458 +3,347 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffe5ef">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090711">
 <title>PODNEBESNY</title>
 
 <style>
 :root{
-  --bg:#fff1f6;
-  --panel:#fffafd;
-  --panel2:#ffe5ef;
-  --line:#f3bfd1;
-  --red:#e84b69;
-  --blue:#557de8;
-  --text:#382b35;
-  --muted:#987f8c;
-  --green:#42a879;
-  --shadow:0 8px 25px rgba(180,80,120,.10);
+ --bg:#090711;
+ --panel:#15111f;
+ --panel2:#20182e;
+ --line:#35264b;
+ --accent:#a66ae8;
+ --accent2:#d2aaff;
+ --text:#f4edff;
+ --muted:#9c8cac;
+ --green:#65d6a0;
+ --red:#ff647c;
+ --blue:#6e9cff;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial,sans-serif;
+ min-height:100vh;
 }
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 .app{
-  width:100%;
-  max-width:1100px;
-  min-height:100vh;
-  margin:auto;
-  background:var(--bg);
+ max-width:1100px;
+ margin:auto;
+ min-height:100vh;
+ padding-bottom:85px;
 }
-.topbar{
-  position:sticky;
-  top:0;
-  z-index:20;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:15px;
-  background:rgba(255,250,253,.94);
-  border-bottom:1px solid var(--line);
-  backdrop-filter:blur(12px);
+header{
+ position:sticky;
+ top:0;
+ z-index:10;
+ background:#100c19;
+ border-bottom:1px solid var(--line);
+ padding:15px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
 }
 .logo{
-  font-size:21px;
-  font-weight:900;
-  letter-spacing:1px;
-  color:var(--red);
+ font-size:21px;
+ font-weight:900;
+ letter-spacing:2px;
+ color:var(--accent2);
 }
-.top-actions{display:flex;gap:8px;align-items:center}
-.icon-btn{
-  border:0;
-  border-radius:14px;
-  background:var(--panel2);
-  padding:10px 12px;
-  color:var(--text);
+.header-right{
+ display:flex;
+ align-items:center;
+ gap:10px;
 }
-.content{padding:15px;padding-bottom:100px}
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:20px;
-  padding:16px;
-  box-shadow:var(--shadow);
-  margin-bottom:14px;
+.avatar{
+ width:42px;height:42px;
+ border-radius:50%;
+ background:linear-gradient(135deg,#673c99,#a66ae8);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-weight:bold;
+ color:white;
 }
-h1,h2,h3,p{margin-top:0}
-h2{font-size:20px}
-.muted{color:var(--muted);font-size:13px}
-.primary{
-  border:0;
-  border-radius:14px;
-  padding:12px 17px;
-  color:white;
-  font-weight:700;
-  background:linear-gradient(135deg,var(--red),#f18aa5);
+main{padding:15px}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:21px;margin:10px 0 16px}
+h3{font-size:16px}
+.muted{color:var(--muted)}
+.card{
+ background:var(--panel);
+ border:1px solid var(--line);
+ border-radius:17px;
+ padding:15px;
+ margin-bottom:13px;
 }
-.secondary{
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:11px 15px;
-  background:var(--panel2);
-  color:var(--text);
+.row{
+ display:flex;
+ align-items:center;
+ gap:10px;
 }
-.danger{background:#ffe0e5;color:#c83c58}
-.field{
-  width:100%;
-  border:1px solid var(--line);
-  border-radius:13px;
-  padding:13px;
-  background:#fff;
-  outline:none;
-  margin:6px 0 12px;
-  color:var(--text);
-}
-.field:focus{border-color:var(--red)}
+.between{justify-content:space-between}
 .grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
-  gap:12px;
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
 }
-.item{
-  padding:14px;
-  border:1px solid var(--line);
-  background:var(--panel);
-  border-radius:17px;
+input,textarea,select{
+ width:100%;
+ padding:13px;
+ border-radius:12px;
+ border:1px solid var(--line);
+ background:#100c19;
+ color:var(--text);
+ outline:none;
+ margin:6px 0;
 }
-.item-icon{font-size:36px;margin-bottom:8px}
-.pill{
-  display:inline-block;
-  padding:5px 10px;
-  background:var(--panel2);
-  border-radius:20px;
-  font-size:12px;
+input:focus,textarea:focus{
+ border-color:var(--accent);
 }
+textarea{resize:vertical;min-height:90px}
+.btn{
+ border:0;
+ border-radius:12px;
+ padding:12px 16px;
+ background:var(--accent);
+ color:white;
+ font-weight:bold;
+}
+.btn.secondary{
+ background:var(--panel2);
+ border:1px solid var(--line);
+}
+.btn.danger{background:#7d293c}
+.btn.green{background:#237b59}
+.btn.small{padding:8px 11px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 .bottom-nav{
-  position:fixed;
-  bottom:0;
-  left:50%;
-  transform:translateX(-50%);
-  width:100%;
-  max-width:1100px;
-  z-index:30;
-  display:flex;
-  justify-content:space-around;
-  padding:9px 3px calc(9px + env(safe-area-inset-bottom));
-  background:rgba(255,250,253,.97);
-  border-top:1px solid var(--line);
-  backdrop-filter:blur(12px);
+ position:fixed;
+ bottom:0;left:0;right:0;
+ z-index:20;
+ display:flex;
+ justify-content:space-around;
+ background:#100c19;
+ border-top:1px solid var(--line);
+ padding:9px 3px calc(9px + env(safe-area-inset-bottom));
 }
 .nav-btn{
-  border:0;
-  background:none;
-  color:var(--muted);
-  font-size:11px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  min-width:54px;
+ background:none;
+ border:0;
+ color:var(--muted);
+ font-size:11px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:4px;
+ min-width:55px;
 }
-.nav-btn span:first-child{font-size:21px}
-.nav-btn.active{color:var(--red);font-weight:bold}
-.modal{
-  position:fixed;
-  inset:0;
-  z-index:50;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:15px;
-  background:rgba(40,20,35,.45);
+.nav-btn span{font-size:20px}
+.nav-btn.active{color:var(--accent2)}
+.badge{
+ display:inline-block;
+ padding:4px 8px;
+ border-radius:20px;
+ background:#34234a;
+ color:var(--accent2);
+ font-size:11px;
 }
-.modal-box{
-  width:100%;
-  max-width:460px;
-  max-height:85vh;
-  overflow:auto;
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:22px;
-  padding:18px;
-  animation:pop .2s ease;
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.empty{
+ text-align:center;
+ padding:30px 12px;
+ color:var(--muted);
 }
-@keyframes pop{
-  from{opacity:0;transform:scale(.94)}
-  to{opacity:1;transform:scale(1)}
-}
-@keyframes float{
-  0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-5px)}
-}
-.nft-art{animation:float 3s ease-in-out infinite}
-.auth-wrap{
-  min-height:calc(100vh - 60px);
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  padding:18px;
-}
-.auth-card{
-  width:100%;
-  max-width:420px;
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:25px;
-  padding:24px;
-  box-shadow:var(--shadow);
-}
-.auth-logo{text-align:center;font-size:30px;font-weight:900;color:var(--red)}
-.auth-sub{text-align:center;color:var(--muted);margin:8px 0 22px}
-.auth-tabs{display:flex;gap:8px;margin-bottom:18px}
-.auth-tabs button{flex:1}
-.notice{
-  padding:12px;
-  background:var(--panel2);
-  border-radius:13px;
-  font-size:13px;
-  margin-bottom:12px;
-}
-.row{display:flex;align-items:center;gap:10px}
-.between{justify-content:space-between}
-.avatar{
-  width:43px;height:43px;
-  display:flex;align-items:center;justify-content:center;
-  border-radius:50%;
-  background:var(--panel2);
-  font-size:22px;
-  flex-shrink:0;
-}
-hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 @media(min-width:700px){
-  .content{padding:24px}
+ main{padding:24px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 </head>
 
 <body>
-<div class="app">
-
-<header class="topbar">
-  <div>
-    <div class="logo">PODNEBESNY</div>
-    <div class="muted">Твоя собственная цифровая вселенная</div>
+<div id="authScreen" class="app">
+ <div style="padding:45px 20px;text-align:center">
+  <div style="font-size:55px">☁️</div>
+  <div class="logo" style="font-size:30px">PODNEBESNY</div>
+  <p class="muted">Твоя собственная цифровая вселенная</p>
+ </div>
+ <div class="card" style="max-width:430px;margin:20px auto">
+  <h2 id="authTitle">Вход</h2>
+  <div id="registerFields" class="hidden">
+   <label>Твой никнейм</label>
+   <input id="regUsername" placeholder="Например, podnebesny">
+   <label>Имя профиля</label>
+   <input id="regDisplay" placeholder="Как тебя называть?">
   </div>
-  <div class="top-actions">
-    <button class="icon-btn" onclick="showPage('wallet')">🪙 <span id="topCoins">0</span></button>
-    <button class="icon-btn" onclick="showPage('profile')">👤</button>
-  </div>
-</header>
-
-<section id="authScreen" class="auth-wrap">
-  <div class="auth-card">
-    <div class="auth-logo">PODNEBESNY</div>
-    <div class="auth-sub">Твоя собственная цифровая вселенная ✨</div>
-
-    <div class="auth-tabs">
-      <button class="primary" id="loginTab" onclick="switchAuth('login')">Вход</button>
-      <button class="secondary" id="registerTab" onclick="switchAuth('register')">Регистрация</button>
-    </div>
-
-    <div id="registerFields" class="hidden">
-      <label>Твой никнейм</label>
-      <input class="field" id="regName" placeholder="Например, Podnebesny">
-      <label>Твой @username</label>
-      <input class="field" id="regUsername" placeholder="Например, @podnebesny">
-    </div>
-
-    <label>Email</label>
-    <input class="field" id="authEmail" type="email" placeholder="example@mail.com">
-
-    <label>Пароль</label>
-    <input class="field" id="authPassword" type="password" placeholder="Минимум 6 символов">
-
-    <button class="primary" style="width:100%" id="authButton" onclick="submitAuth()">Войти</button>
-    <div id="authMessage" class="notice hidden" style="margin-top:14px"></div>
-  </div>
-</section>
-
-<main id="mainApp" class="hidden">
-<div class="content">
-
-<section id="page-home" class="page">
-  <div class="panel">
-    <div class="row between">
-      <div>
-        <div class="muted">Добро пожаловать!</div>
-        <h2 id="homeName">Пользователь</h2>
-      </div>
-      <div class="avatar">🌸</div>
-    </div>
-    <p class="muted">Общайся, собирай подарки и создавай свою цифровую вселенную.</p>
-    <div class="row">
-      <div class="pill">🪙 <span id="homeCoins">0</span> монет</div>
-      <div class="pill">🎁 <span id="homeGifts">0</span> подарков</div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>✨ Быстрый доступ</h2>
-    <div class="grid">
-      <button class="item" onclick="showPage('chats')">💬<br>Сообщения</button>
-      <button class="item" onclick="showPage('groups')">👥<br>Группы</button>
-      <button class="item" onclick="showPage('shop')">🎁<br>Магазин</button>
-      <button class="item" onclick="showPage('collection')">💎<br>Коллекция</button>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>🌷 Новости PODNEBESNY</h2>
-    <div class="notice">Добро пожаловать в нашу цифровую вселенную!</div>
-  </div>
-</section>
-
-<section id="page-shop" class="page hidden">
-  <div class="panel">
-    <h2>🎁 Магазин подарков</h2>
-    <p class="muted">Выбирай подарки и пополняй свою коллекцию.</p>
-    <div class="row between">
-      <span>Баланс</span>
-      <b>🪙 <span id="shopCoins">0</span></b>
-    </div>
-  </div>
-  <div id="shopList" class="grid"></div>
-</section>
-
-<section id="page-chats" class="page hidden">
-  <div class="panel">
-    <h2>💬 Сообщения</h2>
-    <input class="field" id="userSearch" placeholder="Найти пользователя по @username">
-    <button class="primary" onclick="searchUsers()">🔎 Найти</button>
-    <div id="searchResults"></div>
-  </div>
-  <div class="panel">
-    <h3>Мои чаты</h3>
-    <div id="chatList">Загрузка чатов...</div>
-  </div>
-  <div id="chatWindow" class="panel hidden">
-    <div class="row between">
-      <h3 id="chatTitle">Чат</h3>
-      <button class="secondary" onclick="closeChat()">Закрыть</button>
-    </div>
-    <div id="messagesList" style="max-height:350px;overflow:auto"></div>
-    <textarea class="field" id="messageText" rows="2" placeholder="Напиши сообщение..."></textarea>
-    <button class="primary" onclick="sendMessage()">Отправить ➤</button>
-  </div>
-</section>
-
-<section id="page-groups" class="page hidden">
-  <div class="panel">
-    <h2>👥 Группы</h2>
-    <button class="primary" onclick="openCreateGroup()">＋ Создать группу</button>
-  </div>
-  <div class="panel">
-    <h3>Мои группы</h3>
-    <div id="groupsList">Загрузка...</div>
-  </div>
-  <div id="groupChatPanel" class="panel hidden">
-    <div class="row between">
-      <h3 id="groupChatTitle">Группа</h3>
-      <button class="secondary" onclick="closeGroup()">Закрыть</button>
-    </div>
-    <div id="groupMessagesList" style="max-height:350px;overflow:auto"></div>
-    <textarea class="field" id="groupMessageText" rows="2" placeholder="Сообщение группе..."></textarea>
-    <button class="primary" onclick="sendGroupMessage()">Отправить ➤</button>
-  </div>
-</section>
-
-<section id="page-collection" class="page hidden">
-  <div class="panel">
-    <h2>💎 Моя коллекция</h2>
-    <p class="muted">Твои подарки и цифровые предметы.</p>
-    <div id="collectionList" class="grid"></div>
-  </div>
-</section>
-
-<section id="page-profile" class="page hidden">
-  <div class="panel">
-    <h2>👤 Профиль</h2>
-    <div class="row">
-      <div class="avatar" id="profileAvatar">🌸</div>
-      <div>
-        <b id="profileName">Пользователь</b>
-        <div class="muted" id="profileUsername">@username</div>
-      </div>
-    </div>
-    <hr>
-    <label>Имя</label>
-    <input class="field" id="editName" placeholder="Твоё имя">
-    <label>О себе</label>
-    <textarea class="field" id="editBio" rows="3" placeholder="Расскажи о себе..."></textarea>
-    <button class="primary" onclick="saveProfile()">Сохранить профиль</button>
-  </div>
-</section>
-
-<section id="page-wallet" class="page hidden">
-  <div class="panel">
-    <h2>🪙 Кошелёк</h2>
-    <div style="font-size:32px;font-weight:900;color:var(--red)">
-      <span id="walletCoins">0</span> монет
-    </div>
-    <p class="muted">Баланс твоего аккаунта PODNEBESNY.</p>
-    <div id="walletHistory"></div>
-  </div>
-</section>
-
-<section id="page-settings" class="page hidden">
-  <div class="panel">
-    <h2>⚙️ Настройки</h2>
-    <button class="secondary" style="width:100%;margin-bottom:9px" onclick="showPage('profile')">👤 Редактировать профиль</button>
-    <button class="secondary" style="width:100%;margin-bottom:9px" onclick="showPage('wallet')">🪙 Мой кошелёк</button>
-    <button class="danger" style="width:100%" onclick="logout()">Выйти из аккаунта</button>
-  </div>
-  <div class="panel">
-    <div class="muted">PODNEBESNY • 2026</div>
-    <p>Твоя собственная цифровая вселенная.</p>
-  </div>
-</section>
-
+  <label>Email</label>
+  <input id="authEmail" type="email" placeholder="name@example.com">
+  <label>Пароль</label>
+  <input id="authPassword" type="password" placeholder="Не менее 6 символов">
+  <button class="btn" id="authSubmit" style="width:100%" onclick="handleAuth()">Войти</button>
+  <button class="btn secondary" id="authSwitch" style="width:100%;margin-top:9px" onclick="toggleAuth()">Создать аккаунт</button>
+  <p id="authError" class="muted"></p>
+ </div>
 </div>
 
-<nav class="bottom-nav">
-  <button class="nav-btn active" data-page="home" onclick="showPage('home')"><span>🏠</span><span>Главная</span></button>
-  <button class="nav-btn" data-page="chats" onclick="showPage('chats')"><span>💬</span><span>Чаты</span></button>
-  <button class="nav-btn" data-page="groups" onclick="showPage('groups')"><span>👥</span><span>Группы</span></button>
-  <button class="nav-btn" data-page="shop" onclick="showPage('shop')"><span>🎁</span><span>Магазин</span></button>
-  <button class="nav-btn" data-page="collection" onclick="showPage('collection')"><span>💎</span><span>NFT</span></button>
-  <button class="nav-btn" data-page="settings" onclick="showPage('settings')"><span>⚙️</span><span>Ещё</span></button>
-</nav>
-</main>
+<div id="mainApp" class="app hidden">
+ <header>
+  <div>
+   <div class="logo">PODNEBESNY</div>
+   <div class="muted" style="font-size:11px">Твоя цифровая вселенная</div>
+  </div>
+  <div class="header-right">
+   <span id="headerCoins" class="badge">🪙 0</span>
+   <div class="avatar" id="headerAvatar">P</div>
+  </div>
+ </header>
+
+ <main>
+  <section id="page-home" class="page active">
+   <div class="card">
+    <h2>Добро пожаловать! ☁️</h2>
+    <p class="muted">Твоя собственная цифровая вселенная начинается здесь.</p>
+    <div class="grid">
+     <div class="card">
+      <div style="font-size:27px">💬</div>
+      <b>Мессенджер</b>
+      <p class="muted">Личные сообщения</p>
+      <button class="btn small" onclick="showPage('chats')">Открыть</button>
+     </div>
+     <div class="card">
+      <div style="font-size:27px">🎁</div>
+      <b>Подарки</b>
+      <p class="muted">Коллекционируй NFT</p>
+      <button class="btn small" onclick="showPage('shop')">Магазин</button>
+     </div>
+    </div>
+   </div>
+   <div class="card">
+    <h3>Быстрые переходы</h3>
+    <div class="row" style="flex-wrap:wrap">
+     <button class="btn secondary small" onclick="showPage('groups')">👥 Группы</button>
+     <button class="btn secondary small" onclick="showPage('collection')">💎 Коллекция</button>
+     <button class="btn secondary small" onclick="showPage('wallet')">🪙 Кошелёк</button>
+    </div>
+   </div>
+  </section>
+
+  <section id="page-chats" class="page">
+   <h2>💬 Мессенджер</h2>
+   <div class="card">
+    <input id="userSearch" placeholder="🔎 Найти пользователя по @username">
+    <button class="btn" onclick="searchUsers()">Найти</button>
+    <div id="searchResults"></div>
+   </div>
+   <div class="card">
+    <h3>Мои чаты</h3>
+    <div id="chatList" class="empty">Загрузка переписок...</div>
+   </div>
+   <div id="chatWindow" class="card hidden">
+    <div class="row between">
+     <div>
+      <b id="chatTitle">Переписка</b>
+      <div class="muted" id="chatSubtitle"></div>
+     </div>
+     <button class="btn secondary small" onclick="closeChat()">Закрыть</button>
+    </div>
+    <hr>
+    <div id="messagesList" style="min-height:180px;max-height:380px;overflow:auto"></div>
+    <textarea id="messageText" placeholder="Написать сообщение..." rows="2"></textarea>
+    <button class="btn" onclick="sendMessage()">Отправить</button>
+   </div>
+  </section>
+
+  <section id="page-groups" class="page">
+   <h2>👥 Группы</h2>
+   <div class="card">
+    <input id="groupName" placeholder="Название группы">
+    <input id="groupDescription" placeholder="Описание">
+    <button class="btn" onclick="createGroup()">Создать группу</button>
+   </div>
+   <div class="card">
+    <h3>Мои группы</h3>
+    <div id="groupList" class="empty">Группы пока не загружены</div>
+   </div>
+   <div id="groupWindow" class="card hidden">
+    <div class="row between">
+     <b id="groupTitle">Группа</b>
+     <button class="btn secondary small" onclick="leaveCurrentGroup()">Выйти</button>
+    </div>
+    <div id="groupMessages" style="max-height:300px;overflow:auto"></div>
+    <textarea id="groupMessageText" placeholder="Сообщение группе"></textarea>
+    <button class="btn" onclick="sendGroupMessage()">Отправить</button>
+   </div>
+  </section>
+
+  <section id="page-shop" class="page">
+   <h2>🎁 Магазин подарков</h2>
+   <div class="card">
+    <div class="row between">
+     <b>Каталог</b>
+     <span class="badge">COINS</span>
+    </div>
+    <div id="shopList" class="grid"></div>
+   </div>
+  </section>
+
+  <section id="page-collection" class="page">
+   <h2>💎 Моя коллекция</h2>
+   <div id="collectionList" class="grid"></div>
+  </section>
+
+  <section id="page-wallet" class="page">
+   <h2>🪙 Кошелёк</h2>
+   <div class="card">
+    <div class="muted">Твой баланс</div>
+    <div id="walletBalance" style="font-size:35px;font-weight:bold">0 COINS</div>
+   </div>
+   <div class="card">
+    <h3>История операций</h3>
+    <div id="walletHistory" class="empty">Пока нет операций</div>
+   </div>
+  </section>
+
+  <section id="page-profile" class="page">
+   <h2>👤 Профиль</h2>
+   <div class="card">
+    <div class="avatar" id="profileAvatar" style="width:65px;height:65px;font-size:25px">P</div>
+    <h3 id="profileName">Пользователь</h3>
+    <p id="profileHandle" class="muted">@username</p>
+    <input id="profileDisplayName" placeholder="Имя профиля">
+    <input id="profileUsername" placeholder="username">
+    <textarea id="profileBio" placeholder="О себе"></textarea>
+    <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
+   </div>
+  </section>
+
+  <section id="page-settings" class="page">
+   <h2>⚙️ Настройки</h2>
+   <div class="card">
+    <p>Тема: тёмная</p>
+    <p class="muted">PODNEBESNY · Твоя собственная цифровая вселенная</p>
+    <button class="btn danger" onclick="logout()">Выйти из аккаунта</button>
+   </div>
+  </section>
+ </main>
+
+ <nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('home')"><span>⌂</span>Главная</button>
+  <button class="nav-btn" onclick="showPage('chats')"><span>✉</span>Чаты</button>
+  <button class="nav-btn" onclick="showPage('groups')"><span>👥</span>Группы</button>
+  <button class="nav-btn" onclick="showPage('shop')"><span>🎁</span>Магазин</button>
+  <button class="nav-btn" onclick="showPage('profile')"><span>◉</span>Профиль</button>
+ </nav>
 </div>
 </body>
 
-<!-- Модальные окна -->
-<div id="giftModal" class="modal hidden" onclick="if(event.target===this)closeModal('giftModal')">
-  <div class="modal-box">
-    <div class="row between">
-      <h2>🎁 Подарок</h2>
-      <button class="icon-btn" onclick="closeModal('giftModal')">✕</button>
-    </div>
-    <div id="giftModalContent"></div>
-  </div>
-</div>
-
-<div id="createGroupModal" class="modal hidden" onclick="if(event.target===this)closeModal('createGroupModal')">
-  <div class="modal-box">
-    <div class="row between">
-      <h2>Создать группу</h2>
-      <button class="icon-btn" onclick="closeModal('createGroupModal')">✕</button>
-    </div>
-    <label>Название</label>
-    <input class="field" id="newGroupName" placeholder="Название группы">
-    <label>Описание</label>
-    <textarea class="field" id="newGroupDescription" placeholder="Описание группы"></textarea>
-    <button class="primary" onclick="createGroup()">Создать</button>
-  </div>
-</div>
-
-<div id="nftModal" class="modal hidden" onclick="if(event.target===this)closeModal('nftModal')">
-  <div class="modal-box">
-    <div class="row between">
-      <h2>NFT</h2>
-      <button class="icon-btn" onclick="closeModal('nftModal')">✕</button>
-    </div>
-    <div id="nftModalContent"></div>
-  </div>
-</div>
-
-<!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://ndehjagaduefndibkybu.supabase.co';
@@ -465,955 +354,834 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentProfile = null;
 let currentChat = null;
+let currentOtherUser = null;
 let currentGroup = null;
-let currentAuthMode = 'login';
-let currentGift = null;
-let currentNft = null;
+let authMode = 'login';
 
 const $ = id => document.getElementById(id);
 
-function setText(id,value){
-  const el=$(id);
-  if(el) el.textContent=value ?? '';
-}
-
-function showMessage(id,message){
-  const el=$(id);
-  if(!el)return;
-  el.textContent=message;
-  el.classList.remove('hidden');
-}
-
-function hideMessage(id){
-  const el=$(id);
-  if(el)el.classList.add('hidden');
-}
-
-function closeModal(id){
-  const el=$(id);
-  if(el)el.classList.add('hidden');
-}
-
-function openModal(id){
-  const el=$(id);
-  if(el)el.classList.remove('hidden');
-}
-
-function switchAuth(mode){
-  currentAuthMode=mode;
-  $('registerFields').classList.toggle('hidden',mode!=='register');
-  $('loginTab').className=mode==='login'?'primary':'secondary';
-  $('registerTab').className=mode==='register'?'primary':'secondary';
-  $('authButton').textContent=mode==='login'?'Войти':'Создать аккаунт';
-  hideMessage('authMessage');
+function notify(message){
+ alert(message);
 }
 
 function showPage(name){
-  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
-  const page=$('page-'+name);
-  if(page)page.classList.remove('hidden');
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ const page = $('page-'+name);
+ if(page) page.classList.add('active');
 
-  document.querySelectorAll('.nav-btn').forEach(btn=>{
-    btn.classList.toggle('active',btn.dataset.page===name);
-  });
+ document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+ const nav = [...document.querySelectorAll('.nav-btn')].find(b=>b.getAttribute('onclick')?.includes("'"+name+"'"));
+ if(nav) nav.classList.add('active');
 
-  if(name==='shop')loadShop();
-  if(name==='collection')loadCollection();
-  if(name==='chats')loadChats();
-  if(name==='groups')loadGroups();
-  if(name==='wallet')loadWallet();
-  if(name==='profile')loadProfileForm();
+ if(name==='chats') loadChats();
+ if(name==='groups') loadGroups();
+ if(name==='shop') loadShop();
+ if(name==='collection') loadCollection();
+ if(name==='wallet') loadWallet();
+ if(name==='profile') loadProfile();
 }
 
-function formatDate(value){
-  if(!value)return '';
-  return new Date(value).toLocaleString('ru-RU',{
-    day:'2-digit',month:'2-digit',
-    hour:'2-digit',minute:'2-digit'
-  });
+function toggleAuth(){
+ authMode = authMode==='login'?'register':'login';
+ $('authTitle').textContent = authMode==='login'?'Вход':'Регистрация';
+ $('authSubmit').textContent = authMode==='login'?'Войти':'Зарегистрироваться';
+ $('authSwitch').textContent = authMode==='login'?'Создать аккаунт':'Уже есть аккаунт? Войти';
+ $('registerFields').classList.toggle('hidden',authMode==='login');
+ $('authError').textContent='';
 }
 
-function escapeHTML(value){
-  return String(value ?? '').replace(/[&<>"']/g,char=>({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  })[char]);
+function setAuthError(message){
+ $('authError').textContent=message;
 }
 
-function showError(title,error){
-  console.error(title,error);
-  alert(title+': '+(error?.message || 'Неизвестная ошибка'));
-}
-</script>
+async function handleAuth(){
+ const email=$('authEmail').value.trim();
+ const password=$('authPassword').value;
 
-<script>
-async function submitAuth(){
-  const email=$('authEmail').value.trim();
-  const password=$('authPassword').value;
+ if(!email || !password){
+  setAuthError('Заполни email и пароль');
+  return;
+ }
 
-  if(!email||!password){
-    showMessage('authMessage','Заполни email и пароль.');
-    return;
+ $('authSubmit').disabled=true;
+ $('authSubmit').textContent='Подождите...';
+
+ try{
+  if(authMode==='register'){
+   const username=$('regUsername').value.trim().replace(/^@/,'').toLowerCase();
+   const display=$('regDisplay').value.trim()||username;
+
+   if(!/^[a-z0-9_]{3,24}$/.test(username)){
+    throw new Error('Username: 3–24 символа, только латиница, цифры и _');
+   }
+
+   const {data,error}=await db.auth.signUp({
+    email,password,
+    options:{data:{username,display_name:display}}
+   });
+   if(error) throw error;
+
+   if(data.user && !data.session){
+    notify('Регистрация создана! Проверь почту и подтверди email, затем войди.');
+   }else{
+    notify('Аккаунт создан!');
+   }
+  }else{
+   const {error}=await db.auth.signInWithPassword({email,password});
+   if(error) throw error;
+   await bootApp();
   }
-
-  const button=$('authButton');
-  button.disabled=true;
-  button.textContent='Подождите...';
-
-  try{
-    if(currentAuthMode==='register'){
-      const name=$('regName').value.trim();
-      const username=$('regUsername').value.trim()
-        .replace(/^@/,'').toLowerCase();
-
-      if(!name||!username){
-        throw new Error('Заполни имя и username.');
-      }
-
-      if(!/^[a-z0-9_]{3,24}$/.test(username)){
-        throw new Error('Username: 3–24 символа, английские буквы, цифры и _.');
-      }
-
-      const {data,error}=await db.auth.signUp({
-        email,
-        password,
-        options:{
-          data:{
-            username:name,
-            username_handle:username
-          }
-        }
-      });
-
-      if(error)throw error;
-
-      if(!data.session){
-        showMessage('authMessage','Аккаунт создан! Подтверди email по ссылке из письма, затем войди.');
-        return;
-      }
-
-      currentUser=data.user;
-      await ensureProfile(name,username);
-      await openApp();
-    }else{
-      const {data,error}=await db.auth.signInWithPassword({
-        email,password
-      });
-
-      if(error)throw error;
-
-      currentUser=data.user;
-      await openApp();
-    }
-  }catch(error){
-    showMessage('authMessage',error.message);
-  }finally{
-    button.disabled=false;
-    button.textContent=currentAuthMode==='login'?'Войти':'Создать аккаунт';
-  }
-}
-
-async function ensureProfile(name='',username=''){
-  if(!currentUser)return;
-
-  const {data,error}=await db
-    .from('profiles')
-    .select('*')
-    .eq('id',currentUser.id)
-    .maybeSingle();
-
-  if(error)throw error;
-
-  if(data){
-    currentProfile=data;
-    return;
-  }
-
-  const profile={
-    id:currentUser.id,
-    username:name||currentUser.user_metadata?.username||'Пользователь',
-    username_handle:username||currentUser.user_metadata?.username_handle||null
-  };
-
-  const result=await db.from('profiles').insert(profile).select().single();
-  if(result.error)throw result.error;
-
-  currentProfile=result.data;
-}
-
-async function openApp(){
-  if(!currentUser)return;
-
-  $('authScreen').classList.add('hidden');
-  $('mainApp').classList.remove('hidden');
-
-  await ensureProfile();
-
-  setText('homeName',currentProfile?.username||'Пользователь');
-  setText('profileName',currentProfile?.username||'Пользователь');
-  setText('profileUsername',currentProfile?.username_handle
-    ?'@'+currentProfile.username_handle:'');
-  
-  await loadWallet();
-  await loadProfileForm();
-  showPage('home');
+ }catch(e){
+  setAuthError(e.message||'Ошибка авторизации');
+ }finally{
+  $('authSubmit').disabled=false;
+  $('authSubmit').textContent=authMode==='login'?'Войти':'Зарегистрироваться';
+ }
 }
 
 async function logout(){
-  if(!confirm('Выйти из аккаунта?'))return;
-
-  const {error}=await db.auth.signOut();
-  if(error){
-    showError('Ошибка выхода',error);
-    return;
-  }
-
-  currentUser=null;
-  currentProfile=null;
-  currentChat=null;
-  currentGroup=null;
-
-  $('mainApp').classList.add('hidden');
-  $('authScreen').classList.remove('hidden');
-  switchAuth('login');
+ await db.auth.signOut();
+ currentUser=null;
+ currentProfile=null;
+ $('mainApp').classList.add('hidden');
+ $('authScreen').classList.remove('hidden');
 }
 
-async function loadProfileForm(){
-  if(!currentUser)return;
+async function ensureProfile(){
+ if(!currentUser) return;
 
-  const {data,error}=await db
-    .from('profiles')
-    .select('*')
-    .eq('id',currentUser.id)
-    .maybeSingle();
+ const {data,error}=await db.from('profiles')
+  .select('*').eq('id',currentUser.id).maybeSingle();
 
-  if(error){
-    console.error(error);
-    return;
-  }
+ if(error) throw error;
 
-  if(data){
-    currentProfile=data;
-    $('editName').value=data.username||'';
-    $('editBio').value=data.bio||'';
-    setText('profileName',data.username||'Пользователь');
-    setText('profileUsername',data.username_handle?'@'+data.username_handle:'');
-    setText('homeName',data.username||'Пользователь');
-  }
+ if(data){
+  currentProfile=data;
+  return data;
+ }
+
+ const username=(currentUser.user_metadata?.username||('user_'+currentUser.id.slice(0,8))).toLowerCase();
+ const display=currentUser.user_metadata?.display_name||username;
+
+ const {data:created,error:createError}=await db.from('profiles')
+  .insert({id:currentUser.id,username,username_handle:username,display_name:display})
+  .select().single();
+
+ if(createError) throw createError;
+ currentProfile=created;
+ return created;
+}
+
+function updateHeader(){
+ const name=currentProfile?.display_name||currentProfile?.username||'P';
+ $('headerAvatar').textContent=name.slice(0,1).toUpperCase();
+ $('profileAvatar').textContent=name.slice(0,1).toUpperCase();
+}
+
+async function bootApp(){
+ const {data,error}=await db.auth.getUser();
+ if(error) throw error;
+ currentUser=data.user;
+ if(!currentUser) return;
+
+ await ensureProfile();
+
+ $('authScreen').classList.add('hidden');
+ $('mainApp').classList.remove('hidden');
+
+ updateHeader();
+ await loadWallet();
+ await loadChats();
+}
+
+window.addEventListener('load',async()=>{
+ try{
+  const {data}=await db.auth.getSession();
+  if(data.session) await bootApp();
+ }catch(e){
+  console.error(e);
+ }
+});
+</script>
+
+<script>
+async function loadProfile(){
+ if(!currentUser) return;
+ try{
+  const {data,error}=await db.from('profiles')
+   .select('*').eq('id',currentUser.id).single();
+  if(error) throw error;
+
+  currentProfile=data;
+  const username=data.username_handle||data.username||'user';
+  const display=data.display_name||data.username||'Пользователь';
+
+  $('profileName').textContent=display;
+  $('profileHandle').textContent='@'+username;
+  $('profileDisplayName').value=display;
+  $('profileUsername').value=username;
+  $('profileBio').value=data.bio||'';
+  updateHeader();
+ }catch(e){
+  console.error('Profile:',e);
+ }
 }
 
 async function saveProfile(){
-  if(!currentUser)return;
+ if(!currentUser) return;
 
-  const username=$('editName').value.trim();
-  const bio=$('editBio').value.trim();
+ const display=$('profileDisplayName').value.trim();
+ const username=$('profileUsername').value.trim().replace(/^@/,'').toLowerCase();
+ const bio=$('profileBio').value.trim();
 
-  if(!username){
-    alert('Имя не может быть пустым.');
-    return;
-  }
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){
+  notify('Username должен содержать 3–24 символа: латиница, цифры или _');
+  return;
+ }
 
-  const {data,error}=await db
-    .from('profiles')
-    .update({username,bio})
-    .eq('id',currentUser.id)
-    .select()
-    .single();
+ try{
+  const {data,error}=await db.from('profiles')
+   .update({
+    username,
+    username_handle:username,
+    display_name:display,
+    bio
+   })
+   .eq('id',currentUser.id)
+   .select().single();
 
-  if(error){
-    showError('Не удалось сохранить профиль',error);
-    return;
-  }
-
+  if(error) throw error;
   currentProfile=data;
-  setText('profileName',username);
-  setText('homeName',username);
-  alert('Профиль сохранён!');
+  await loadProfile();
+  notify('Профиль сохранён!');
+ }catch(e){
+  notify('Ошибка профиля: '+e.message);
+ }
 }
 
 async function loadWallet(){
-  if(!currentUser)return;
+ if(!currentUser) return;
 
-  const {data,error}=await db
-    .from('coin_wallets')
-    .select('*')
-    .eq('user_id',currentUser.id)
-    .maybeSingle();
+ try{
+  const {data,error}=await db.from('coin_wallets')
+   .select('*').eq('user_id',currentUser.id).maybeSingle();
 
-  if(error){
-    console.error('Wallet:',error);
-    return;
-  }
+  if(error) throw error;
 
-  const coins=Number(data?.balance ?? data?.coins ?? 0);
-
-  setText('topCoins',coins);
-  setText('homeCoins',coins);
-  setText('shopCoins',coins);
-  setText('walletCoins',coins);
-}
-</script>
-
-<script>
-const giftDefs=[
-  {id:'cat',name:'Котик',emoji:'🐱',price:100,rarity:'Обычный'},
-  {id:'frog',name:'Пепе',emoji:'🐸',price:250,rarity:'Редкий'},
-  {id:'skull',name:'Череп',emoji:'💀',price:400,rarity:'Редкий'},
-  {id:'bear',name:'Мишка',emoji:'🧸',price:600,rarity:'Эпический'},
-  {id:'ring',name:'Кольцо',emoji:'💍',price:900,rarity:'Эпический'},
-  {id:'rocket',name:'Ракета',emoji:'🚀',price:1500,rarity:'Легендарный'},
-  {id:'crown',name:'Корона',emoji:'👑',price:2500,rarity:'Легендарный'},
-  {id:'diamond',name:'Алмаз',emoji:'💎',price:4000,rarity:'Мифический'}
-];
-
-function giftById(id){
-  return giftDefs.find(g=>String(g.id)===String(id));
-}
-
-async function loadShop(){
-  if(!currentUser)return;
-
-  const container=$('shopList');
-  container.innerHTML='<div class="muted">Загрузка подарков...</div>';
-
-  const {data,error}=await db
-    .from('gifts')
-    .select('*')
-    .eq('active',true)
-    .order('price_coins',{ascending:true});
-
-  if(error){
-    console.error('Shop:',error);
-    container.innerHTML='<div class="notice">Не удалось загрузить магазин.</div>';
-    return;
-  }
-
-  if(!data?.length){
-    container.innerHTML='<div class="notice">Пока нет доступных подарков.</div>';
-    return;
-  }
-
-  container.innerHTML=data.map(g=>{
-    const def=giftById(g.id)||{
-      name:g.name||'Подарок',
-      emoji:g.emoji||'🎁',
-      rarity:g.rarity||'Обычный'
-    };
-
-    return `
-      <div class="item">
-        <div class="item-icon nft-art">${def.emoji}</div>
-        <b>${escapeHTML(def.name)}</b>
-        <div class="muted">${escapeHTML(def.rarity)}</div>
-        <p>🪙 ${Number(g.price_coins)||0}</p>
-        <button class="primary" onclick="buyGift('${escapeHTML(g.id)}')">Купить</button>
-      </div>
-    `;
-  }).join('');
-}
-
-async function buyGift(giftId){
-  if(!currentUser)return;
-
-  const {data,error}=await db.rpc('purchase_gift',{
-    p_gift_id:giftId
-  });
-
-  if(error){
-    showError('Покупка не удалась',error);
-    return;
-  }
-
-  alert('🎉 Подарок успешно куплен!');
-  await loadWallet();
-  await loadShop();
-  await loadCollection();
-  setText('homeGifts',Number($('homeGifts').textContent||0)+1);
-}
-
-function showGiftDetails(instance){
-  const def=giftById(instance.gift_id)||{
-    name:instance.gift_name||'Подарок',
-    emoji:instance.emoji||'🎁',
-    rarity:instance.rarity||'Обычный'
-  };
-
-  currentGift=instance;
-
-  $('giftModalContent').innerHTML=`
-    <div style="text-align:center">
-      <div class="nft-art" style="font-size:90px">${def.emoji}</div>
-      <h2>${escapeHTML(def.name)}</h2>
-      <span class="pill">${escapeHTML(def.rarity)}</span>
-      <p class="muted">Экземпляр твоей коллекции</p>
-      <p>Серийный номер: ${escapeHTML(instance.serial_number||'—')}</p>
-      <button class="primary" onclick="viewNFT(currentGift)">Открыть NFT</button>
-    </div>
-  `;
-
-  openModal('giftModal');
-}
-</script>
-
-<script>
-async function loadCollection(){
-  if(!currentUser)return;
-
-  const container=$('collectionList');
-  container.innerHTML='<div class="muted">Загружаем коллекцию...</div>';
-
-  const {data,error}=await db
-    .from('gift_instances')
-    .select('*')
-    .eq('owner_id',currentUser.id)
-    .order('acquired_at',{ascending:false});
-
-  if(error){
-    console.error('Collection:',error);
-    container.innerHTML='<div class="notice">Не удалось загрузить коллекцию.</div>';
-    return;
-  }
-
-  if(!data?.length){
-    container.innerHTML='<div class="notice">У тебя пока нет подарков. Загляни в магазин!</div>';
-    setText('homeGifts',0);
-    return;
-  }
-
-  setText('homeGifts',data.length);
-
-  container.innerHTML=data.map((item,index)=>{
-    const def=giftById(item.gift_id)||{
-      name:item.gift_name||'Подарок',
-      emoji:item.emoji||'🎁',
-      rarity:item.rarity||'Обычный'
-    };
-
-    return `
-      <button class="item" onclick="openNFTByIndex(${index})">
-        <div class="item-icon nft-art">${def.emoji}</div>
-        <b>${escapeHTML(def.name)}</b>
-        <div class="muted">${escapeHTML(def.rarity)}</div>
-        <div class="pill">NFT #${escapeHTML(item.serial_number||index+1)}</div>
-      </button>
-    `;
-  }).join('');
-
-  window.loadedNFTs=data;
-}
-
-function openNFTByIndex(index){
-  const item=window.loadedNFTs?.[index];
-  if(item)viewNFT(item);
-}
-
-function viewNFT(item){
-  if(!item)return;
-
-  currentNft=item;
-
-  const def=giftById(item.gift_id)||{
-    name:item.gift_name||'Подарок',
-    emoji:item.emoji||'🎁',
-    rarity:item.rarity||'Обычный'
-  };
-
-  $('nftModalContent').innerHTML=`
-    <div style="text-align:center">
-      <div class="nft-art" style="font-size:105px;margin:20px">${def.emoji}</div>
-      <h2>${escapeHTML(def.name)}</h2>
-      <span class="pill">${escapeHTML(def.rarity)}</span>
-      <p class="muted">Уникальный предмет PODNEBESNY</p>
-      <hr>
-      <p>Номер: ${escapeHTML(item.serial_number||'—')}</p>
-      <p>Получен: ${formatDate(item.acquired_at)||'—'}</p>
-      <button class="primary" onclick="upgradeGift()">✨ Улучшить анимацию</button>
-      <button class="secondary" onclick="transferGift()">↗ Передать</button>
-    </div>
-  `;
-
-  openModal('nftModal');
-}
-
-async function upgradeGift(){
-  const art=$('nftModalContent').querySelector('.nft-art');
-  if(!art)return;
-
-  art.style.animation='none';
-  art.style.transform='scale(1.25) rotate(8deg)';
-  art.style.filter='drop-shadow(0 0 18px #e84b69)';
-
-  setTimeout(()=>{
-    art.style.transform='';
-    art.style.animation='float 3s ease-in-out infinite';
-    art.style.filter='';
-  },900);
-
-  alert('✨ Анимация NFT улучшена для просмотра! Это визуальный эффект, характеристики предмета не изменены.');
-}
-
-async function transferGift(){
-  if(!currentNft)return;
-
-  const receiver=prompt('Введи UUID пользователя, которому хочешь передать подарок:');
-  if(!receiver)return;
-
-  if(!confirm('Передать этот подарок выбранному пользователю?'))return;
-
-  const {error}=await db.rpc('transfer_gift',{
-    p_instance_id:currentNft.id,
-    p_receiver_id:receiver.trim()
-  });
-
-  if(error){
-    showError('Не удалось передать подарок',error);
-    return;
-  }
-
-  alert('Подарок передан!');
-  closeModal('nftModal');
-  await loadCollection();
+  const balance=Number(data?.balance??data?.coins??0);
+  $('headerCoins').textContent='🪙 '+balance;
+  $('walletBalance').textContent=balance+' COINS';
+ }catch(e){
+  console.error('Wallet:',e);
+  $('headerCoins').textContent='🪙 —';
+ }
 }
 
 async function loadWalletHistory(){
-  if(!currentUser)return;
+ if(!currentUser) return;
 
-  const container=$('walletHistory');
-  if(!container)return;
+ try{
+  const {data,error}=await db.from('gift_transactions')
+   .select('*')
+   .order('created_at',{ascending:false})
+   .limit(30);
 
-  const {data,error}=await db
-    .from('gift_transactions')
-    .select('*')
-    .eq('user_id',currentUser.id)
-    .order('created_at',{ascending:false})
-    .limit(30);
+  if(error) throw error;
 
-  if(error){
-    console.error('History:',error);
-    container.innerHTML='<p class="muted">История пока недоступна.</p>';
-    return;
-  }
-
+  const list=$('walletHistory');
   if(!data?.length){
-    container.innerHTML='<p class="muted">Операций пока нет.</p>';
-    return;
+   list.innerHTML='<div class="empty">Операций пока нет</div>';
+   return;
   }
 
-  container.innerHTML='<hr><h3>История операций</h3>'+
-    data.map(item=>`
-      <div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
-        <div>
-          <b>${escapeHTML(item.operation||'Операция')}</b>
-          <div class="muted">${formatDate(item.created_at)}</div>
-        </div>
-        <span>${item.amount_coins!=null?'🪙 '+Number(item.amount_coins):'🎁'}</span>
-      </div>
-    `).join('');
+  list.innerHTML=data.map(item=>`
+   <div class="row between card">
+    <div>
+     <b>${escapeHTML(item.type||item.action||'Операция')}</b>
+     <div class="muted">${new Date(item.created_at).toLocaleString()}</div>
+    </div>
+    <span class="badge">${Number(item.amount||item.coins||0)} COINS</span>
+   </div>
+  `).join('');
+ }catch(e){
+  console.error('History:',e);
+ }
 }
 
-// Обновлённая загрузка кошелька с историей
-const previousLoadWallet=loadWallet;
-loadWallet=async function(){
-  await previousLoadWallet();
-  await loadWalletHistory();
-};
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[char]));
+}
 </script>
 
 <script>
-async function searchUsers(){
-  if(!currentUser)return;
+async function loadShop(){
+ const box=$('shopList');
+ box.innerHTML='<div class="empty">Загрузка подарков...</div>';
 
-  const query=$('userSearch').value.trim().replace(/^@/,'').toLowerCase();
-  if(!query)return alert('Введи username.');
+ try{
+  const {data,error}=await db.from('gifts')
+   .select('*')
+   .eq('active',true)
+   .order('price_coins',{ascending:true});
 
-  const container=$('searchResults');
-  container.innerHTML='<p class="muted">Поиск...</p>';
-
-  const {data,error}=await db
-    .from('profiles')
-    .select('id,username,username_handle')
-    .ilike('username_handle','%'+query+'%')
-    .neq('id',currentUser.id)
-    .limit(20);
-
-  if(error){
-    showError('Ошибка поиска',error);
-    return;
-  }
+  if(error) throw error;
 
   if(!data?.length){
-    container.innerHTML='<p class="muted">Пользователи не найдены.</p>';
-    return;
+   box.innerHTML='<div class="empty">Подарков пока нет</div>';
+   return;
   }
 
-  container.innerHTML=data.map(user=>`
-    <div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
-      <div>
-        <b>${escapeHTML(user.username)}</b>
-        <div class="muted">@${escapeHTML(user.username_handle||'')}</div>
-      </div>
-      <button class="primary" onclick="startChat('${user.id}')">Написать</button>
+  box.innerHTML=data.map(gift=>{
+   const title=gift.name||gift.title||'Подарок';
+   const price=Number(gift.price_coins??gift.price??0);
+   const emoji=gift.emoji||'🎁';
+
+   return `
+    <div class="card" style="text-align:center">
+     <div style="font-size:48px">${escapeHTML(emoji)}</div>
+     <b>${escapeHTML(title)}</b>
+     <div class="muted">${escapeHTML(gift.description||'Коллекционный подарок')}</div>
+     <div style="margin:10px">🪙 ${price}</div>
+     <button class="btn small" onclick="purchaseGift('${gift.id}')">Купить</button>
     </div>
-  `).join('');
+   `;
+  }).join('');
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка магазина: '+escapeHTML(e.message)+'</div>';
+ }
+}
+
+async function purchaseGift(giftId){
+ if(!currentUser) return;
+
+ if(!confirm('Купить этот подарок?')) return;
+
+ try{
+  const {error}=await db.rpc('purchase_gift',{
+   p_gift_id:giftId
+  });
+
+  if(error) throw error;
+
+  notify('Подарок приобретён!');
+  await loadWallet();
+  await loadShop();
+  await loadCollection();
+ }catch(e){
+  notify('Не удалось купить: '+e.message);
+ }
+}
+
+async function loadCollection(){
+ const box=$('collectionList');
+ if(!currentUser) return;
+
+ box.innerHTML='<div class="empty">Загрузка коллекции...</div>';
+
+ try{
+  const {data,error}=await db.from('gift_instances')
+   .select('*, gifts(*)')
+   .eq('owner_id',currentUser.id)
+   .order('acquired_at',{ascending:false});
+
+  if(error) throw error;
+
+  if(!data?.length){
+   box.innerHTML='<div class="empty">Коллекция пока пуста 🎁</div>';
+   return;
+  }
+
+  box.innerHTML=data.map(item=>{
+   const gift=item.gifts||{};
+   const emoji=gift.emoji||'🎁';
+   const name=gift.name||gift.title||'Подарок';
+
+   return `
+    <div class="card" style="text-align:center">
+     <div style="font-size:55px">${escapeHTML(emoji)}</div>
+     <b>${escapeHTML(name)}</b>
+     <div class="muted">№ ${escapeHTML(item.serial_number||item.id)}</div>
+     <span class="badge">${escapeHTML(item.rarity||'Обычный')}</span>
+     <button class="btn small" onclick="viewGift('${item.id}')">Открыть NFT</button>
+    </div>
+   `;
+  }).join('');
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка коллекции: '+escapeHTML(e.message)+'</div>';
+ }
+}
+
+function viewGift(id){
+ const item=document.querySelector(`[onclick="viewGift('${id}')"]`)?.parentElement;
+ if(!item) return;
+
+ item.style.transform='scale(1.04)';
+ item.style.transition='transform .25s ease, box-shadow .25s ease';
+ item.style.boxShadow='0 0 25px #a66ae888';
+
+ setTimeout(()=>{
+  item.style.transform='scale(1)';
+  item.style.boxShadow='none';
+ },700);
+ notify('NFT открыт!');
+}
+</script>
+
+<script>
+async function transferGift(instanceId){
+ if(!currentUser) return;
+
+ const username=prompt('Введи username получателя без @:');
+ if(!username) return;
+
+ try{
+  const {data:receiver,error:findError}=await db.from('profiles')
+   .select('id,username,username_handle')
+   .or(`username.eq.${username},username_handle.eq.${username}`)
+   .maybeSingle();
+
+  if(findError) throw findError;
+  if(!receiver) throw new Error('Пользователь не найден');
+  if(receiver.id===currentUser.id) throw new Error('Нельзя передать подарок самому себе');
+
+  const {error}=await db.rpc('transfer_gift',{
+   p_instance_id:instanceId,
+   p_receiver_id:receiver.id
+  });
+
+  if(error) throw error;
+
+  notify('Подарок успешно передан!');
+  await loadCollection();
+ }catch(e){
+  notify('Ошибка передачи: '+e.message);
+ }
+}
+
+async function upgradeGift(instanceId){
+ const card=document.querySelector(`[onclick="viewGift('${instanceId}')"]`)?.parentElement;
+
+ if(card){
+  card.style.transition='all .5s ease';
+  card.style.transform='scale(1.08)';
+  card.style.boxShadow='0 0 35px #a66ae8';
+  card.style.filter='brightness(1.5)';
+  setTimeout(()=>{
+   card.style.transform='scale(1)';
+   card.style.boxShadow='none';
+   card.style.filter='none';
+  },900);
+ }
+
+ notify('Визуальный эффект улучшения NFT!');
+}
+
+async function openGiftDetails(instanceId){
+ try{
+  const {data,error}=await db.from('gift_instances')
+   .select('*, gifts(*)')
+   .eq('id',instanceId)
+   .eq('owner_id',currentUser.id)
+   .single();
+
+  if(error) throw error;
+
+  const gift=data.gifts||{};
+  notify(
+   (gift.name||gift.title||'Подарок')+
+   '\nНомер: '+(data.serial_number||data.id)+
+   '\nРедкость: '+(data.rarity||'Обычный')+
+   '\n\nЭто твой коллекционный NFT.'
+  );
+ }catch(e){
+  notify('Не удалось открыть NFT: '+e.message);
+ }
+}
+</script>
+
+<script>
+// ===============================
+// ЛИЧНЫЕ ЧАТЫ
+// ===============================
+
+async function searchUsers(){
+ const query=$('userSearch').value.trim().replace(/^@/,'').toLowerCase();
+ const box=$('searchResults');
+
+ if(query.length<2){
+  box.innerHTML='<p class="muted">Введи минимум 2 символа</p>';
+  return;
+ }
+
+ box.innerHTML='<p class="muted">Поиск...</p>';
+
+ try{
+  const {data,error}=await db.from('profiles')
+   .select('id,username,username_handle,display_name')
+   .or(`username.ilike.%${query}%,username_handle.ilike.%${query}%`)
+   .neq('id',currentUser.id)
+   .limit(20);
+
+  if(error) throw error;
+
+  if(!data?.length){
+   box.innerHTML='<p class="muted">Пользователи не найдены</p>';
+   return;
+  }
+
+  box.innerHTML=data.map(user=>{
+   const username=user.username_handle||user.username||'user';
+   const name=user.display_name||username;
+
+   return `
+    <div class="row between card">
+     <div>
+      <b>${escapeHTML(name)}</b>
+      <div class="muted">@${escapeHTML(username)}</div>
+     </div>
+     <button class="btn small" onclick="startChat('${user.id}')">Написать</button>
+    </div>
+   `;
+  }).join('');
+ }catch(e){
+  box.innerHTML='<p class="muted">Ошибка поиска: '+escapeHTML(e.message)+'</p>';
+ }
 }
 
 async function startChat(otherUserId){
-  if(!currentUser||!otherUserId)return;
+ try{
+  const {data:existing,error:searchError}=await db.from('chats')
+   .select('*')
+   .or(`and(user1_id.eq.${currentUser.id},user2_id.eq.${otherUserId}),and(user1_id.eq.${otherUserId},user2_id.eq.${currentUser.id})`)
+   .limit(1);
 
-  const {data:existing,error:searchError}=await db
-    .from('chats')
-    .select('*')
-    .or(
-      `and(user1_id.eq.${currentUser.id},user2_id.eq.${otherUserId}),and(user1_id.eq.${otherUserId},user2_id.eq.${currentUser.id})`
-    )
-    .limit(1);
-
-  if(searchError){
-    showError('Не удалось найти чат',searchError);
-    return;
-  }
+  if(searchError) throw searchError;
 
   let chat=existing?.[0];
 
   if(!chat){
-    const {data,error}=await db
-      .from('chats')
-      .insert({
-        user1_id:currentUser.id,
-        user2_id:otherUserId
-      })
-      .select()
-      .single();
+   const {data,error}=await db.from('chats')
+    .insert({
+     user1_id:currentUser.id,
+     user2_id:otherUserId
+    })
+    .select()
+    .single();
 
-    if(error){
-      showError('Не удалось создать чат',error);
-      return;
-    }
-
-    chat=data;
+   if(error) throw error;
+   chat=data;
   }
 
-  await openChat(chat,otherUserId);
-  await loadChats();
-}
+  const {data:profile,error:profileError}=await db.from('profiles')
+   .select('*').eq('id',otherUserId).single();
 
-async function openChat(chat,otherUserId){
+  if(profileError) throw profileError;
+
   currentChat=chat;
+  currentOtherUser=profile;
 
-  const {data:user}=await db
-    .from('profiles')
-    .select('username,username_handle')
-    .eq('id',otherUserId)
-    .maybeSingle();
-
-  setText('chatTitle',user?.username||user?.username_handle||'Чат');
   $('chatWindow').classList.remove('hidden');
+  $('chatTitle').textContent=profile.display_name||profile.username||'Пользователь';
+  $('chatSubtitle').textContent='@'+(profile.username_handle||profile.username||'user');
 
   await loadMessages();
-}
-
-function closeChat(){
-  currentChat=null;
-  $('chatWindow').classList.add('hidden');
+  await loadChats();
+ }catch(e){
+  notify('Не удалось открыть чат: '+e.message);
+ }
 }
 
 async function loadChats(){
-  if(!currentUser)return;
+ if(!currentUser) return;
 
-  const container=$('chatList');
-  container.innerHTML='<p class="muted">Загрузка...</p>';
+ const box=$('chatList');
+ if(!box) return;
 
-  const {data,error}=await db
-    .from('chats')
-    .select('*')
-    .or(`user1_id.eq.${currentUser.id},user2_id.eq.${currentUser.id}`)
-    .order('created_at',{ascending:false});
+ try{
+  const {data,error}=await db.from('chats')
+   .select('*')
+   .or(`user1_id.eq.${currentUser.id},user2_id.eq.${currentUser.id}`)
+   .order('created_at',{ascending:false});
 
-  if(error){
-    console.error('Chats:',error);
-    container.innerHTML='<p class="muted">Не удалось загрузить чаты.</p>';
-    return;
-  }
+  if(error) throw error;
 
   if(!data?.length){
-    container.innerHTML='<p class="muted">У тебя пока нет чатов.</p>';
-    return;
+   box.innerHTML='<div class="empty">У тебя пока нет чатов. Найди пользователя выше!</div>';
+   return;
   }
 
-  const otherIds=data.map(chat=>
-    chat.user1_id===currentUser.id?chat.user2_id:chat.user1_id
+  const userIds=data.map(chat=>
+   chat.user1_id===currentUser.id?chat.user2_id:chat.user1_id
   );
 
-  const {data:profiles}=await db
-    .from('profiles')
-    .select('id,username,username_handle')
-    .in('id',otherIds);
+  const {data:profiles,error:profileError}=await db.from('profiles')
+   .select('*').in('id',userIds);
+
+  if(profileError) throw profileError;
 
   const profileMap={};
   (profiles||[]).forEach(p=>profileMap[p.id]=p);
 
-  container.innerHTML=data.map(chat=>{
-    const otherId=chat.user1_id===currentUser.id?chat.user2_id:chat.user1_id;
-    const user=profileMap[otherId]||{username:'Пользователь'};
+  box.innerHTML=data.map(chat=>{
+   const otherId=chat.user1_id===currentUser.id?chat.user2_id:chat.user1_id;
+   const profile=profileMap[otherId]||{};
+   const name=profile.display_name||profile.username||'Пользователь';
+   const username=profile.username_handle||profile.username||'user';
 
-    return `
-      <button class="item" style="width:100%;text-align:left;margin-bottom:8px"
-        onclick="openChatById('${chat.id}','${otherId}')">
-        <b>👤 ${escapeHTML(user.username)}</b>
-        <div class="muted">@${escapeHTML(user.username_handle||'')}</div>
-      </button>
-    `;
+   return `
+    <div class="row card between">
+     <div>
+      <b>${escapeHTML(name)}</b>
+      <div class="muted">@${escapeHTML(username)}</div>
+     </div>
+     <button class="btn small" onclick="startChat('${otherId}')">Открыть</button>
+    </div>
+   `;
   }).join('');
-}
-
-async function openChatById(chatId,otherId){
-  const {data,error}=await db
-    .from('chats')
-    .select('*')
-    .eq('id',chatId)
-    .single();
-
-  if(error)return showError('Ошибка открытия чата',error);
-  await openChat(data,otherId);
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка загрузки чатов: '+escapeHTML(e.message)+'</div>';
+ }
 }
 
 async function loadMessages(){
-  if(!currentChat)return;
+ if(!currentChat||!currentOtherUser) return;
 
-  const container=$('messagesList');
-  container.innerHTML='<p class="muted">Загрузка сообщений...</p>';
+ const box=$('messagesList');
+ box.innerHTML='<div class="empty">Загрузка сообщений...</div>';
 
-  const {data,error}=await db
-    .from('messages')
-    .select('*')
-    .eq('chat_id',currentChat.id)
-    .order('created_at',{ascending:true});
+ try{
+  const otherId=currentOtherUser.id;
 
-  if(error){
-    console.error('Messages:',error);
-    container.innerHTML='<p class="muted">Не удалось загрузить сообщения.</p>';
-    return;
+  const {data,error}=await db.from('messages')
+   .select('*')
+   .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${otherId}),and(sender_id.eq.${otherId},receiver_id.eq.${currentUser.id})`)
+   .order('created_at',{ascending:true})
+   .limit(200);
+
+  if(error) throw error;
+
+  if(!data?.length){
+   box.innerHTML='<div class="empty">Начни общение первым!</div>';
+   return;
   }
 
-  container.innerHTML=(data||[]).map(message=>`
-    <div style="padding:9px;margin:6px 0;border-radius:12px;background:${message.sender_id===currentUser.id?'#ffe5ef':'#f0efff'}">
-      <div>${escapeHTML(message.content||message.message||'')}</div>
-      <div class="muted">${formatDate(message.created_at)}</div>
-    </div>
-  `).join('');
+  box.innerHTML=data.map(message=>{
+   const mine=message.sender_id===currentUser.id;
+   const content=message.body??message.content??'';
 
-  container.scrollTop=container.scrollHeight;
+   return `
+    <div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:8px 0">
+     <div style="max-width:85%;padding:11px 14px;border-radius:14px;background:${mine?'#38234f':'#20182e'}">
+      <div>${escapeHTML(content)}</div>
+      <div class="muted" style="font-size:10px;margin-top:5px">
+       ${new Date(message.created_at).toLocaleString()}
+      </div>
+     </div>
+    </div>
+   `;
+  }).join('');
+
+  box.scrollTop=box.scrollHeight;
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка сообщений: '+escapeHTML(e.message)+'</div>';
+ }
 }
 
 async function sendMessage(){
-  if(!currentChat||!currentUser)return;
+ if(!currentUser||!currentOtherUser) return;
 
-  const content=$('messageText').value.trim();
-  if(!content)return;
+ const content=$('messageText').value.trim();
+ if(!content) return;
 
+ try{
   const {error}=await db.from('messages').insert({
-    chat_id:currentChat.id,
-    sender_id:currentUser.id,
-    content
+   sender_id:currentUser.id,
+   receiver_id:currentOtherUser.id,
+   body:content
   });
 
-  if(error)return showError('Не удалось отправить сообщение',error);
+  if(error) throw error;
 
   $('messageText').value='';
   await loadMessages();
+ }catch(e){
+  notify('Ошибка отправки: '+e.message);
+ }
 }
 
-function openCreateGroup(){
-  $('newGroupName').value='';
-  $('newGroupDescription').value='';
-  openModal('createGroupModal');
+function closeChat(){
+ currentChat=null;
+ currentOtherUser=null;
+ $('chatWindow').classList.add('hidden');
 }
+
+// ===============================
+// ГРУППЫ
+// ===============================
 
 async function createGroup(){
-  if(!currentUser)return;
+ const name=$('groupName').value.trim();
+ const description=$('groupDescription').value.trim();
 
-  const name=$('newGroupName').value.trim();
-  const description=$('newGroupDescription').value.trim();
+ if(!name){
+  notify('Введи название группы');
+  return;
+ }
 
-  if(!name)return alert('Введи название группы.');
-
-  const {data:group,error}=await db.rpc('create_group',{
-    p_name:name,
-    p_description:description
+ try{
+  const {data,error}=await db.rpc('create_group',{
+   p_name:name,
+   p_description:description
   });
 
-  if(error){
-    showError('Не удалось создать группу',error);
-    return;
-  }
+  if(error) throw error;
 
-  closeModal('createGroupModal');
-  alert('Группа создана!');
+  $('groupName').value='';
+  $('groupDescription').value='';
+  notify('Группа создана!');
   await loadGroups();
+ }catch(e){
+  notify('Ошибка создания группы: '+e.message);
+ }
 }
 
 async function loadGroups(){
-  if(!currentUser)return;
+ if(!currentUser) return;
 
-  const container=$('groupsList');
-  container.innerHTML='<p class="muted">Загрузка групп...</p>';
+ const box=$('groupList');
+ box.innerHTML='<div class="empty">Загрузка групп...</div>';
 
-  const {data:members,error}=await db
-    .from('group_members')
-    .select('group_id')
-    .eq('user_id',currentUser.id);
+ try{
+  const {data:members,error}=await db.from('group_members')
+   .select('group_id')
+   .eq('user_id',currentUser.id);
 
-  if(error){
-    console.error('Group members:',error);
-    container.innerHTML='<p class="muted">Не удалось загрузить группы.</p>';
-    return;
+  if(error) throw error;
+
+  if(!members?.length){
+   box.innerHTML='<div class="empty">Ты пока не состоишь в группах</div>';
+   return;
   }
 
-  const ids=(members||[]).map(m=>m.group_id);
+  const ids=members.map(m=>m.group_id);
 
-  if(!ids.length){
-    container.innerHTML='<p class="muted">Ты пока не состоишь в группах.</p>';
-    return;
-  }
+  const {data:groups,error:groupError}=await db.from('groups')
+   .select('*').in('id',ids);
 
-  const {data:groups,error:groupError}=await db
-    .from('groups')
-    .select('*')
-    .in('id',ids);
+  if(groupError) throw groupError;
 
-  if(groupError){
-    console.error(groupError);
-    container.innerHTML='<p class="muted">Ошибка загрузки.</p>';
-    return;
-  }
-
-  container.innerHTML=(groups||[]).map(group=>`
-    <button class="item" style="width:100%;text-align:left;margin-bottom:8px"
-      onclick="openGroup('${group.id}')">
-      <b>👥 ${escapeHTML(group.name)}</b>
-      <div class="muted">${escapeHTML(group.description||'')}</div>
-    </button>
+  box.innerHTML=(groups||[]).map(group=>`
+   <div class="card row between">
+    <div>
+     <b>${escapeHTML(group.name)}</b>
+     <div class="muted">${escapeHTML(group.description||'Группа PODNEBESNY')}</div>
+    </div>
+    <button class="btn small" onclick="openGroup('${group.id}')">Открыть</button>
+   </div>
   `).join('');
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка групп: '+escapeHTML(e.message)+'</div>';
+ }
 }
 
 async function openGroup(groupId){
-  const {data:group,error}=await db
-    .from('groups')
-    .select('*')
-    .eq('id',groupId)
-    .single();
+ try{
+  const {data,error}=await db.from('groups')
+   .select('*').eq('id',groupId).single();
 
-  if(error)return showError('Не удалось открыть группу',error);
+  if(error) throw error;
 
-  currentGroup=group;
-  setText('groupChatTitle',group.name);
-  $('groupChatPanel').classList.remove('hidden');
+  currentGroup=data;
+  $('groupTitle').textContent=data.name;
+  $('groupWindow').classList.remove('hidden');
 
   await loadGroupMessages();
-}
-
-function closeGroup(){
-  currentGroup=null;
-  $('groupChatPanel').classList.add('hidden');
+ }catch(e){
+  notify('Ошибка открытия группы: '+e.message);
+ }
 }
 
 async function loadGroupMessages(){
-  if(!currentGroup)return;
+ if(!currentGroup) return;
 
-  const container=$('groupMessagesList');
-  container.innerHTML='<p class="muted">Загрузка...</p>';
+ const box=$('groupMessages');
 
-  const {data,error}=await db
-    .from('group_messages')
-    .select('*')
-    .eq('group_id',currentGroup.id)
-    .order('created_at',{ascending:true});
+ try{
+  const {data,error}=await db.from('group_messages')
+   .select('*')
+   .eq('group_id',currentGroup.id)
+   .order('created_at',{ascending:true})
+   .limit(200);
 
-  if(error){
-    console.error(error);
-    container.innerHTML='<p class="muted">Не удалось загрузить сообщения.</p>';
-    return;
+  if(error) throw error;
+
+  if(!data?.length){
+   box.innerHTML='<div class="empty">Сообщений пока нет</div>';
+   return;
   }
 
-  container.innerHTML=(data||[]).map(message=>`
-    <div style="padding:9px;margin:6px 0;background:#ffe5ef;border-radius:12px">
-      <div>${escapeHTML(message.content||message.message||'')}</div>
-      <div class="muted">${formatDate(message.created_at)}</div>
-    </div>
+  box.innerHTML=data.map(message=>`
+   <div class="card">
+    <div>${escapeHTML(message.content||'')}</div>
+    <div class="muted">${new Date(message.created_at).toLocaleString()}</div>
+   </div>
   `).join('');
-
-  container.scrollTop=container.scrollHeight;
+ }catch(e){
+  box.innerHTML='<div class="empty">Ошибка сообщений группы: '+escapeHTML(e.message)+'</div>';
+ }
 }
 
 async function sendGroupMessage(){
-  if(!currentGroup||!currentUser)return;
+ if(!currentGroup) return;
 
-  const content=$('groupMessageText').value.trim();
-  if(!content)return;
+ const content=$('groupMessageText').value.trim();
+ if(!content) return;
 
+ try{
   const {error}=await db.from('group_messages').insert({
-    group_id:currentGroup.id,
-    sender_id:currentUser.id,
-    content
+   group_id:currentGroup.id,
+   sender_id:currentUser.id,
+   content
   });
 
-  if(error)return showError('Не удалось отправить сообщение',error);
+  if(error) throw error;
 
   $('groupMessageText').value='';
   await loadGroupMessages();
+ }catch(e){
+  notify('Ошибка отправки: '+e.message);
+ }
 }
 
 async function leaveCurrentGroup(){
-  if(!currentGroup||!currentUser)return;
+ if(!currentGroup) return;
+ if(!confirm('Выйти из этой группы?')) return;
 
-  if(!confirm('Покинуть эту группу?'))return;
-
+ try{
   const {error}=await db.rpc('leave_group',{
-    p_group_id:currentGroup.id
+   p_group_id:currentGroup.id
   });
 
-  if(error)return showError('Не удалось покинуть группу',error);
+  if(error) throw error;
 
-  closeGroup();
+  currentGroup=null;
+  $('groupWindow').classList.add('hidden');
+  notify('Ты вышел из группы');
   await loadGroups();
-  alert('Ты покинул группу.');
+ }catch(e){
+  notify('Ошибка выхода: '+e.message);
+ }
 }
 
-// Запуск приложения
-async function boot(){
-  const {data,error}=await db.auth.getSession();
+// ===============================
+// ЗАВЕРШЕНИЕ
+// ===============================
 
-  if(error){
-    console.error(error);
-    return;
-  }
-
-  if(data.session){
-    currentUser=data.session.user;
-    try{
-      await openApp();
-    }catch(err){
-      showError('Ошибка загрузки приложения',err);
-    }
-  }else{
-    $('authScreen').classList.remove('hidden');
-    $('mainApp').classList.add('hidden');
-  }
-}
-
-db.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){
-    currentUser=null;
-    currentProfile=null;
-    $('mainApp').classList.add('hidden');
-    $('authScreen').classList.remove('hidden');
-  }
-});
-
-boot();
+console.log('PODNEBESNY загружен');
 </script>
-</body>
-</html>

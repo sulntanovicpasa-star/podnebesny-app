@@ -8819,6 +8819,21 @@ window.addEventListener("beforeunload",()=>{
 console.log("NEXORA Stage 23 loaded");
 })();
   </script>
+<script>
+(function(){
+ const client =
+  window.supabaseClient ||
+  window.PODNEBESNY_SUPABASE ||
+  window.sb;
 
+ if(client && typeof client.from === "function"){
+  console.log("NEXORA: Supabase подключён");
+  alert("Supabase подключён ✅");
+ }else{
+  console.log("NEXORA: Supabase не найден");
+  alert("Supabase пока не подключён ❌");
+ }
+})();
+</script>
 </body>
 </html>

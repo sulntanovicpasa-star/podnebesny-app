@@ -1728,5 +1728,718 @@ initializeBackend();
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+
+  if (!P) {
+    console.error("[NEXORA Stage 3] Ядро приложения не найдено.");
+    return;
+  }
+
+  if (P.stage3 && P.stage3.initialized) {
+    console.warn("[NEXORA Stage 3] Этап уже загружен.");
+    return;
+  }
+
+  const VERSION = "3.0.0";
+  const PREFIX = "nexora_v2_";
+
+  /* =========================================
+     1. CENTRAL EVENT SYSTEM
+  ========================================= */
+
+  const eventListeners = new Map();
+
+  const Events = {
+    on(name, callback) {
+      if (typeof callback !== "function") return () => {};
+
+      if (!eventListeners.has(name)) {
+        eventListeners.set(name, new Set());
+      }
+
+      eventListeners.get(name).add(callback);
+
+      return () => {
+        eventListeners.get(name)?.delete(callback);
+      };
+    },
+
+    once(name, callback) {
+      let unsubscribe;
+
+      unsubscribe = this.on(name, data => {
+        unsubscribe();
+        callback(data);
+      });
+
+      return unsubscribe;
+    },
+
+    emit(name, data = null) {
+      const listeners = eventListeners.get(name);
+
+      if (!listeners) return;
+
+      [...listeners].forEach(callback => {
+        try {
+          callback(data);
+        } catch (error) {
+          console.error(
+            "[NEXORA Event Error]",
+            name,
+            error
+          );
+        }
+      });
+    },
+
+    off(name) {
+      eventListeners.delete(name);
+    },
+
+    clear() {
+      eventListeners.clear();
+    },
+
+    count(name) {
+      return eventListeners.get(name)?.size || 0;
+    }
+  };
+
+  /* =========================================
+     2. CENTRAL STATE STORE
+  ========================================= */
+
+  const state = {
+    app: {
+      name: "NEXORA",
+      version: VERSION,
+      initialized: true,
+      startedAt: Date.now()
+    },
+
+    navigation: {
+      current: "home",
+      previous: null,
+      history: ["home"]
+    },
+
+    interface: {
+      theme: "dark",
+      sidebarOpen: false,
+      modalOpen: false,
+      loading: false
+    },
+
+    user: {
+      authenticated: false,
+      profile: null
+    },
+
+    system: {
+      online: navigator.onLine,
+      backend: "unknown",
+      maintenance: false
+    }
+  };
+
+  const clone = value => {
+    return JSON.parse(JSON.stringify(value));
+  };
+
+  const Store = {
+    get(path) {
+      if (!path) return clone(state);
+
+      return path.split(".").reduce(
+        (current, key) => current?.[key],
+        state
+      );
+    },
+
+    set(path, value) {
+      const parts = path.split(".");
+      let target = state;
+
+      for (let i = 0; i < parts.length - 1; i++) {
+        const key = parts[i];
+
+        if (
+          !target[key] ||
+          typeof target[key] !== "object"
+        ) {
+          target[key] = {};
+        }
+
+        target = target[key];
+      }
+
+      const lastKey = parts[parts.length - 1];
+      const previous = target[lastKey];
+
+      target[lastKey] = value;
+
+      Events.emit("store:changed", {
+        path,
+        value,
+        previous
+      });
+
+      return value;
+    },
+
+    update(path, updater) {
+      const previous = this.get(path);
+
+      if (typeof updater !== "function") {
+        return previous;
+      }
+
+      return this.set(path, updater(previous));
+    },
+
+    reset() {
+      state.navigation = {
+        current: "home",
+        previous: null,
+        history: ["home"]
+      };
+
+      state.interface = {
+        theme: "dark",
+        sidebarOpen: false,
+        modalOpen: false,
+        loading: false
+      };
+
+      Events.emit("store:reset");
+    }
+  };
+
+  /* =========================================
+     3. SAFE LOCAL DATA STORAGE
+  ========================================= */
+
+  const Storage = {
+    key(name) {
+      return PREFIX + name;
+    },
+
+    set(name, value) {
+      try {
+        localStorage.setItem(
+          this.key(name),
+          JSON.stringify(value)
+        );
+
+        return true;
+      } catch (error) {
+        console.error(
+          "[NEXORA Storage] Ошибка сохранения:",
+          error
+        );
+
+        Events.emit("storage:error", {
+          operation: "set",
+          name,
+          error
+        });
+
+        return false;
+      }
+    },
+
+    get(name, fallback = null) {
+      try {
+        const value = localStorage.getItem(
+          this.key(name)
+        );
+
+        return value === null
+          ? fallback
+          : JSON.parse(value);
+      } catch (error) {
+        console.error(
+          "[NEXORA Storage] Ошибка чтения:",
+          error
+        );
+
+        return fallback;
+      }
+    },
+
+    remove(name) {
+      try {
+        localStorage.removeItem(this.key(name));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    exists(name) {
+      try {
+        return localStorage.getItem(
+          this.key(name)
+        ) !== null;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  /* =========================================
+     4. PAGE REGISTRY
+  ========================================= */
+
+  const pages = new Map();
+
+  const Pages = {
+    register(name, config = {}) {
+      if (!name || typeof name !== "string") {
+        throw new Error(
+          "Для страницы необходимо имя."
+        );
+      }
+
+      if (pages.has(name)) {
+        console.warn(
+          "[NEXORA Pages] Страница уже существует:",
+          name
+        );
+
+        return false;
+      }
+
+      pages.set(name, {
+        name,
+        title: config.title || name,
+        protected: Boolean(config.protected),
+        render: config.render || null,
+        onEnter: config.onEnter || null,
+        onLeave: config.onLeave || null,
+        initialized: false
+      });
+
+      Events.emit("page:registered", {
+        name
+      });
+
+      return true;
+    },
+
+    get(name) {
+      return pages.get(name) || null;
+    },
+
+    has(name) {
+      return pages.has(name);
+    },
+
+    list() {
+      return [...pages.values()].map(page => ({
+        name: page.name,
+        title: page.title,
+        protected: page.protected,
+        initialized: page.initialized
+      }));
+    },
+
+    remove(name) {
+      const result = pages.delete(name);
+
+      if (result) {
+        Events.emit("page:removed", { name });
+      }
+
+      return result;
+    }
+  };
+
+  /* =========================================
+     5. CENTRAL NAVIGATION
+  ========================================= */
+
+  let currentPage = "home";
+
+  const Router = {
+    current() {
+      return currentPage;
+    },
+
+    go(name, options = {}) {
+      if (!name || typeof name !== "string") {
+        return false;
+      }
+
+      if (name === currentPage && !options.force) {
+        return true;
+      }
+
+      const page = Pages.get(name);
+
+      if (page?.protected) {
+        const authenticated =
+          Boolean(P.auth?.isAuthenticated?.()) ||
+          Boolean(P.auth?.session?.user);
+
+        if (!authenticated) {
+          Events.emit("navigation:blocked", {
+            page: name,
+            reason: "authentication_required"
+          });
+
+          return false;
+        }
+      }
+
+      const previous = currentPage;
+
+      try {
+        const previousConfig = Pages.get(previous);
+
+        if (
+          previousConfig &&
+          typeof previousConfig.onLeave === "function"
+        ) {
+          previousConfig.onLeave();
+        }
+
+        currentPage = name;
+
+        Store.set("navigation.previous", previous);
+        Store.set("navigation.current", name);
+
+        if (!options.replace) {
+          const history = Store.get(
+            "navigation.history",
+            []
+          );
+
+          history.push(name);
+
+          Store.set(
+            "navigation.history",
+            history.slice(-50)
+          );
+        }
+
+        if (page && typeof page.onEnter === "function") {
+          page.onEnter({
+            previous,
+            current: name
+          });
+        }
+
+        Events.emit("navigation:changed", {
+          previous,
+          current: name
+        });
+
+        return true;
+
+      } catch (error) {
+        currentPage = previous;
+
+        console.error(
+          "[NEXORA Router] Ошибка перехода:",
+          error
+        );
+
+        Events.emit("navigation:error", {
+          name,
+          error
+        });
+
+        return false;
+      }
+    },
+
+    back() {
+      const history = Store.get(
+        "navigation.history",
+        []
+      );
+
+      if (history.length < 2) return false;
+
+      history.pop();
+
+      const previous = history.pop();
+
+      Store.set("navigation.history", history);
+
+      return this.go(previous, {
+        replace: true
+      });
+    },
+
+    reset() {
+      currentPage = "home";
+
+      Store.set("navigation.current", "home");
+      Store.set("navigation.previous", null);
+      Store.set("navigation.history", ["home"]);
+
+      Events.emit("navigation:reset");
+    }
+  };
+
+  /* =========================================
+     6. MODULE REGISTRY
+  ========================================= */
+
+  const modules = new Map();
+
+  const Modules = {
+    register(name, module) {
+      if (!name || !module) return false;
+
+      if (modules.has(name)) {
+        console.warn(
+          "[NEXORA Modules] Модуль уже зарегистрирован:",
+          name
+        );
+
+        return false;
+      }
+
+      modules.set(name, {
+        name,
+        module,
+        initialized: false,
+        initializedAt: null
+      });
+
+      Events.emit("module:registered", {
+        name
+      });
+
+      return true;
+    },
+
+    async initialize(name) {
+      const record = modules.get(name);
+
+      if (!record) {
+        throw new Error(
+          "Модуль не найден: " + name
+        );
+      }
+
+      if (record.initialized) return true;
+
+      try {
+        if (
+          typeof record.module.initialize === "function"
+        ) {
+          await record.module.initialize(P);
+        }
+
+        record.initialized = true;
+        record.initializedAt = Date.now();
+
+        Events.emit("module:initialized", {
+          name
+        });
+
+        return true;
+
+      } catch (error) {
+        console.error(
+          "[NEXORA Module Error]",
+          name,
+          error
+        );
+
+        Events.emit("module:error", {
+          name,
+          error
+        });
+
+        return false;
+      }
+    },
+
+    get(name) {
+      return modules.get(name)?.module || null;
+    },
+
+    list() {
+      return [...modules.values()].map(record => ({
+        name: record.name,
+        initialized: record.initialized,
+        initializedAt: record.initializedAt
+      }));
+    }
+  };
+
+  /* =========================================
+     7. NETWORK MONITOR
+  ========================================= */
+
+  const Network = {
+    online: navigator.onLine,
+
+    initialize() {
+      window.addEventListener("online", () => {
+        this.online = true;
+
+        Store.set("system.online", true);
+
+        Events.emit("network:online");
+      });
+
+      window.addEventListener("offline", () => {
+        this.online = false;
+
+        Store.set("system.online", false);
+
+        Events.emit("network:offline");
+      });
+
+      Store.set("system.online", this.online);
+    },
+
+    isOnline() {
+      return this.online;
+    }
+  };
+
+  /* =========================================
+     8. APPLICATION LIFECYCLE
+  ========================================= */
+
+  const Lifecycle = {
+    started: false,
+
+    start() {
+      if (this.started) return;
+
+      this.started = true;
+
+      Events.emit("app:started", {
+        name: "NEXORA",
+        version: VERSION,
+        timestamp: Date.now()
+      });
+    },
+
+    stop() {
+      if (!this.started) return;
+
+      this.started = false;
+
+      Events.emit("app:stopped");
+    }
+  };
+
+  /* =========================================
+     9. SYSTEM DIAGNOSTICS
+  ========================================= */
+
+  const Diagnostics = {
+    report() {
+      return {
+        application: {
+          name: "NEXORA",
+          version: VERSION
+        },
+
+        navigation: {
+          current: Router.current(),
+          pages: Pages.list().length
+        },
+
+        modules: {
+          total: Modules.list().length,
+          initialized: Modules.list().filter(
+            item => item.initialized
+          ).length
+        },
+
+        events: {
+          registered: eventListeners.size
+        },
+
+        network: {
+          online: Network.isOnline()
+        },
+
+        backend: {
+          available:
+            typeof P.isBackendReady === "function"
+              ? P.isBackendReady()
+              : false
+        },
+
+        timestamp: new Date().toISOString()
+      };
+    }
+  };
+
+  /* =========================================
+     10. PUBLIC API
+  ========================================= */
+
+  P.events = Events;
+  P.store = Store;
+  P.storage = Storage;
+  P.pages = Pages;
+  P.router = Router;
+  P.modules = Modules;
+  P.network = Network;
+  P.lifecycle = Lifecycle;
+  P.diagnostics = Diagnostics;
+
+  P.stage3 = {
+    initialized: true,
+    version: VERSION,
+    completedAt: Date.now()
+  };
+
+  /* =========================================
+     11. INITIAL PAGE REGISTRATION
+  ========================================= */
+
+  [
+    ["home", "Главная"],
+    ["profile", "Профиль"],
+    ["chats", "Чаты"],
+    ["groups", "Группы"],
+    ["channels", "Каналы"],
+    ["notifications", "Уведомления"],
+    ["settings", "Настройки"],
+    ["nft", "NFT"],
+    ["wallet", "NX-кошелёк"]
+  ].forEach(([name, title]) => {
+    if (!Pages.has(name)) {
+      Pages.register(name, {
+        title
+      });
+    }
+  });
+
+  /* =========================================
+     12. START SYSTEM
+  ========================================= */
+
+  Network.initialize();
+  Lifecycle.start();
+
+  console.info(
+    "%cNEXORA 2.0 — STAGE 3 READY",
+    "color:#d2aaff;font-weight:bold;font-size:14px"
+  );
+
+  console.table(Diagnostics.report());
+
+})();
+</script>
+
 </body>
 </html>

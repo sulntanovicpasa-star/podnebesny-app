@@ -1525,6 +1525,1600 @@ P.chats.render();
 
 console.log("NEXORA Stage 3 loaded successfully");
 
+/* =====================================================
+   NEXORA — STAGE 4
+   MODALS, DIALOGS, LOADING, CONFIRMATION SYSTEM
+===================================================== */
+
+P.components = P.components || {};
+
+/* ---------- COMPONENT STATE ---------- */
+
+P.components.state = {
+  modalStack: [],
+  loadingCount: 0,
+  initialized: false
+};
+
+/* ---------- COMPONENT STYLES ---------- */
+
+(function () {
+  if (document.getElementById("nexora-stage4-style")) return;
+
+  const style = document.createElement("style");
+  style.id = "nexora-stage4-style";
+
+  style.textContent = `
+    .nx-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3,2,8,.78);
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      animation: nx-overlay-in .2s ease;
+    }
+
+    .nx-modal {
+      position: relative;
+      width: min(460px, 100%);
+      max-height: min(760px, 90dvh);
+      overflow: auto;
+      background: linear-gradient(160deg,#191329,#100d1c);
+      border: 1px solid rgba(190,150,255,.2);
+      border-radius: 20px;
+      box-shadow: 0 25px 90px rgba(0,0,0,.55);
+      animation: nx-modal-in .22s ease;
+    }
+
+    .nx-modal-header {
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 19px;
+      border-bottom: 1px solid var(--nx-border);
+    }
+
+    .nx-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--nx-text);
+    }
+
+    .nx-modal-close {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: rgba(255,255,255,.05);
+      color: var(--nx-muted);
+      font-size: 21px;
+    }
+
+    .nx-modal-close:hover {
+      background: rgba(255,85,117,.12);
+      color: #ff8da3;
+    }
+
+    .nx-modal-content {
+      padding: 20px;
+      color: var(--nx-text);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .nx-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 9px;
+      padding: 14px 19px;
+      border-top: 1px solid var(--nx-border);
+    }
+
+    .nx-confirm-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      border-radius: 17px;
+      background: rgba(166,106,232,.13);
+      color: var(--nx-purple-light);
+      font-size: 25px;
+    }
+
+    .nx-confirm-text {
+      text-align: center;
+      color: var(--nx-muted);
+    }
+
+    .nx-loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      background: rgba(5,4,11,.82);
+      backdrop-filter: blur(7px);
+    }
+
+    .nx-loader {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(166,106,232,.17);
+      border-top-color: var(--nx-purple-light);
+      border-radius: 50%;
+      animation: nx-spin .8s linear infinite;
+    }
+
+    .nx-loading-text {
+      color: var(--nx-text);
+      font-size: 13px;
+    }
+
+    .nx-toast-container {
+      z-index: 6000;
+    }
+
+    @keyframes nx-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes nx-overlay-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes nx-modal-in {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media(max-width:600px) {
+      .nx-overlay {
+        padding: 12px;
+        align-items: center;
+      }
+
+      .nx-modal {
+        width: 100%;
+        max-height: 88dvh;
+        border-radius: 18px;
+      }
+
+      .nx-modal-content {
+        padding: 17px;
+      }
+
+      .nx-modal-footer {
+        padding: 12px;
+      }
+
+      .nx-modal-footer .nx-button {
+        flex: 1;
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .nx-overlay,
+      .nx-modal,
+      .nx-loader {
+        animation-duration: .01ms !important;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+/* ---------- MODAL SYSTEM ---------- */
+
+P.components.modal = {
+  open(options = {}) {
+    const overlay = document.createElement("div");
+    overlay.className = "nx-overlay";
+    overlay.setAttribute("role", "presentation");
+
+    const modal = document.createElement("section");
+    modal.className = "nx-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+
+    if (options.label) {
+      modal.setAttribute("aria-label", options.label);
+    }
+
+    const header = document.createElement("header");
+    header.className = "nx-modal-header";
+
+    const title = document.createElement("div");
+    title.className = "nx-modal-title";
+    title.textContent = options.title || "NEXORA";
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "nx-modal-close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Закрыть окно");
+
+    header.append(title, close);
+
+    const content = document.createElement("div");
+    content.className = "nx-modal-content";
+
+    if (options.content instanceof Node) {
+      content.appendChild(options.content);
+    } else {
+      content.textContent = options.content || "";
+    }
+
+    modal.append(header, content);
+
+    if (options.buttons && options.buttons.length) {
+      const footer = document.createElement("footer");
+      footer.className = "nx-modal-footer";
+
+      options.buttons.forEach(buttonOptions => {
+        const button = P.ui.createButton(
+          buttonOptions.text || "Кнопка",
+          () => {
+            if (typeof buttonOptions.onClick === "function") {
+              buttonOptions.onClick();
+            }
+
+            if (buttonOptions.close !== false) {
+              this.close(overlay);
+            }
+          },
+          buttonOptions.type
+        );
+
+        footer.appendChild(button);
+      });
+
+      modal.appendChild(footer);
+    }
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    const previousFocus = document.activeElement;
+
+    const entry = {
+      element: overlay,
+      previousFocus,
+      closeOnBackdrop: options.closeOnBackdrop !== false
+    };
+
+    P.components.state.modalStack.push(entry);
+    document.body.style.overflow = "hidden";
+
+    const closeModal = () => this.close(overlay);
+
+    close.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", event => {
+      if (
+        event.target === overlay &&
+        entry.closeOnBackdrop
+      ) {
+        closeModal();
+      }
+    });
+
+    modal.addEventListener("click", event => {
+      event.stopPropagation();
+    });
+
+    close.focus();
+
+    P.events.emit("modal:open", {
+      title: options.title || "NEXORA"
+    });
+
+    return {
+      element: overlay,
+      modal,
+      content,
+      close: closeModal
+    };
+  },
+
+  close(target) {
+    const stack = P.components.state.modalStack;
+    if (!stack.length) return;
+
+    let index = stack.length - 1;
+
+    if (target) {
+      index = stack.findIndex(entry => entry.element === target);
+      if (index === -1) return;
+    }
+
+    const entry = stack[index];
+    entry.element.remove();
+    stack.splice(index, 1);
+
+    if (!stack.length) {
+      document.body.style.overflow = "";
+    }
+
+    if (
+      entry.previousFocus &&
+      typeof entry.previousFocus.focus === "function" &&
+      entry.previousFocus.isConnected
+    ) {
+      entry.previousFocus.focus();
+    }
+
+    P.events.emit("modal:close");
+  },
+
+  closeAll() {
+    const stack = P.components.state.modalStack.slice();
+
+    stack.reverse().forEach(entry => {
+      this.close(entry.element);
+    });
+  }
+};
+
+/* ---------- CONFIRMATION DIALOG ---------- */
+
+P.components.confirm = function (options = {}) {
+  return new Promise(resolve => {
+    let completed = false;
+
+    const finish = result => {
+      if (completed) return;
+      completed = true;
+      resolve(result);
+    };
+
+    const content = document.createElement("div");
+
+    const icon = document.createElement("div");
+    icon.className = "nx-confirm-icon";
+    icon.textContent = options.icon || "⚠";
+
+    const text = document.createElement("div");
+    text.className = "nx-confirm-text";
+    text.textContent = options.message || "Подтвердить действие?";
+
+    content.append(icon, text);
+
+    const dialog = P.components.modal.open({
+      title: options.title || "Подтверждение",
+      content,
+      closeOnBackdrop: options.closeOnBackdrop !== false,
+      buttons: [
+        {
+          text: options.cancelText || "Отмена",
+          onClick: () => finish(false)
+        },
+        {
+          text: options.confirmText || "Подтвердить",
+          type: options.danger ? "danger" : "primary",
+          onClick: () => finish(true)
+        }
+      ]
+    });
+
+    const originalClose = dialog.close;
+
+    dialog.close = function () {
+      finish(false);
+      originalClose();
+    };
+
+    const originalModalClose =
+      dialog.element.querySelector(".nx-modal-close");
+
+    originalModalClose.addEventListener("click", () => {
+      finish(false);
+    });
+
+    dialog.element.addEventListener("click", event => {
+      if (event.target === dialog.element) {
+        finish(false);
+      }
+    });
+  });
+};
+
+/* ---------- LOADING SYSTEM ---------- */
+
+P.components.loading = {
+  element: null,
+
+  show(message = "Загрузка...") {
+    P.components.state.loadingCount++;
+
+    if (!this.element) {
+      const overlay = document.createElement("div");
+      overlay.className = "nx-loading-overlay";
+      overlay.setAttribute("role", "status");
+      overlay.setAttribute("aria-live", "polite");
+
+      const spinner = document.createElement("div");
+      spinner.className = "nx-loader";
+
+      const text = document.createElement("div");
+      text.className = "nx-loading-text";
+      text.textContent = message;
+
+      overlay.append(spinner, text);
+      document.body.appendChild(overlay);
+
+      this.element = overlay;
+      this.elementText = text;
+    } else {
+      this.elementText.textContent = message;
+    }
+
+    P.events.emit("loading:show", message);
+  },
+
+  hide(force = false) {
+    if (force) {
+      P.components.state.loadingCount = 0;
+    } else {
+      P.components.state.loadingCount = Math.max(
+        0,
+        P.components.state.loadingCount - 1
+      );
+    }
+
+    if (
+      P.components.state.loadingCount === 0 &&
+      this.element
+    ) {
+      this.element.remove();
+      this.element = null;
+      this.elementText = null;
+
+      P.events.emit("loading:hide");
+    }
+  },
+
+  async run(callback, message = "Загрузка...") {
+    this.show(message);
+
+    try {
+      return await callback();
+    } finally {
+      this.hide();
+    }
+  }
+};
+
+/* ---------- KEYBOARD CONTROLS ---------- */
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    const stack = P.components.state.modalStack;
+
+    if (stack.length) {
+      P.components.modal.close();
+    }
+  }
+});
+
+/* ---------- PUBLIC SHORTCUTS ---------- */
+
+P.modal = P.components.modal;
+P.confirm = P.components.confirm;
+P.loading = P.components.loading;
+
+P.dialog = {
+  alert(title, message) {
+    return P.components.modal.open({
+      title,
+      content: message,
+      buttons: [
+        {
+          text: "Понятно",
+          type: "primary"
+        }
+      ]
+    });
+  }
+};
+
+/* ---------- INITIALIZATION ---------- */
+
+P.components.state.initialized = true;
+P.stage4 = true;
+
+P.events.emit("components:ready");
+
+console.log("NEXORA Stage 4 loaded successfully");
+
+/* =====================================================
+   NEXORA — STAGE 5
+   ANDROID + PC RESPONSIVE SYSTEM
+===================================================== */
+
+P.responsive = {
+  initialized: false,
+  currentMode: null,
+  resizeTimer: null,
+
+  breakpoints: {
+    mobile: 700,
+    tablet: 1024,
+    desktop: 1280
+  },
+
+  getMode() {
+    const width = window.innerWidth;
+
+    if (width <= this.breakpoints.mobile) {
+      return "mobile";
+    }
+
+    if (width <= this.breakpoints.tablet) {
+      return "tablet";
+    }
+
+    return "desktop";
+  },
+
+  update() {
+    const mode = this.getMode();
+    const previousMode = this.currentMode;
+
+    this.currentMode = mode;
+
+    document.documentElement.dataset.nexoraLayout = mode;
+    document.body.dataset.nexoraLayout = mode;
+
+    P.state.isMobile = mode === "mobile";
+
+    const app = P.elements.app;
+
+    if (app) {
+      app.classList.toggle(
+        "nx-layout-mobile",
+        mode === "mobile"
+      );
+
+      app.classList.toggle(
+        "nx-layout-tablet",
+        mode === "tablet"
+      );
+
+      app.classList.toggle(
+        "nx-layout-desktop",
+        mode === "desktop"
+      );
+    }
+
+    if (mode !== previousMode) {
+      P.events.emit("responsive:change", {
+        mode,
+        previousMode,
+        width: window.innerWidth,
+        height: window.innerHeight
+      });
+    }
+
+    P.events.emit("responsive:update", {
+      mode,
+      width: window.innerWidth,
+      height: window.innerHeight
+    });
+  },
+
+  handleResize() {
+    clearTimeout(this.resizeTimer);
+
+    this.resizeTimer = setTimeout(() => {
+      this.update();
+    }, 100);
+  },
+
+  init() {
+    if (this.initialized) return;
+
+    this.update();
+
+    window.addEventListener(
+      "resize",
+      () => this.handleResize(),
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "orientationchange",
+      () => {
+        setTimeout(() => this.update(), 150);
+      },
+      { passive: true }
+    );
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener(
+        "resize",
+        () => this.handleResize(),
+        { passive: true }
+      );
+    }
+
+    this.initialized = true;
+  }
+};
+
+/* =====================================================
+   RESPONSIVE STYLES
+===================================================== */
+
+(function () {
+  if (document.getElementById("nexora-stage5-style")) return;
+
+  const style = document.createElement("style");
+  style.id = "nexora-stage5-style";
+
+  style.textContent = `
+    :root {
+      --nx-safe-top: env(safe-area-inset-top, 0px);
+      --nx-safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nx-safe-left: env(safe-area-inset-left, 0px);
+      --nx-safe-right: env(safe-area-inset-right, 0px);
+      --nx-mobile-header: 58px;
+      --nx-sidebar-width: 340px;
+    }
+
+    html {
+      min-height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100%;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #nexora-app {
+      min-height: 100vh;
+      min-height: 100dvh;
+      height: 100vh;
+      height: 100dvh;
+      padding-left: var(--nx-safe-left);
+      padding-right: var(--nx-safe-right);
+      overflow: hidden;
+    }
+
+    #nexora-app,
+    #nexora-app * {
+      min-width: 0;
+    }
+
+    #nexora-app button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #nexora-app input,
+    #nexora-app textarea {
+      font-size: 16px;
+    }
+
+    .sidebar {
+      flex: 0 0 var(--nx-sidebar-width);
+      min-width: 0;
+      max-width: 420px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chat-list {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .main-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .main-topbar {
+      flex-shrink: 0;
+      padding-top: var(--nx-safe-top);
+      min-height: calc(65px + var(--nx-safe-top));
+    }
+
+    .nx-conversation-body {
+      min-height: 0;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .nx-chat-item {
+      min-height: 69px;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .nx-button,
+    .nav-button,
+    .mobile-menu-button,
+    .nx-modal-close {
+      min-height: 42px;
+    }
+
+    #snow-layer {
+      padding-bottom: var(--nx-safe-bottom);
+    }
+
+    /* TABLET */
+
+    @media (min-width: 701px) and (max-width: 1024px) {
+      :root {
+        --nx-sidebar-width: 300px;
+      }
+
+      .sidebar {
+        min-width: 270px;
+      }
+
+      .sidebar-header {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .main-topbar {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .brand-name {
+        font-size: 19px;
+      }
+
+      .nav-menu {
+        gap: 3px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      .nav-button {
+        font-size: 11px;
+      }
+    }
+
+    /* DESKTOP */
+
+    @media (min-width: 1025px) {
+      :root {
+        --nx-sidebar-width: 350px;
+      }
+
+      .sidebar {
+        width: var(--nx-sidebar-width);
+      }
+
+      .main-panel {
+        display: flex !important;
+      }
+
+      .sidebar {
+        display: flex !important;
+      }
+
+      .mobile-menu-button {
+        display: none;
+      }
+
+      .main-topbar {
+        padding-left: 25px;
+        padding-right: 25px;
+      }
+
+      .chat-list {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .welcome-screen {
+        padding: 45px;
+      }
+    }
+
+    /* ANDROID AND SMALL SCREENS */
+
+    @media (max-width: 700px) {
+      #nexora-app {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        position: relative;
+      }
+
+      .sidebar {
+        width: 100%;
+        min-width: 100%;
+        max-width: none;
+        flex: 1 1 100%;
+        height: 100%;
+      }
+
+      .main-panel {
+        width: 100%;
+        min-width: 100%;
+        height: 100%;
+        flex: 1 1 100%;
+      }
+
+      #nexora-app:not(.show-main) .sidebar {
+        display: flex;
+      }
+
+      #nexora-app:not(.show-main) .main-panel {
+        display: none;
+      }
+
+      #nexora-app.show-main .sidebar {
+        display: none;
+      }
+
+      #nexora-app.show-main .main-panel {
+        display: flex;
+      }
+
+      .sidebar-header {
+        padding-top: max(14px, var(--nx-safe-top));
+        padding-left: 15px;
+        padding-right: 15px;
+      }
+
+      .brand {
+        margin-bottom: 15px;
+      }
+
+      .search-box {
+        min-height: 45px;
+      }
+
+      .nav-menu {
+        flex-shrink: 0;
+        padding: 9px 10px;
+      }
+
+      .nav-button {
+        min-height: 43px;
+        padding: 9px 5px;
+      }
+
+      .chat-list {
+        padding: 8px;
+        padding-bottom: calc(12px + var(--nx-safe-bottom));
+      }
+
+      .user-bottom {
+        flex-shrink: 0;
+        padding-bottom: max(12px, var(--nx-safe-bottom));
+      }
+
+      .main-topbar {
+        min-height: calc(58px + var(--nx-safe-top));
+        height: auto;
+        padding-top: var(--nx-safe-top);
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .mobile-menu-button {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        font-size: 25px;
+      }
+
+      .nx-conversation-header {
+        min-height: calc(62px + var(--nx-safe-top));
+        padding-top: var(--nx-safe-top);
+      }
+
+      .nx-conversation-body {
+        flex: 1;
+        min-height: 0;
+        padding-bottom: calc(15px + var(--nx-safe-bottom));
+      }
+
+      .welcome-screen {
+        padding: 20px;
+      }
+
+      .welcome-screen h1 {
+        font-size: clamp(23px, 7vw, 30px);
+      }
+
+      .welcome-screen p {
+        font-size: 13px;
+      }
+
+      .nx-toast-container {
+        top: calc(10px + var(--nx-safe-top));
+      }
+
+      .nx-overlay {
+        padding-top: max(12px, var(--nx-safe-top));
+        padding-bottom: max(12px, var(--nx-safe-bottom));
+      }
+    }
+
+    /* VERY SMALL PHONES */
+
+    @media (max-width: 360px) {
+      .brand-name {
+        font-size: 18px;
+      }
+
+      .brand-logo {
+        width: 39px;
+        height: 39px;
+      }
+
+      .nav-button {
+        font-size: 10px;
+      }
+
+      .nx-chat-avatar {
+        width: 43px;
+        height: 43px;
+      }
+
+      .nx-chat-item {
+        gap: 9px;
+        padding: 8px;
+      }
+
+      .nx-chat-name {
+        font-size: 13px;
+      }
+    }
+
+    /* LANDSCAPE PHONE */
+
+    @media (max-width: 900px) and (orientation: landscape) {
+      .sidebar-header {
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+
+      .brand {
+        margin-bottom: 8px;
+      }
+
+      .brand-logo {
+        width: 34px;
+        height: 34px;
+      }
+
+      .nav-menu {
+        padding-top: 5px;
+        padding-bottom: 5px;
+      }
+
+      .user-bottom {
+        padding-top: 7px;
+        padding-bottom: 7px;
+      }
+
+      .welcome-logo {
+        width: 65px;
+        height: 65px;
+        font-size: 32px;
+        margin-bottom: 12px;
+      }
+
+      .welcome-screen p {
+        margin-top: 7px;
+      }
+    }
+
+    /* DESKTOP POINTER */
+
+    @media (hover: hover) and (pointer: fine) {
+      .nx-chat-item:hover {
+        background: rgba(166,106,232,.09);
+      }
+
+      .nav-button:hover {
+        background: rgba(166,106,232,.1);
+      }
+    }
+
+    /* TOUCH DEVICES */
+
+    @media (hover: none) and (pointer: coarse) {
+      .nx-button,
+      .nav-button,
+      .nx-chat-item,
+      .mobile-menu-button {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      .nx-button:active,
+      .nav-button:active {
+        opacity: .8;
+      }
+    }
+
+    /* REDUCED MOTION */
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+/* =====================================================
+   RESPONSIVE HELPERS
+===================================================== */
+
+P.responsive.isAndroid = function () {
+  return /Android/i.test(navigator.userAgent);
+};
+
+P.responsive.isDesktop = function () {
+  return !this.isAndroid() && window.innerWidth > 700;
+};
+
+P.responsive.getScreenInfo = function () {
+  return {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    mode: this.currentMode,
+    android: this.isAndroid(),
+    desktop: this.isDesktop(),
+    orientation: window.innerWidth > window.innerHeight
+      ? "landscape"
+      : "portrait"
+  };
+};
+
+/* =====================================================
+   START RESPONSIVE SYSTEM
+===================================================== */
+
+P.responsive.init();
+
+P.stage5 = true;
+
+P.events.emit(
+  "responsive:ready",
+  P.responsive.getScreenInfo()
+);
+
+console.log("NEXORA Stage 5 loaded successfully");
+
+/* =========================================================
+   NEXORA — STAGE 6
+   SUPABASE CORE ENGINE
+   Supabase JS v2
+========================================================= */
+
+P.backend = P.backend || {};
+
+P.backend.config = {
+  url: "https://ndehjagaduefndibkybu.supabase.co",
+  anonKey: "sb_publishable_srSTZ__4HALPRYrHGhpgBA_p7Jv0Wj2",
+  sdkUrl: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"
+};
+
+P.backend.state = {
+  initialized: false,
+  loading: false,
+  connected: false,
+  error: null,
+  client: null,
+  session: null,
+  user: null
+};
+
+P.backend.errors = {
+  format(error) {
+    if (!error) return "Неизвестная ошибка";
+
+    return {
+      message: error.message || "Ошибка Supabase",
+      code: error.code || null,
+      details: error.details || null,
+      hint: error.hint || null
+    };
+  },
+
+  handle(error, context) {
+    const formatted = this.format(error);
+
+    console.error(
+      "[NEXORA SUPABASE]",
+      context || "Backend error",
+      formatted
+    );
+
+    P.events.emit("backend:error", {
+      context,
+      error: formatted
+    });
+
+    return formatted;
+  }
+};
+
+/* =========================================================
+   SDK LOADER
+========================================================= */
+
+P.backend.loadSDK = function () {
+  return new Promise((resolve, reject) => {
+    if (
+      window.supabase &&
+      typeof window.supabase.createClient === "function"
+    ) {
+      resolve(window.supabase);
+      return;
+    }
+
+    const existing = document.getElementById(
+      "nexora-supabase-sdk"
+    );
+
+    if (existing) {
+      existing.addEventListener("load", () => {
+        if (
+          window.supabase &&
+          typeof window.supabase.createClient === "function"
+        ) {
+          resolve(window.supabase);
+        } else {
+          reject(new Error("Supabase SDK не найден после загрузки"));
+        }
+      }, { once: true });
+
+      existing.addEventListener("error", () => {
+        reject(new Error("Не удалось загрузить Supabase SDK"));
+      }, { once: true });
+
+      return;
+    }
+
+    const script = document.createElement("script");
+
+    script.id = "nexora-supabase-sdk";
+    script.src = P.backend.config.sdkUrl;
+    script.async = true;
+
+    script.onload = () => {
+      if (
+        window.supabase &&
+        typeof window.supabase.createClient === "function"
+      ) {
+        resolve(window.supabase);
+      } else {
+        reject(new Error("Supabase SDK загрузился некорректно"));
+      }
+    };
+
+    script.onerror = () => {
+      reject(new Error("Ошибка загрузки Supabase SDK"));
+    };
+
+    document.head.appendChild(script);
+  });
+};
+
+/* =========================================================
+   CLIENT INITIALIZATION
+========================================================= */
+
+P.backend.initialize = async function () {
+  if (this.state.initialized && this.state.client) {
+    return this.state.client;
+  }
+
+  if (this.state.loading) {
+    return this.initializationPromise;
+  }
+
+  this.state.loading = true;
+  this.state.error = null;
+
+  this.initializationPromise = (async () => {
+    try {
+      const sdk = await this.loadSDK();
+
+      const client = sdk.createClient(
+        this.config.url,
+        this.config.anonKey,
+        {
+          auth: {
+            autoRefreshToken: true,
+            persistSession: true,
+            detectSessionInUrl: true,
+            flowType: "pkce"
+          },
+
+          global: {
+            headers: {
+              "X-Client-Info": "nexora-messenger/1.0.0"
+            }
+          }
+        }
+      );
+
+      this.state.client = client;
+      P.supabase = client;
+
+      this.state.initialized = true;
+
+      P.events.emit("backend:initialized", {
+        clientReady: true
+      });
+
+      console.log("NEXORA: Supabase client initialized");
+
+      await this.restoreSession();
+
+      return client;
+
+    } catch (error) {
+      this.state.error = this.errors.handle(
+        error,
+        "initialize"
+      );
+
+      this.state.initialized = false;
+
+      throw error;
+
+    } finally {
+      this.state.loading = false;
+    }
+  })();
+
+  return this.initializationPromise;
+};
+
+/* =========================================================
+   SESSION RESTORATION
+========================================================= */
+
+P.backend.restoreSession = async function () {
+  const client = this.state.client;
+
+  if (!client) {
+    throw new Error("Supabase client не инициализирован");
+  }
+
+  try {
+    const { data, error } = await client.auth.getSession();
+
+    if (error) throw error;
+
+    const session = data.session || null;
+
+    this.state.session = session;
+    this.state.user = session ? session.user : null;
+
+    P.events.emit("auth:session-restored", {
+      session,
+      user: this.state.user
+    });
+
+    if (session) {
+      P.events.emit("auth:signed-in", {
+        user: session.user,
+        session
+      });
+    } else {
+      P.events.emit("auth:signed-out");
+    }
+
+    return session;
+
+  } catch (error) {
+    this.errors.handle(error, "restoreSession");
+    throw error;
+  }
+};
+
+/* =========================================================
+   AUTH STATE LISTENER
+========================================================= */
+
+P.backend.listenAuth = function () {
+  if (!this.state.client) {
+    throw new Error("Сначала инициализируй Supabase");
+  }
+
+  if (this.authSubscription) {
+    return this.authSubscription;
+  }
+
+  const { data } = this.state.client.auth.onAuthStateChange(
+    (event, session) => {
+      this.state.session = session || null;
+      this.state.user = session ? session.user : null;
+
+      P.events.emit("auth:state-change", {
+        event,
+        session,
+        user: this.state.user
+      });
+
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        P.events.emit("auth:signed-in", {
+          user: this.state.user,
+          session
+        });
+      }
+
+      if (event === "SIGNED_OUT") {
+        P.events.emit("auth:signed-out");
+      }
+
+      if (event === "USER_UPDATED") {
+        P.events.emit("auth:user-updated", {
+          user: this.state.user
+        });
+      }
+    }
+  );
+
+  this.authSubscription = data.subscription;
+
+  return this.authSubscription;
+};
+
+/* =========================================================
+   AUTH HELPERS
+========================================================= */
+
+P.backend.getUser = async function () {
+  const client = this.state.client;
+
+  if (!client) {
+    throw new Error("Supabase не подключён");
+  }
+
+  const { data, error } = await client.auth.getUser();
+
+  if (error) {
+    this.errors.handle(error, "getUser");
+    throw error;
+  }
+
+  this.state.user = data.user || null;
+
+  return data.user;
+};
+
+P.backend.getSession = async function () {
+  const client = this.state.client;
+
+  if (!client) {
+    throw new Error("Supabase не подключён");
+  }
+
+  const { data, error } = await client.auth.getSession();
+
+  if (error) {
+    this.errors.handle(error, "getSession");
+    throw error;
+  }
+
+  this.state.session = data.session || null;
+
+  return data.session;
+};
+
+P.backend.isAuthenticated = function () {
+  return Boolean(
+    this.state.session &&
+    this.state.session.user
+  );
+};
+
+/* =========================================================
+   DATABASE HELPERS
+========================================================= */
+
+P.backend.from = function (table) {
+  if (!this.state.client) {
+    throw new Error("Supabase не подключён");
+  }
+
+  if (
+    typeof table !== "string" ||
+    !/^[a-zA-Z0-9_]+$/.test(table)
+  ) {
+    throw new Error("Некорректное имя таблицы");
+  }
+
+  return this.state.client.from(table);
+};
+
+P.backend.rpc = async function (functionName, parameters = {}) {
+  if (!this.state.client) {
+    throw new Error("Supabase не подключён");
+  }
+
+  if (
+    typeof functionName !== "string" ||
+    !/^[a-zA-Z0-9_]+$/.test(functionName)
+  ) {
+    throw new Error("Некорректное имя функции");
+  }
+
+  const { data, error } = await this.state.client.rpc(
+    functionName,
+    parameters
+  );
+
+  if (error) {
+    this.errors.handle(error, "rpc:" + functionName);
+    throw error;
+  }
+
+  return data;
+};
+
+/* =========================================================
+   CONNECTION CHECK
+========================================================= */
+
+P.backend.checkConnection = async function () {
+  if (!this.state.client) {
+    return {
+      connected: false,
+      message: "Клиент Supabase не инициализирован"
+    };
+  }
+
+  try {
+    const { error } = await this.state.client.auth.getSession();
+
+    if (error) throw error;
+
+    this.state.connected = true;
+
+    const result = {
+      connected: true,
+      message: "Supabase доступен"
+    };
+
+    P.events.emit("backend:connection-success", result);
+
+    return result;
+
+  } catch (error) {
+    this.state.connected = false;
+
+    const result = {
+      connected: false,
+      message: error.message || "Ошибка соединения"
+    };
+
+    this.errors.handle(error, "checkConnection");
+
+    P.events.emit("backend:connection-failed", result);
+
+    return result;
+  }
+};
+
+/* =========================================================
+   SIGN OUT
+========================================================= */
+
+P.backend.signOut = async function () {
+  if (!this.state.client) {
+    throw new Error("Supabase не подключён");
+  }
+
+  const { error } = await this.state.client.auth.signOut();
+
+  if (error) {
+    this.errors.handle(error, "signOut");
+    throw error;
+  }
+
+  this.state.session = null;
+  this.state.user = null;
+
+  P.events.emit("auth:signed-out");
+
+  return true;
+};
+
+/* =========================================================
+   BACKEND STATUS
+========================================================= */
+
+P.backend.getStatus = function () {
+  return {
+    initialized: this.state.initialized,
+    loading: this.state.loading,
+    connected: this.state.connected,
+    authenticated: this.isAuthenticated(),
+    userId: this.state.user
+      ? this.state.user.id
+      : null,
+    error: this.state.error
+  };
+};
+
+/* =========================================================
+   INITIALIZATION
+========================================================= */
+
+P.stage6 = true;
+
+P.backend.ready = P.backend.initialize()
+  .then(() => {
+    P.backend.listenAuth();
+
+    P.events.emit("backend:ready", {
+      status: P.backend.getStatus()
+    });
+
+    console.log("NEXORA Stage 6 ready");
+
+    return P.backend.checkConnection();
+  })
+  .catch(error => {
+    console.error(
+      "NEXORA backend initialization failed:",
+      error
+    );
+
+    P.events.emit("backend:initialization-failed", {
+      message: error.message
+    });
+
+    return {
+      connected: false,
+      message: error.message
+    };
+  });
+
+console.log("NEXORA Stage 6 loaded");
+
 </script>
 </body>
 </html>

@@ -15393,5 +15393,3474 @@ initializeBackend();
 })();
 </script>
 
+<script>
+/* =========================================================
+   NEXORA — STAGE 23/30
+   SAVED MESSAGES
+   ========================================================= */
+(function () {
+  "use strict";
+
+  if (window.NEXORA_SAVED_MESSAGES_STAGE23) return;
+
+  const P = window.NEXORA || window.P;
+
+  if (!P || !P.messaging || !P.messages || !P.profile) {
+    console.error("[NEXORA Stage 23] Не найдены необходимые модули.");
+    return;
+  }
+
+  window.NEXORA_SAVED_MESSAGES_STAGE23 = true;
+
+  const STORAGE_KEY = "nexora_saved_messages_v1";
+  let saved = loadSaved();
+  let modal = null;
+  let observer = null;
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  function notify(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function loadSaved() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (error) {
+      console.error("[NEXORA Stage 23] Ошибка загрузки:", error);
+      return [];
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      return true;
+    } catch (error) {
+      notify("Не удалось сохранить список сообщений.");
+      return false;
+    }
+  }
+
+  function getCurrentUsername() {
+    return P.profile.get()?.username || "";
+  }
+
+  function getChat(chatId) {
+    return P.messaging.getChat(chatId);
+  }
+
+  function getMessage(chatId, messageId) {
+    return P.messages.getMessages(chatId)
+      .find(message => String(message.id) === String(messageId)) || null;
+  }
+
+  function getChatTitle(chat) {
+    if (!chat) return "Неизвестный чат";
+
+    if (chat.title) return chat.title;
+
+    const me = getCurrentUsername();
+    const other = (chat.participants || []).find(name => name !== me);
+
+    return other ? "@" + other : "Личный чат";
+  }
+
+  function isSaved(chatId, messageId) {
+    return saved.some(item =>
+      item.chatId === chatId &&
+      String(item.messageId) === String(messageId)
+    );
+  }
+
+  function add(chatId, messageId) {
+    if (!chatId || !messageId) return false;
+
+    if (isSaved(chatId, messageId)) {
+      notify("Это сообщение уже сохранено.");
+      return false;
+    }
+
+    const chat = getChat(chatId);
+    const message = getMessage(chatId, messageId);
+
+    if (!chat || !message || message.deleted) {
+      notify("Это сообщение больше недоступно.");
+      return false;
+    }
+
+    const item = {
+      id: "saved_" + Date.now() + "_" +
+        Math.random().toString(36).slice(2, 8),
+      chatId,
+      messageId: String(messageId),
+      text: String(message.text || ""),
+      sender: String(message.sender || ""),
+      createdAt: message.createdAt || new Date().toISOString(),
+      chatTitle: getChatTitle(chat),
+      savedAt: new Date().toISOString()
+    };
+
+    saved.unshift(item);
+
+    if (!persist()) {
+      saved.shift();
+      return false;
+    }
+
+    notify("Сообщение добавлено в сохранённое.");
+    updateSaveButtons();
+    return true;
+  }
+
+  function remove(chatId, messageId) {
+    const index = saved.findIndex(item =>
+      item.chatId === chatId &&
+      String(item.messageId) === String(messageId)
+    );
+
+    if (index < 0) return false;
+
+    const previous = saved[index];
+    saved.splice(index, 1);
+
+    if (!persist()) {
+      saved.splice(index, 0, previous);
+      return false;
+    }
+
+    updateSaveButtons();
+    return true;
+  }
+
+  function getAll() {
+    return saved.map(item => ({ ...item }));
+  }
+
+  function clearAll() {
+    const previous = saved;
+    saved = [];
+
+    if (!persist()) {
+      saved = previous;
+      return false;
+    }
+
+    updateSaveButtons();
+    return true;
+  }
+
+  function updateSaveButtons() {
+    document.querySelectorAll("[data-nx-save-message]").forEach(button => {
+      const article = button.closest("[data-message-id]");
+      if (!article) return;
+
+      const chatId = P.messaging.activeChatId;
+      const messageId = article.dataset.messageId;
+      const active = isSaved(chatId, messageId);
+
+      button.textContent = active ? "★ Сохранено" : "☆ Сохранить";
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function decorateMessages(root) {
+    const scope = root || document;
+
+    scope.querySelectorAll(".nx-message[data-message-id]").forEach(article => {
+      const actions = article.querySelector(".nx-message-actions");
+      if (!actions || actions.querySelector("[data-nx-save-message]")) return;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.nxSaveMessage = "1";
+
+      const messageId = article.dataset.messageId;
+      const active = isSaved(P.messaging.activeChatId, messageId);
+
+      button.textContent = active ? "★ Сохранено" : "☆ Сохранить";
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+
+      actions.appendChild(button);
+    });
+  }
+
+  function closeModal() {
+    if (modal) {
+      modal.remove();
+      modal = null;
+    }
+  }
+
+  function renderModal() {
+    closeModal();
+
+    const items = getAll();
+
+    modal = document.createElement("div");
+    modal.className = "nx-saved-overlay";
+    modal.dataset.nxSavedOverlay = "1";
+
+    modal.innerHTML = `
+      <section class="nx-saved-window">
+        <header class="nx-saved-header">
+          <div>
+            <h2>Сохранённые сообщения</h2>
+            <p>${items.length} сообщений</p>
+          </div>
+          <button type="button" data-nx-saved-close aria-label="Закрыть">✕</button>
+        </header>
+
+        <div class="nx-saved-list">
+          ${items.length ? items.map(item => `
+            <article class="nx-saved-item">
+              <div class="nx-saved-item-top">
+                <strong>${escapeHTML(item.chatTitle)}</strong>
+                <span>${escapeHTML(item.sender ? "@" + item.sender : "")}</span>
+              </div>
+
+              <p>${escapeHTML(item.text || "Текст недоступен")}</p>
+
+              <div class="nx-saved-item-actions">
+                <button type="button"
+                  data-nx-saved-open-chat
+                  data-chat-id="${escapeHTML(item.chatId)}"
+                  data-message-id="${escapeHTML(item.messageId)}">
+                  К сообщению
+                </button>
+
+                <button type="button"
+                  data-nx-saved-remove
+                  data-chat-id="${escapeHTML(item.chatId)}"
+                  data-message-id="${escapeHTML(item.messageId)}">
+                  Удалить
+                </button>
+              </div>
+            </article>
+          `).join("") : `
+            <div class="nx-saved-empty">
+              <span>☆</span>
+              <strong>Пока ничего нет</strong>
+              <p>Сохраняй сообщения из чатов, чтобы быстро находить их здесь.</p>
+            </div>
+          `}
+        </div>
+
+        <footer class="nx-saved-footer">
+          ${items.length ? `
+            <button type="button" data-nx-saved-clear>
+              Очистить всё
+            </button>
+          ` : ""}
+          <button type="button" data-nx-saved-close>Закрыть</button>
+        </footer>
+      </section>
+    `;
+
+    document.body.appendChild(modal);
+  }
+
+  function jumpToMessage(chatId, messageId) {
+    const chat = getChat(chatId);
+
+    if (!chat) {
+      notify("Исходный чат не найден.");
+      return;
+    }
+
+    if (!P.messaging.setActiveChat(chatId)) {
+      notify("Не удалось открыть этот чат.");
+      return;
+    }
+
+    closeModal();
+
+    if (typeof P.router?.navigate === "function") {
+      P.router.navigate("chats");
+    }
+
+    window.setTimeout(() => {
+      const target =
+        document.querySelector('[data-page-content="chats"]') ||
+        document.querySelector("#page-chats") ||
+        document.querySelector("#chats-page");
+
+      if (target && typeof P.messaging.render === "function") {
+        P.messaging.render(target);
+      }
+
+      window.setTimeout(() => {
+        const article = Array.from(
+          document.querySelectorAll(".nx-message[data-message-id]")
+        ).find(node => node.dataset.messageId === String(messageId));
+
+        if (article) {
+          article.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+
+          article.classList.add("nx-saved-highlight");
+
+          window.setTimeout(() => {
+            article.classList.remove("nx-saved-highlight");
+          }, 1800);
+        } else {
+          notify("Сообщение не найдено в открытом чате.");
+        }
+      }, 120);
+    }, 180);
+  }
+
+  function handleClick(event) {
+    const saveButton = event.target.closest("[data-nx-save-message]");
+
+    if (saveButton) {
+      const article = saveButton.closest("[data-message-id]");
+      if (!article) return;
+
+      const chatId = P.messaging.activeChatId;
+      const messageId = article.dataset.messageId;
+
+      if (isSaved(chatId, messageId)) {
+        remove(chatId, messageId);
+        notify("Сообщение удалено из сохранённого.");
+      } else {
+        add(chatId, messageId);
+      }
+
+      updateSaveButtons();
+      return;
+    }
+
+    if (event.target.closest("[data-nx-saved-open]")) {
+      renderModal();
+      return;
+    }
+
+    if (event.target.closest("[data-nx-saved-close]")) {
+      closeModal();
+      return;
+    }
+
+    const removeButton = event.target.closest("[data-nx-saved-remove]");
+
+    if (removeButton) {
+      remove(
+        removeButton.dataset.chatId,
+        removeButton.dataset.messageId
+      );
+      renderModal();
+      notify("Удалено из сохранённого.");
+      return;
+    }
+
+    const openButton = event.target.closest("[data-nx-saved-open-chat]");
+
+    if (openButton) {
+      jumpToMessage(
+        openButton.dataset.chatId,
+        openButton.dataset.messageId
+      );
+      return;
+    }
+
+    if (event.target.closest("[data-nx-saved-clear]")) {
+      if (window.confirm("Удалить все сохранённые сообщения?")) {
+        clearAll();
+        renderModal();
+        notify("Список очищен.");
+      }
+      return;
+    }
+
+    if (event.target.matches("[data-nx-saved-overlay]")) {
+      closeModal();
+    }
+  }
+
+  function addStyles() {
+    if (document.getElementById("nx-saved-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "nx-saved-styles";
+
+    style.textContent = `
+      .nx-saved-overlay {
+        position:fixed;
+        z-index:2000;
+        inset:0;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:16px;
+        background:rgba(0,0,0,.78);
+        backdrop-filter:blur(8px);
+      }
+
+      .nx-saved-window {
+        width:min(620px,100%);
+        max-height:min(80vh,760px);
+        display:flex;
+        flex-direction:column;
+        overflow:hidden;
+        border:1px solid rgba(166,106,232,.28);
+        border-radius:20px;
+        background:#100e19;
+        color:#f6f1ff;
+        box-shadow:0 25px 80px #0009;
+      }
+
+      .nx-saved-header,
+      .nx-saved-footer {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:17px;
+        border-bottom:1px solid rgba(255,255,255,.07);
+      }
+
+      .nx-saved-header h2 {
+        font-size:17px;
+      }
+
+      .nx-saved-header p {
+        margin-top:5px;
+        color:#a99bb9;
+        font-size:11px;
+      }
+
+      .nx-saved-header button,
+      .nx-saved-footer button,
+      .nx-saved-item-actions button {
+        padding:9px 12px;
+        border:1px solid rgba(166,106,232,.25);
+        border-radius:10px;
+        background:rgba(166,106,232,.12);
+        color:#d2aaff;
+        cursor:pointer;
+      }
+
+      .nx-saved-list {
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        overflow:auto;
+        padding:15px;
+      }
+
+      .nx-saved-item {
+        padding:14px;
+        border:1px solid rgba(255,255,255,.08);
+        border-radius:13px;
+        background:#171322;
+      }
+
+      .nx-saved-item-top {
+        display:flex;
+        justify-content:space-between;
+        gap:10px;
+        font-size:12px;
+      }
+
+      .nx-saved-item-top span {
+        color:#b99bd8;
+      }
+
+      .nx-saved-item p {
+        margin-top:10px;
+        color:#e7dff1;
+        font-size:13px;
+        line-height:1.55;
+        white-space:pre-wrap;
+        overflow-wrap:anywhere;
+      }
+
+      .nx-saved-item-actions {
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        margin-top:13px;
+      }
+
+      .nx-saved-footer {
+        border-top:1px solid rgba(255,255,255,.07);
+        border-bottom:0;
+      }
+
+      .nx-saved-empty {
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        gap:9px;
+        padding:35px 15px;
+        text-align:center;
+      }
+
+      .nx-saved-empty span {
+        color:#d2aaff;
+        font-size:35px;
+      }
+
+      .nx-saved-empty p {
+        max-width:330px;
+        color:#a99bb9;
+        font-size:12px;
+        line-height:1.5;
+      }
+
+      .nx-saved-highlight {
+        outline:2px solid #d2aaff !important;
+        box-shadow:0 0 25px rgba(166,106,232,.35);
+        transition:outline .2s ease;
+      }
+
+      @media(max-width:500px) {
+        .nx-saved-window {
+          max-height:86vh;
+        }
+        .nx-saved-item-top {
+          flex-direction:column;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function addNavigationButton() {
+    const nav = document.querySelector("#sidebarNav");
+    if (!nav || nav.querySelector("[data-nx-saved-open]")) return;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nav-item";
+    button.dataset.nxSavedOpen = "1";
+    button.innerHTML = `
+      <span class="nav-icon">☆</span>
+      <span class="nav-text">Сохранённое</span>
+    `;
+
+    nav.appendChild(button);
+  }
+
+  function initialize() {
+    addStyles();
+    addNavigationButton();
+
+    document.addEventListener("click", handleClick);
+
+    decorateMessages(document);
+
+    observer = new MutationObserver(records => {
+      for (const record of records) {
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === 1) decorateMessages(node);
+        });
+      }
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
+    P.savedMessages = {
+      initialized: true,
+      add,
+      remove,
+      isSaved,
+      getAll,
+      clearAll,
+      render: renderModal,
+      jumpToMessage
+    };
+
+    window.NEXORA_SAVED_MESSAGES = P.savedMessages;
+    P.stage23 = true;
+
+    console.info("[NEXORA Stage 23] Saved messages ready.");
+  }
+
+  initialize();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 24/30
+   NFT COLLECTION ENGINE
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+  if (!P || P.stage24 || !P.profile) return;
+
+  const STORAGE = "nexora_nft_collection_v1";
+  const HISTORY = "nexora_nft_transactions_v1";
+
+  const catalog = [
+    {id:"cosmic_stranger",name:"Космический странник",emoji:"🪐",rarity:"rare",description:"Путешественник между далёкими мирами."},
+    {id:"moon_guardian",name:"Лунный хранитель",emoji:"🌙",rarity:"epic",description:"Хранитель ночного света."},
+    {id:"dark_guardian",name:"Тёмный страж",emoji:"🛡️",rarity:"rare",description:"Символ защиты и силы."},
+    {id:"raven_night",name:"Ворон ночи",emoji:"🐦‍⬛",rarity:"epic",description:"Посланник загадочного мира."},
+    {id:"royal_seal",name:"Королевская печать",emoji:"👑",rarity:"legendary",description:"Знак особого статуса."},
+    {id:"golden_phoenix",name:"Золотой феникс",emoji:"🔥",rarity:"epic",description:"Символ обновления."},
+    {id:"forest_spirit",name:"Лесной дух",emoji:"🌿",rarity:"uncommon",description:"Дух древнего леса."},
+    {id:"emerald_dragon",name:"Изумрудный дракон",emoji:"🐉",rarity:"legendary",description:"Редкий хранитель сокровищ."},
+    {id:"cigar",name:"Сигара",emoji:"🚬",rarity:"rare",description:"Коллекционный предмет NEXORA."},
+    {id:"pepe",name:"Пепе",emoji:"🐸",rarity:"epic",description:"Коллекционный персонаж."},
+    {id:"jester_hat",name:"Шапка шута",emoji:"🎭",rarity:"legendary",description:"Особый коллекционный аксессуар."}
+  ];
+
+  const rarityNames = {
+    common:"Обычный",
+    uncommon:"Необычный",
+    rare:"Редкий",
+    epic:"Эпический",
+    legendary:"Легендарный"
+  };
+
+  function read(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  let items = read(STORAGE);
+  let history = read(HISTORY);
+  let activeTab = "owned";
+  let activeItem = null;
+
+  function write() {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(items));
+      localStorage.setItem(HISTORY, JSON.stringify(history));
+      return true;
+    } catch (error) {
+      toast("Не удалось сохранить коллекцию.");
+      return false;
+    }
+  }
+
+  function toast(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[char]);
+  }
+
+  function getCatalogItem(id) {
+    return catalog.find(item => item.id === id) || null;
+  }
+
+  function getOwned() {
+    return items.map(item => ({...item}));
+  }
+
+  function getHistory() {
+    return history.map(item => ({...item}));
+  }
+
+  function getStatistics() {
+    const counts = {};
+    Object.keys(rarityNames).forEach(key => counts[key] = 0);
+
+    items.forEach(item => {
+      if (counts[item.rarity] !== undefined) counts[item.rarity]++;
+    });
+
+    return {
+      total:items.length,
+      unique:new Set(items.map(item => item.catalogId)).size,
+      rarity:counts
+    };
+  }
+
+  function add(catalogId, options) {
+    const definition = getCatalogItem(catalogId);
+    if (!definition) return false;
+
+    const opts = options || {};
+    const item = {
+      id:"nft_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
+      catalogId:definition.id,
+      name:definition.name,
+      emoji:definition.emoji,
+      rarity:definition.rarity,
+      description:definition.description,
+      serial:items.filter(x => x.catalogId === catalogId).length + 1,
+      acquiredAt:new Date().toISOString(),
+      source:String(opts.source || "local")
+    };
+
+    items.unshift(item);
+    history.unshift({
+      id:"tx_" + Date.now(),
+      type:"received",
+      itemId:item.id,
+      name:item.name,
+      date:new Date().toISOString()
+    });
+
+    if (!write()) {
+      items.shift();
+      history.shift();
+      return false;
+    }
+
+    render();
+    return item;
+  }
+
+  function remove(itemId) {
+    const index = items.findIndex(item => item.id === itemId);
+    if (index < 0) return false;
+
+    const removed = items.splice(index, 1)[0];
+
+    history.unshift({
+      id:"tx_" + Date.now(),
+      type:"removed",
+      itemId:removed.id,
+      name:removed.name,
+      date:new Date().toISOString()
+    });
+
+    if (!write()) {
+      items.splice(index, 0, removed);
+      history.shift();
+      return false;
+    }
+
+    render();
+    return true;
+  }
+
+  function showDetails(itemId) {
+    const item = items.find(x => x.id === itemId);
+    if (!item) return;
+
+    activeItem = item.id;
+
+    const old = document.getElementById("nx-nft-detail");
+    if (old) old.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "nx-nft-detail";
+    overlay.className = "nx-nft-overlay";
+
+    overlay.innerHTML = `
+      <section class="nx-nft-detail-card">
+        <button type="button" class="nx-nft-close" data-nx-nft-close>✕</button>
+        <div class="nx-nft-art">${escape(item.emoji)}</div>
+        <span class="nx-nft-rarity rarity-${escape(item.rarity)}">
+          ${escape(rarityNames[item.rarity] || item.rarity)}
+        </span>
+        <h2>${escape(item.name)}</h2>
+        <p>${escape(item.description)}</p>
+        <div class="nx-nft-detail-info">
+          <span>Серия</span><strong>#${item.serial}</strong>
+          <span>Получен</span><strong>${new Date(item.acquiredAt).toLocaleDateString()}</strong>
+        </div>
+      </section>
+    `;
+
+    document.body.appendChild(overlay);
+  }
+
+  function renderCard(item) {
+    return `
+      <button type="button" class="nx-nft-card"
+        data-nx-nft-details="${escape(item.id)}">
+        <span class="nx-nft-art">${escape(item.emoji)}</span>
+        <strong>${escape(item.name)}</strong>
+        <span class="nx-nft-rarity rarity-${escape(item.rarity)}">
+          ${escape(rarityNames[item.rarity] || item.rarity)}
+        </span>
+        <small>Экземпляр #${item.serial || 1}</small>
+      </button>
+    `;
+  }
+
+  function render() {
+    const container =
+      document.querySelector('[data-page-content="nft"]') ||
+      document.querySelector("#page-nft") ||
+      document.querySelector("#nft-page");
+
+    if (!container) return;
+
+    const stats = getStatistics();
+
+    let content = "";
+
+    if (activeTab === "owned") {
+      content = items.length
+        ? `<div class="nx-nft-grid">${items.map(renderCard).join("")}</div>`
+        : `<div class="nx-nft-empty"><span>◇</span><strong>Коллекция пуста</strong><p>Здесь появятся твои NFT.</p></div>`;
+    }
+
+    if (activeTab === "catalog") {
+      content = `<div class="nx-nft-grid">${catalog.map(item => `
+        <article class="nx-nft-card nx-nft-catalog-card">
+          <span class="nx-nft-art">${escape(item.emoji)}</span>
+          <strong>${escape(item.name)}</strong>
+          <span class="nx-nft-rarity rarity-${escape(item.rarity)}">
+            ${escape(rarityNames[item.rarity])}
+          </span>
+          <small>${escape(item.description)}</small>
+        </article>
+      `).join("")}</div>`;
+    }
+
+    if (activeTab === "history") {
+      content = history.length
+        ? `<div class="nx-nft-history">${history.map(entry => `
+          <article>
+            <strong>${escape(entry.name)}</strong>
+            <span>${entry.type === "received" ? "Получен" : "Удалён"}</span>
+            <small>${new Date(entry.date).toLocaleString()}</small>
+          </article>
+        `).join("")}</div>`
+        : `<div class="nx-nft-empty">История пока пуста.</div>`;
+    }
+
+    container.innerHTML = `
+      <section class="nx-nft-section">
+        <header class="nx-nft-heading">
+          <div>
+            <span class="nx-nft-kicker">NEXORA DIGITAL ASSETS</span>
+            <h2>Моя NFT-коллекция</h2>
+            <p>Твои цифровые предметы и коллекционные экземпляры</p>
+          </div>
+        </header>
+
+        <div class="nx-nft-stats">
+          <article><strong>${stats.total}</strong><span>Всего NFT</span></article>
+          <article><strong>${stats.unique}</strong><span>Уникальных</span></article>
+          <article><strong>${stats.rarity.legendary}</strong><span>Легендарных</span></article>
+        </div>
+
+        <nav class="nx-nft-tabs">
+          <button data-nx-nft-tab="owned" class="${activeTab === "owned" ? "active" : ""}">Коллекция</button>
+          <button data-nx-nft-tab="catalog" class="${activeTab === "catalog" ? "active" : ""}">Каталог</button>
+          <button data-nx-nft-tab="history" class="${activeTab === "history" ? "active" : ""}">История</button>
+        </nav>
+
+        ${content}
+      </section>
+    `;
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest("[data-nx-nft-tab]");
+    if (tab) {
+      activeTab = tab.dataset.nxNftTab;
+      render();
+      return;
+    }
+
+    const details = event.target.closest("[data-nx-nft-details]");
+    if (details) {
+      showDetails(details.dataset.nxNftDetails);
+      return;
+    }
+
+    if (event.target.closest("[data-nx-nft-close]") ||
+        event.target.id === "nx-nft-detail") {
+      const overlay = document.getElementById("nx-nft-detail");
+      if (overlay) overlay.remove();
+    }
+  }
+
+  function addStyles() {
+    if (document.getElementById("nx-nft-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "nx-nft-styles";
+    style.textContent = `
+      .nx-nft-section{color:#f4edff;padding:18px}
+      .nx-nft-kicker{font-size:10px;letter-spacing:2px;color:#b78be9}
+      .nx-nft-heading h2{font-size:23px;margin:8px 0}
+      .nx-nft-heading p{font-size:12px;color:#a99bb9}
+      .nx-nft-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+      .nx-nft-stats article{background:#171322;border:1px solid #ffffff12;border-radius:13px;padding:14px}
+      .nx-nft-stats strong,.nx-nft-stats span{display:block}
+      .nx-nft-stats strong{font-size:22px;color:#d2aaff}
+      .nx-nft-stats span{font-size:10px;color:#aaa;margin-top:5px}
+      .nx-nft-tabs{display:flex;gap:8px;overflow:auto;margin:15px 0}
+      .nx-nft-tabs button{border:1px solid #a66ae844;border-radius:10px;padding:10px 15px;background:#171322;color:#cbb6e8;white-space:nowrap}
+      .nx-nft-tabs button.active{background:#603c83;color:white}
+      .nx-nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}
+      .nx-nft-card{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;padding:16px 10px;border:1px solid #ffffff12;border-radius:15px;background:#171322;color:#f5edff;text-align:center}
+      button.nx-nft-card{cursor:pointer}
+      .nx-nft-art{display:grid;place-items:center;width:75px;height:75px;border-radius:18px;background:linear-gradient(145deg,#332044,#171322);font-size:38px}
+      .nx-nft-card strong{font-size:12px}
+      .nx-nft-card small{font-size:10px;color:#a99bb9;line-height:1.4}
+      .nx-nft-rarity{font-size:10px;padding:5px 9px;border-radius:20px;background:#ffffff12;color:#d2aaff}
+      .rarity-legendary{color:#f3cb70;background:#f3cb7018}
+      .rarity-epic{color:#c69aff;background:#a66ae822}
+      .rarity-rare{color:#83c9ff;background:#83c9ff18}
+      .rarity-uncommon{color:#8ee0b0;background:#8ee0b018}
+      .nx-nft-empty{padding:45px 15px;text-align:center;color:#aaa}
+      .nx-nft-empty span{display:block;font-size:42px;color:#d2aaff}
+      .nx-nft-empty strong{display:block;margin:10px;color:#eee}
+      .nx-nft-overlay{position:fixed;inset:0;z-index:2100;background:#000b;display:grid;place-items:center;padding:18px}
+      .nx-nft-detail-card{position:relative;width:min(380px,100%);padding:25px;border:1px solid #a66ae855;border-radius:20px;background:#100e19;color:#f5edff;text-align:center}
+      .nx-nft-detail-card .nx-nft-art{width:125px;height:125px;margin:20px auto;font-size:65px}
+      .nx-nft-detail-card h2{margin:15px 0 8px}
+      .nx-nft-detail-card p{color:#b6a9c5;font-size:13px;line-height:1.5}
+      .nx-nft-close{position:absolute;right:15px;top:15px;border:0;background:transparent;color:#fff;font-size:19px}
+      .nx-nft-detail-info{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;text-align:left;font-size:12px}
+      .nx-nft-detail-info span{color:#a99bb9}
+      .nx-nft-history{display:flex;flex-direction:column;gap:9px}
+      .nx-nft-history article{display:grid;grid-template-columns:1fr auto;gap:6px;padding:14px;background:#171322;border-radius:12px}
+      .nx-nft-history span,.nx-nft-history small{color:#b99bd8;font-size:11px}
+      .nx-nft-history small{grid-column:1/-1;color:#998ba8}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function initialize() {
+    addStyles();
+    document.addEventListener("click", handleClick);
+
+    P.nft = {
+      catalog,
+      add,
+      remove,
+      getOwned,
+      getHistory,
+      getStatistics,
+      showDetails,
+      render
+    };
+
+    window.NEXORA_NFT = P.nft;
+    P.stage24 = true;
+
+    render();
+
+    console.info("[NEXORA Stage 24] NFT collection ready.");
+  }
+
+  initialize();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 25/30
+   NFT DETAILS & STATISTICS
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+
+  if (!P || !P.nft || P.stage25) return;
+
+  const NFT = P.nft;
+  const STYLE_ID = "nx-nft-detail-styles";
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function getStatistics() {
+    const owned = NFT.getOwned();
+    const counts = {};
+
+    owned.forEach(item => {
+      counts[item.catalogId] = (counts[item.catalogId] || 0) + 1;
+    });
+
+    const rarities = {
+      common:0,
+      uncommon:0,
+      rare:0,
+      epic:0,
+      legendary:0
+    };
+
+    owned.forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(rarities, item.rarity)) {
+        rarities[item.rarity]++;
+      }
+    });
+
+    return {
+      total:owned.length,
+      unique:Object.keys(counts).length,
+      duplicates:owned.length - Object.keys(counts).length,
+      rarities,
+      counts
+    };
+  }
+
+  function getDuplicates() {
+    const stats = getStatistics();
+
+    return Object.entries(stats.counts)
+      .filter(([, count]) => count > 1)
+      .map(([catalogId, count]) => ({
+        catalogId,
+        count,
+        items:NFT.getOwned().filter(item => item.catalogId === catalogId)
+      }));
+  }
+
+  function getItemDetails(itemId) {
+    const item = NFT.getOwned().find(x => x.id === itemId);
+    if (!item) return null;
+
+    const same = NFT.getOwned().filter(
+      x => x.catalogId === item.catalogId
+    );
+
+    return {
+      ...item,
+      copies:same.length,
+      isDuplicate:same.length > 1,
+      firstAcquired:same
+        .map(x => x.acquiredAt)
+        .sort()[0]
+    };
+  }
+
+  function renderDetails(itemId) {
+    const item = getItemDetails(itemId);
+    if (!item) return;
+
+    const old = document.getElementById("nx-nft-enhanced-detail");
+    if (old) old.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "nx-nft-enhanced-detail";
+    overlay.className = "nx-nft-enhanced-overlay";
+
+    overlay.innerHTML = `
+      <section class="nx-nft-enhanced-card">
+        <button type="button" class="nx-nft-enhanced-close"
+          data-nx-nft-enhanced-close>✕</button>
+
+        <span class="nx-nft-enhanced-label">NEXORA COLLECTIBLE</span>
+        <div class="nx-nft-enhanced-art">${escape(item.emoji)}</div>
+
+        <span class="nx-nft-rarity rarity-${escape(item.rarity)}">
+          ${escape(item.rarity)}
+        </span>
+
+        <h2>${escape(item.name)}</h2>
+        <p>${escape(item.description)}</p>
+
+        <div class="nx-nft-enhanced-info">
+          <div><span>Серийный номер</span><strong>#${item.serial}</strong></div>
+          <div><span>Экземпляров</span><strong>${item.copies}</strong></div>
+          <div><span>Редкость</span><strong>${escape(item.rarity)}</strong></div>
+          <div><span>Дата получения</span><strong>${new Date(item.acquiredAt).toLocaleDateString()}</strong></div>
+        </div>
+
+        ${item.isDuplicate ? `
+          <div class="nx-nft-enhanced-duplicate">
+            В коллекции есть ещё ${item.copies - 1} экземпляр(а) этого предмета.
+          </div>
+        ` : ""}
+      </section>
+    `;
+
+    document.body.appendChild(overlay);
+  }
+
+  function enhanceOwnedCards() {
+    const container =
+      document.querySelector('[data-page-content="nft"]') ||
+      document.querySelector("#page-nft") ||
+      document.querySelector("#nft-page");
+
+    if (!container) return;
+
+    container.querySelectorAll("[data-nx-nft-details]").forEach(card => {
+      if (card.dataset.nxEnhanced === "1") return;
+
+      card.dataset.nxEnhanced = "1";
+      card.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        renderDetails(card.dataset.nxNftDetails);
+      });
+    });
+  }
+
+  function addStatistics() {
+    const container =
+      document.querySelector('[data-page-content="nft"]') ||
+      document.querySelector("#page-nft") ||
+      document.querySelector("#nft-page");
+
+    if (!container || container.querySelector("#nx-nft-extra-statistics")) {
+      return;
+    }
+
+    const stats = getStatistics();
+    const section = document.createElement("section");
+
+    section.id = "nx-nft-extra-statistics";
+    section.className = "nx-nft-extra-statistics";
+
+    section.innerHTML = `
+      <div class="nx-nft-extra-heading">
+        <strong>Аналитика коллекции</strong>
+        <span>${stats.unique} уникальных предметов</span>
+      </div>
+
+      <div class="nx-nft-extra-grid">
+        <article>
+          <strong>${stats.duplicates}</strong>
+          <span>Повторных экземпляров</span>
+        </article>
+        <article>
+          <strong>${stats.rarities.legendary}</strong>
+          <span>Легендарных</span>
+        </article>
+        <article>
+          <strong>${stats.rarities.epic}</strong>
+          <span>Эпических</span>
+        </article>
+        <article>
+          <strong>${stats.rarities.rare}</strong>
+          <span>Редких</span>
+        </article>
+      </div>
+
+      ${getDuplicates().length ? `
+        <div class="nx-nft-extra-duplicates">
+          <strong>Повторяющиеся NFT</strong>
+          ${getDuplicates().map(group => {
+            const item = group.items[0];
+            return `
+              <div>
+                <span>${escape(item.emoji)} ${escape(item.name)}</span>
+                <b>×${group.count}</b>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+    `;
+
+    const tabs = container.querySelector(".nx-nft-tabs");
+
+    if (tabs) tabs.insertAdjacentElement("afterend", section);
+    else container.appendChild(section);
+  }
+
+  function addStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+
+    style.textContent = `
+      .nx-nft-extra-statistics {
+        margin:15px 0;
+        padding:15px;
+        border:1px solid rgba(166,106,232,.2);
+        border-radius:15px;
+        background:#151120;
+        color:#f5edff;
+      }
+
+      .nx-nft-extra-heading {
+        display:flex;
+        justify-content:space-between;
+        gap:10px;
+        flex-wrap:wrap;
+        margin-bottom:13px;
+      }
+
+      .nx-nft-extra-heading span {
+        color:#b99bd8;
+        font-size:11px;
+      }
+
+      .nx-nft-extra-grid {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:9px;
+      }
+
+      .nx-nft-extra-grid article {
+        padding:12px;
+        border-radius:11px;
+        background:#20182c;
+      }
+
+      .nx-nft-extra-grid strong,
+      .nx-nft-extra-grid span {
+        display:block;
+      }
+
+      .nx-nft-extra-grid strong {
+        color:#d2aaff;
+        font-size:20px;
+      }
+
+      .nx-nft-extra-grid span {
+        margin-top:4px;
+        color:#a99bb9;
+        font-size:10px;
+      }
+
+      .nx-nft-extra-duplicates {
+        margin-top:15px;
+        padding-top:12px;
+        border-top:1px solid #ffffff12;
+      }
+
+      .nx-nft-extra-duplicates > strong {
+        display:block;
+        margin-bottom:9px;
+        font-size:12px;
+      }
+
+      .nx-nft-extra-duplicates div {
+        display:flex;
+        justify-content:space-between;
+        padding:7px 0;
+        color:#d9c8ec;
+        font-size:12px;
+      }
+
+      .nx-nft-enhanced-overlay {
+        position:fixed;
+        inset:0;
+        z-index:2200;
+        display:grid;
+        place-items:center;
+        padding:16px;
+        background:#000c;
+        backdrop-filter:blur(8px);
+      }
+
+      .nx-nft-enhanced-card {
+        position:relative;
+        width:min(410px,100%);
+        padding:25px;
+        border:1px solid #a66ae866;
+        border-radius:22px;
+        background:#100e19;
+        color:#f6efff;
+        text-align:center;
+        box-shadow:0 25px 80px #0009;
+      }
+
+      .nx-nft-enhanced-close {
+        position:absolute;
+        top:13px;
+        right:15px;
+        border:0;
+        background:transparent;
+        color:#eee;
+        font-size:20px;
+        cursor:pointer;
+      }
+
+      .nx-nft-enhanced-label {
+        color:#bd9ce5;
+        font-size:10px;
+        letter-spacing:2px;
+      }
+
+      .nx-nft-enhanced-art {
+        display:grid;
+        place-items:center;
+        width:125px;
+        height:125px;
+        margin:20px auto;
+        border-radius:24px;
+        background:linear-gradient(145deg,#38234d,#171322);
+        font-size:65px;
+      }
+
+      .nx-nft-enhanced-card h2 {
+        margin:14px 0 8px;
+        font-size:21px;
+      }
+
+      .nx-nft-enhanced-card p {
+        color:#b8a9c8;
+        font-size:12px;
+        line-height:1.6;
+      }
+
+      .nx-nft-enhanced-info {
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+        margin-top:20px;
+        text-align:left;
+      }
+
+      .nx-nft-enhanced-info div {
+        padding:11px;
+        border-radius:10px;
+        background:#1b1525;
+      }
+
+      .nx-nft-enhanced-info span,
+      .nx-nft-enhanced-info strong {
+        display:block;
+      }
+
+      .nx-nft-enhanced-info span {
+        margin-bottom:6px;
+        color:#a99bb9;
+        font-size:10px;
+      }
+
+      .nx-nft-enhanced-info strong {
+        font-size:12px;
+        overflow-wrap:anywhere;
+      }
+
+      .nx-nft-enhanced-duplicate {
+        margin-top:13px;
+        padding:10px;
+        border-radius:10px;
+        background:#a66ae822;
+        color:#d2aaff;
+        font-size:11px;
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function handleClick(event) {
+    if (event.target.closest("[data-nx-nft-enhanced-close]") ||
+        event.target.id === "nx-nft-enhanced-detail") {
+      const overlay = document.getElementById("nx-nft-enhanced-detail");
+      if (overlay) overlay.remove();
+    }
+  }
+
+  function install() {
+    addStyles();
+
+    document.addEventListener("click", handleClick);
+
+    const previousRender = NFT.render;
+
+    NFT.render = function () {
+      const result = previousRender.apply(this, arguments);
+      addStatistics();
+      enhanceOwnedCards();
+      return result;
+    };
+
+    NFT.getStatistics = getStatistics;
+    NFT.getDuplicates = getDuplicates;
+    NFT.getItemDetails = getItemDetails;
+    NFT.renderDetails = renderDetails;
+
+    P.stage25 = true;
+
+    NFT.render();
+
+    console.info("[NEXORA Stage 25] NFT details ready.");
+  }
+
+  install();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 26/30
+   GIFTS SYSTEM
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+
+  if (!P || P.stage26 || !P.profile) return;
+
+  const STORAGE = "nexora_gifts_v1";
+  const HISTORY = "nexora_gifts_history_v1";
+
+  const catalog = [
+    {id:"rose",name:"Роза",emoji:"🌹",description:"Знак внимания"},
+    {id:"heart",name:"Сердце",emoji:"💜",description:"Тёплый подарок"},
+    {id:"star",name:"Звезда",emoji:"⭐",description:"Особое признание"},
+    {id:"crown",name:"Корона",emoji:"👑",description:"Королевский подарок"},
+    {id:"crystal",name:"Кристалл",emoji:"💎",description:"Редкий символ"},
+    {id:"rocket",name:"Ракета",emoji:"🚀",description:"Подарок для смелых"}
+  ];
+
+  function read(key) {
+    try {
+      const result = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(result) ? result : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  let gifts = read(STORAGE);
+  let history = read(HISTORY);
+  let activeTab = "catalog";
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function toast(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(gifts));
+      localStorage.setItem(HISTORY, JSON.stringify(history));
+      return true;
+    } catch (error) {
+      toast("Не удалось сохранить данные подарков.");
+      return false;
+    }
+  }
+
+  function getUsername() {
+    return String(P.profile.get()?.username || "").trim();
+  }
+
+  function getCatalogItem(id) {
+    return catalog.find(item => item.id === id) || null;
+  }
+
+  function createDraft(catalogId, receiver) {
+    const item = getCatalogItem(catalogId);
+    const target = String(receiver || "").trim().replace(/^@/, "");
+
+    if (!item || !target) {
+      toast("Укажи получателя и выбери подарок.");
+      return null;
+    }
+
+    return {
+      catalogId:item.id,
+      receiver:target,
+      name:item.name,
+      emoji:item.emoji,
+      description:item.description
+    };
+  }
+
+  function send(catalogId, receiver, message) {
+    const draft = createDraft(catalogId, receiver);
+    if (!draft) return false;
+
+    const sender = getUsername();
+
+    if (!sender) {
+      toast("Сначала настрой профиль.");
+      return false;
+    }
+
+    if (sender.toLowerCase() === draft.receiver.toLowerCase()) {
+      toast("Нельзя отправить подарок самому себе.");
+      return false;
+    }
+
+    const record = {
+      id:"gift_" + Date.now() + "_" + Math.random().toString(36).slice(2,7),
+      ...draft,
+      sender,
+      message:String(message || "").slice(0,240),
+      status:"pending_server",
+      createdAt:new Date().toISOString()
+    };
+
+    gifts.unshift(record);
+    history.unshift({
+      id:record.id,
+      type:"sent",
+      name:record.name,
+      receiver:record.receiver,
+      date:record.createdAt
+    });
+
+    if (!save()) {
+      gifts.shift();
+      history.shift();
+      return false;
+    }
+
+    toast("Заявка на подарок сохранена на этом устройстве.");
+    render();
+    return record;
+  }
+
+  function getSent() {
+    const username = getUsername().toLowerCase();
+    return gifts.filter(item => item.sender.toLowerCase() === username);
+  }
+
+  function getReceived() {
+    const username = getUsername().toLowerCase();
+    return gifts.filter(item => item.receiver.toLowerCase() === username);
+  }
+
+  function getHistory() {
+    return history.map(item => ({...item}));
+  }
+
+  function renderCatalog() {
+    return `
+      <div class="nx-gifts-grid">
+        ${catalog.map(item => `
+          <article class="nx-gift-card">
+            <div class="nx-gift-art">${escape(item.emoji)}</div>
+            <strong>${escape(item.name)}</strong>
+            <span>${escape(item.description)}</span>
+            <button type="button" data-nx-gift-select="${escape(item.id)}">
+              Выбрать
+            </button>
+          </article>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function renderList(items, incoming) {
+    if (!items.length) {
+      return `<div class="nx-gifts-empty">Здесь пока нет подарков.</div>`;
+    }
+
+    return `
+      <div class="nx-gifts-list">
+        ${items.map(item => `
+          <article class="nx-gift-row">
+            <div class="nx-gift-row-art">${escape(item.emoji)}</div>
+            <div class="nx-gift-row-info">
+              <strong>${escape(item.name)}</strong>
+              <span>${incoming ? "От: @" + escape(item.sender) : "Кому: @" + escape(item.receiver)}</span>
+              ${item.message ? `<p>${escape(item.message)}</p>` : ""}
+              <small>${new Date(item.createdAt).toLocaleString()}</small>
+            </div>
+            <span class="nx-gift-status">
+              ${item.status === "pending_server" ? "Ожидает сервера" : escape(item.status)}
+            </span>
+          </article>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      return `<div class="nx-gifts-empty">История пока пуста.</div>`;
+    }
+
+    return `
+      <div class="nx-gifts-list">
+        ${history.map(item => `
+          <article class="nx-gift-row">
+            <div class="nx-gift-row-info">
+              <strong>${escape(item.name)}</strong>
+              <span>${item.type === "sent" ? "Отправлен" : "Получен"}</span>
+              <small>${new Date(item.date).toLocaleString()}</small>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function render() {
+    const container =
+      document.querySelector('[data-page-content="gifts"]') ||
+      document.querySelector("#page-gifts") ||
+      document.querySelector("#gifts-page");
+
+    if (!container) return;
+
+    let content = "";
+
+    if (activeTab === "catalog") content = renderCatalog();
+    if (activeTab === "received") content = renderList(getReceived(), true);
+    if (activeTab === "sent") content = renderList(getSent(), false);
+    if (activeTab === "history") content = renderHistory();
+
+    container.innerHTML = `
+      <section class="nx-gifts-section">
+        <header class="nx-gifts-heading">
+          <span>NEXORA SOCIAL</span>
+          <h2>Подарки</h2>
+          <p>Делись приятными моментами с другими пользователями</p>
+        </header>
+
+        <div class="nx-gifts-stats">
+          <article><strong>${getReceived().length}</strong><span>Получено</span></article>
+          <article><strong>${getSent().length}</strong><span>Отправлено</span></article>
+        </div>
+
+        <nav class="nx-gifts-tabs">
+          <button data-nx-gift-tab="catalog" class="${activeTab === "catalog" ? "active" : ""}">Каталог</button>
+          <button data-nx-gift-tab="received" class="${activeTab === "received" ? "active" : ""}">Полученные</button>
+          <button data-nx-gift-tab="sent" class="${activeTab === "sent" ? "active" : ""}">Отправленные</button>
+          <button data-nx-gift-tab="history" class="${activeTab === "history" ? "active" : ""}">История</button>
+        </nav>
+
+        ${content}
+      </section>
+    `;
+  }
+
+  function openSendDialog(catalogId) {
+    const item = getCatalogItem(catalogId);
+    if (!item) return;
+
+    const old = document.getElementById("nx-gift-dialog");
+    if (old) old.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "nx-gift-dialog";
+    overlay.className = "nx-gift-overlay";
+
+    overlay.innerHTML = `
+      <form class="nx-gift-dialog">
+        <button type="button" class="nx-gift-close" data-nx-gift-close>✕</button>
+        <div class="nx-gift-dialog-art">${escape(item.emoji)}</div>
+        <h2>${escape(item.name)}</h2>
+        <label>Имя получателя</label>
+        <input name="receiver" maxlength="32" placeholder="username" required>
+        <label>Сообщение</label>
+        <textarea name="message" maxlength="240" placeholder="Напиши пожелание..."></textarea>
+        <button type="submit">Создать заявку</button>
+        <small>Пока это локальная заявка, не доставка другому пользователю.</small>
+      </form>
+    `;
+
+    document.body.appendChild(overlay);
+
+    overlay.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+
+      const form = event.currentTarget;
+      const receiver = form.elements.receiver.value;
+      const message = form.elements.message.value;
+
+      const result = send(catalogId, receiver, message);
+
+      if (result) overlay.remove();
+    });
+  }
+
+  function addStyles() {
+    if (document.getElementById("nx-gifts-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "nx-gifts-styles";
+
+    style.textContent = `
+      .nx-gifts-section{padding:18px;color:#f5edff}
+      .nx-gifts-heading>span{font-size:10px;letter-spacing:2px;color:#b78be9}
+      .nx-gifts-heading h2{margin:8px 0;font-size:24px}
+      .nx-gifts-heading p{color:#a99bb9;font-size:12px}
+      .nx-gifts-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:20px 0}
+      .nx-gifts-stats article{padding:14px;border:1px solid #ffffff12;border-radius:13px;background:#171322}
+      .nx-gifts-stats strong,.nx-gifts-stats span{display:block}
+      .nx-gifts-stats strong{font-size:22px;color:#d2aaff}
+      .nx-gifts-stats span{margin-top:5px;font-size:10px;color:#aaa}
+      .nx-gifts-tabs{display:flex;gap:7px;overflow:auto;margin:15px 0}
+      .nx-gifts-tabs button{padding:9px 12px;border:1px solid #a66ae844;border-radius:10px;background:#171322;color:#cbb6e8;white-space:nowrap}
+      .nx-gifts-tabs button.active{background:#603c83;color:white}
+      .nx-gifts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}
+      .nx-gift-card{display:flex;align-items:center;flex-direction:column;gap:9px;padding:15px 10px;border:1px solid #ffffff12;border-radius:15px;background:#171322;text-align:center}
+      .nx-gift-art,.nx-gift-row-art{display:grid;place-items:center;width:70px;height:70px;border-radius:18px;background:linear-gradient(145deg,#38234d,#171322);font-size:36px}
+      .nx-gift-card strong{font-size:13px}
+      .nx-gift-card span{font-size:10px;color:#a99bb9}
+      .nx-gift-card button,.nx-gift-dialog button[type=submit]{padding:9px 15px;border:0;border-radius:10px;background:#7546a2;color:white}
+      .nx-gifts-list{display:flex;flex-direction:column;gap:10px}
+      .nx-gift-row{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #ffffff12;border-radius:14px;background:#171322}
+      .nx-gift-row-art{width:48px;height:48px;flex-shrink:0;font-size:24px}
+      .nx-gift-row-info{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+      .nx-gift-row-info strong{font-size:12px}
+      .nx-gift-row-info span,.nx-gift-row-info small{font-size:10px;color:#b99bd8;overflow-wrap:anywhere}
+      .nx-gift-row-info p{font-size:11px;color:#ddd}
+      .nx-gift-status{font-size:9px;color:#d2aaff}
+      .nx-gifts-empty{padding:35px;text-align:center;color:#aaa}
+      .nx-gift-overlay{position:fixed;inset:0;z-index:2300;display:grid;place-items:center;padding:16px;background:#000c}
+      .nx-gift-dialog{position:relative;display:flex;flex-direction:column;gap:10px;width:min(390px,100%);padding:24px;border:1px solid #a66ae855;border-radius:20px;background:#100e19;color:#f5edff}
+      .nx-gift-dialog-art{text-align:center;font-size:48px}
+      .nx-gift-dialog h2{text-align:center}
+      .nx-gift-dialog label{font-size:11px;color:#b99bd8}
+      .nx-gift-dialog input,.nx-gift-dialog textarea{width:100%;padding:12px;border:1px solid #ffffff20;border-radius:10px;background:#171322;color:white}
+      .nx-gift-dialog textarea{min-height:75px;resize:vertical}
+      .nx-gift-dialog small{font-size:10px;color:#a99bb9;line-height:1.5}
+      .nx-gift-close{position:absolute;top:12px;right:13px;border:0;background:transparent;color:white;font-size:18px}
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest("[data-nx-gift-tab]");
+    if (tab) {
+      activeTab = tab.dataset.nxGiftTab;
+      render();
+      return;
+    }
+
+    const select = event.target.closest("[data-nx-gift-select]");
+    if (select) {
+      openSendDialog(select.dataset.nxGiftSelect);
+      return;
+    }
+
+    if (event.target.closest("[data-nx-gift-close]") ||
+        event.target.id === "nx-gift-dialog") {
+      const dialog = document.getElementById("nx-gift-dialog");
+      if (dialog) dialog.remove();
+    }
+  }
+
+  function initialize() {
+    addStyles();
+    document.addEventListener("click", handleClick);
+
+    P.gifts = {
+      catalog,
+      createDraft,
+      send,
+      getSent,
+      getReceived,
+      getHistory,
+      render
+    };
+
+    window.NEXORA_GIFTS = P.gifts;
+    P.stage26 = true;
+
+    render();
+
+    console.info("[NEXORA Stage 26] Gifts system ready.");
+  }
+
+  initialize();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 27/30
+   NX WALLET INTERFACE
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+
+  if (!P || P.stage27 || !P.profile) return;
+
+  const STORAGE = "nexora_nx_wallet_v1";
+  const HISTORY = "nexora_nx_transactions_v1";
+
+  let wallet = loadWallet();
+  let transactions = loadTransactions();
+  let activeTab = "overview";
+
+  function read(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value == null ? fallback : value;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function loadWallet() {
+    const value = read(STORAGE, null);
+    if (!value || typeof value !== "object") {
+      return {
+        balance:0,
+        updatedAt:null
+      };
+    }
+
+    return {
+      balance:Number.isFinite(Number(value.balance))
+        ? Math.max(0, Number(value.balance))
+        : 0,
+      updatedAt:value.updatedAt || null
+    };
+  }
+
+  function loadTransactions() {
+    const value = read(HISTORY, []);
+    return Array.isArray(value) ? value : [];
+  }
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function toast(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(wallet));
+      localStorage.setItem(HISTORY, JSON.stringify(transactions));
+      return true;
+    } catch (error) {
+      toast("Не удалось сохранить кошелёк.");
+      return false;
+    }
+  }
+
+  function getBalance() {
+    return wallet.balance;
+  }
+
+  function getTransactions(limit) {
+    const list = transactions.map(item => ({...item}));
+    return Number.isInteger(limit) && limit > 0
+      ? list.slice(0, limit)
+      : list;
+  }
+
+  function getStatistics() {
+    const incoming = transactions
+      .filter(item => item.type === "credit")
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    const outgoing = transactions
+      .filter(item => item.type === "debit")
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    return {
+      balance:getBalance(),
+      incoming,
+      outgoing,
+      operations:transactions.length
+    };
+  }
+
+  /*
+   * Local preview only.
+   * This function is NOT a secure money/coin operation.
+   * Real balance changes must be performed by a trusted server.
+   */
+  function addLocalPreviewTransaction(type, amount, reason) {
+    const numeric = Number(amount);
+
+    if (!Number.isSafeInteger(numeric) || numeric <= 0) {
+      toast("Укажи корректное количество NX.");
+      return false;
+    }
+
+    if (type !== "credit" && type !== "debit") return false;
+
+    if (type === "debit" && numeric > wallet.balance) {
+      toast("Недостаточно NX.");
+      return false;
+    }
+
+    const oldWallet = {...wallet};
+    const oldLength = transactions.length;
+
+    wallet.balance += type === "credit" ? numeric : -numeric;
+    wallet.updatedAt = new Date().toISOString();
+
+    transactions.unshift({
+      id:"local_" + Date.now() + "_" +
+        Math.random().toString(36).slice(2, 8),
+      type,
+      amount:numeric,
+      reason:String(reason || "Локальная тестовая операция").slice(0,120),
+      createdAt:new Date().toISOString(),
+      status:"local_preview"
+    });
+
+    if (!persist()) {
+      wallet = oldWallet;
+      transactions.length = oldLength;
+      return false;
+    }
+
+    render();
+    return true;
+  }
+
+  function formatNumber(value) {
+    return new Intl.NumberFormat("ru-RU", {
+      maximumFractionDigits:0
+    }).format(value);
+  }
+
+  function renderTransaction(item) {
+    const incoming = item.type === "credit";
+
+    return `
+      <article class="nx-wallet-transaction">
+        <div class="nx-wallet-transaction-icon ${incoming ? "incoming" : "outgoing"}">
+          ${incoming ? "↙" : "↗"}
+        </div>
+
+        <div class="nx-wallet-transaction-info">
+          <strong>${escape(item.reason)}</strong>
+          <small>${new Date(item.createdAt).toLocaleString()}</small>
+          <span>${item.status === "local_preview" ? "Локальная запись" : "Операция"}</span>
+        </div>
+
+        <b class="${incoming ? "positive" : "negative"}">
+          ${incoming ? "+" : "−"}${formatNumber(item.amount)} NX
+        </b>
+      </article>
+    `;
+  }
+
+  function renderOverview() {
+    const stats = getStatistics();
+
+    return `
+      <section class="nx-wallet-balance">
+        <span>ТВОЙ БАЛАНС</span>
+        <div class="nx-wallet-amount">
+          ${formatNumber(stats.balance)}
+          <small>NX</small>
+        </div>
+        <p>NEXORA DIGITAL WALLET</p>
+        <div class="nx-wallet-balance-decoration">N</div>
+      </section>
+
+      <div class="nx-wallet-stats">
+        <article>
+          <span>Получено</span>
+          <strong>+${formatNumber(stats.incoming)} NX</strong>
+        </article>
+        <article>
+          <span>Потрачено</span>
+          <strong>−${formatNumber(stats.outgoing)} NX</strong>
+        </article>
+      </div>
+
+      <div class="nx-wallet-section-title">
+        <strong>Последние операции</strong>
+        <button data-nx-wallet-tab="history">Вся история</button>
+      </div>
+
+      <div class="nx-wallet-transactions">
+        ${transactions.length
+          ? transactions.slice(0,5).map(renderTransaction).join("")
+          : `<div class="nx-wallet-empty">Операций пока нет.</div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderHistory() {
+    return `
+      <div class="nx-wallet-section-title">
+        <strong>История транзакций</strong>
+        <span>${transactions.length} операций</span>
+      </div>
+
+      <div class="nx-wallet-transactions">
+        ${transactions.length
+          ? transactions.map(renderTransaction).join("")
+          : `<div class="nx-wallet-empty">История пока пуста.</div>`
+        }
+      </div>
+    `;
+  }
+
+  function render() {
+    const container =
+      document.querySelector('[data-page-content="wallet"]') ||
+      document.querySelector("#page-wallet") ||
+      document.querySelector("#wallet-page");
+
+    if (!container) return;
+
+    container.innerHTML = `
+      <section class="nx-wallet-page">
+        <header class="nx-wallet-heading">
+          <span>NEXORA FINANCE</span>
+          <h2>NX Wallet</h2>
+          <p>Твой цифровой кошелёк</p>
+        </header>
+
+        <nav class="nx-wallet-tabs">
+          <button data-nx-wallet-tab="overview"
+            class="${activeTab === "overview" ? "active" : ""}">
+            Обзор
+          </button>
+          <button data-nx-wallet-tab="history"
+            class="${activeTab === "history" ? "active" : ""}">
+            История
+          </button>
+        </nav>
+
+        ${activeTab === "overview" ? renderOverview() : renderHistory()}
+
+        <div class="nx-wallet-notice">
+          <strong>Информация</strong>
+          <p>
+            Баланс на этом этапе демонстрационный и хранится только
+            на текущем устройстве. Настоящие операции NX будут
+            подтверждаться сервером после подключения Supabase.
+          </p>
+        </div>
+      </section>
+    `;
+  }
+
+  function addStyles() {
+    if (document.getElementById("nx-wallet-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "nx-wallet-styles";
+
+    style.textContent = `
+      .nx-wallet-page {
+        padding:18px;
+        color:#f5edff;
+      }
+
+      .nx-wallet-heading>span {
+        font-size:10px;
+        letter-spacing:2px;
+        color:#b78be9;
+      }
+
+      .nx-wallet-heading h2 {
+        margin:8px 0;
+        font-size:25px;
+      }
+
+      .nx-wallet-heading p {
+        color:#a99bb9;
+        font-size:12px;
+      }
+
+      .nx-wallet-tabs {
+        display:flex;
+        gap:8px;
+        margin:18px 0;
+      }
+
+      .nx-wallet-tabs button {
+        padding:10px 15px;
+        border:1px solid #a66ae844;
+        border-radius:10px;
+        background:#171322;
+        color:#d2aaff;
+      }
+
+      .nx-wallet-tabs button.active {
+        background:#603c83;
+        color:white;
+      }
+
+      .nx-wallet-balance {
+        position:relative;
+        overflow:hidden;
+        padding:24px;
+        border:1px solid #c69aff55;
+        border-radius:20px;
+        background:linear-gradient(135deg,#40275d,#1b1429 70%);
+      }
+
+      .nx-wallet-balance>span {
+        color:#dfc8ff;
+        font-size:10px;
+        letter-spacing:2px;
+      }
+
+      .nx-wallet-amount {
+        position:relative;
+        z-index:1;
+        margin:20px 0 8px;
+        font-size:36px;
+        font-weight:800;
+        overflow-wrap:anywhere;
+      }
+
+      .nx-wallet-amount small {
+        color:#d2aaff;
+        font-size:16px;
+      }
+
+      .nx-wallet-balance p {
+        color:#d0b9e8;
+        font-size:10px;
+        letter-spacing:2px;
+      }
+
+      .nx-wallet-balance-decoration {
+        position:absolute;
+        right:10px;
+        bottom:-55px;
+        color:#ffffff0b;
+        font-size:190px;
+        font-weight:900;
+      }
+
+      .nx-wallet-stats {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+        margin:14px 0 22px;
+      }
+
+      .nx-wallet-stats article {
+        padding:14px;
+        border:1px solid #ffffff12;
+        border-radius:13px;
+        background:#171322;
+      }
+
+      .nx-wallet-stats span,
+      .nx-wallet-stats strong {
+        display:block;
+      }
+
+      .nx-wallet-stats span {
+        color:#a99bb9;
+        font-size:11px;
+      }
+
+      .nx-wallet-stats strong {
+        margin-top:8px;
+        font-size:15px;
+        color:#d2aaff;
+        overflow-wrap:anywhere;
+      }
+
+      .nx-wallet-section-title {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        margin:16px 0 12px;
+      }
+
+      .nx-wallet-section-title strong {
+        font-size:14px;
+      }
+
+      .nx-wallet-section-title button {
+        border:0;
+        background:transparent;
+        color:#c69aff;
+        font-size:11px;
+      }
+
+      .nx-wallet-transactions {
+        display:flex;
+        flex-direction:column;
+        gap:9px;
+      }
+
+      .nx-wallet-transaction {
+        display:flex;
+        align-items:center;
+        gap:11px;
+        padding:12px;
+        border:1px solid #ffffff10;
+        border-radius:13px;
+        background:#171322;
+      }
+
+      .nx-wallet-transaction-icon {
+        display:grid;
+        place-items:center;
+        width:38px;
+        height:38px;
+        flex-shrink:0;
+        border-radius:12px;
+        font-size:20px;
+      }
+
+      .nx-wallet-transaction-icon.incoming {
+        background:#3a8b5a22;
+        color:#83e5a5;
+      }
+
+      .nx-wallet-transaction-icon.outgoing {
+        background:#b75a5a22;
+        color:#ff9999;
+      }
+
+      .nx-wallet-transaction-info {
+        display:flex;
+        flex:1;
+        flex-direction:column;
+        gap:4px;
+        min-width:0;
+      }
+
+      .nx-wallet-transaction-info strong {
+        font-size:11px;
+        overflow-wrap:anywhere;
+      }
+
+      .nx-wallet-transaction-info small,
+      .nx-wallet-transaction-info span {
+        color:#a99bb9;
+        font-size:9px;
+      }
+
+      .nx-wallet-transaction>b {
+        flex-shrink:0;
+        font-size:11px;
+      }
+
+      .nx-wallet-transaction .positive {
+        color:#83e5a5;
+      }
+
+      .nx-wallet-transaction .negative {
+        color:#ff9999;
+      }
+
+      .nx-wallet-empty {
+        padding:28px;
+        border-radius:13px;
+        background:#171322;
+        color:#aaa;
+        text-align:center;
+        font-size:12px;
+      }
+
+      .nx-wallet-notice {
+        margin-top:20px;
+        padding:13px;
+        border:1px solid #a66ae822;
+        border-radius:12px;
+        background:#a66ae810;
+      }
+
+      .nx-wallet-notice strong {
+        color:#d2aaff;
+        font-size:11px;
+      }
+
+      .nx-wallet-notice p {
+        margin-top:7px;
+        color:#b6a9c5;
+        font-size:10px;
+        line-height:1.6;
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest("[data-nx-wallet-tab]");
+    if (!tab) return;
+
+    activeTab = tab.dataset.nxWalletTab;
+    render();
+  }
+
+  function initialize() {
+    addStyles();
+    document.addEventListener("click", handleClick);
+
+    P.wallet = {
+      getBalance,
+      getTransactions,
+      getStatistics,
+      render
+    };
+
+    window.NEXORA_WALLET = P.wallet;
+    P.stage27 = true;
+
+    render();
+
+    console.info("[NEXORA Stage 27] NX Wallet ready.");
+  }
+
+  initialize();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 28/30
+   ADMIN PANEL / NX MANAGEMENT
+   Interface only — server authorization required.
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+
+  if (!P || P.stage28 || !P.profile) return;
+
+  const STYLE_ID = "nx-admin-styles";
+  let activeTab = "overview";
+  let searchQuery = "";
+  let selectedUser = null;
+  let searchResults = [];
+  let loading = false;
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function toast(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function getProfile() {
+    try {
+      return P.profile.get() || {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  /*
+   * Never trust a browser-side role or localStorage flag.
+   * This stage deliberately does not grant administrator access.
+   */
+  function isServerAdmin() {
+    return false;
+  }
+
+  function getAdminStatus() {
+    return {
+      authorized:isServerAdmin(),
+      source:"server",
+      configured:false
+    };
+  }
+
+  function normalizeUsername(value) {
+    return String(value || "")
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+  }
+
+  async function searchUsers(query) {
+    const term = normalizeUsername(query);
+
+    if (term.length < 2) {
+      searchResults = [];
+      render();
+      return [];
+    }
+
+    loading = true;
+    render();
+
+    try {
+      /*
+       * User lookup will be connected to a protected server
+       * endpoint after Supabase integration.
+       */
+      searchResults = [];
+      toast("Поиск пользователей пока не подключён к серверу.");
+      return [];
+    } catch (error) {
+      toast("Не удалось выполнить поиск.");
+      return [];
+    } finally {
+      loading = false;
+      render();
+    }
+  }
+
+  function selectUser(user) {
+    selectedUser = user;
+    render();
+  }
+
+  function requestBalanceChange(type, amount, reason) {
+    const numeric = Number(amount);
+
+    if (!selectedUser) {
+      toast("Сначала выбери пользователя.");
+      return false;
+    }
+
+    if (type !== "credit" && type !== "debit") {
+      toast("Неизвестный тип операции.");
+      return false;
+    }
+
+    if (!Number.isSafeInteger(numeric) || numeric <= 0) {
+      toast("Укажи корректное количество NX.");
+      return false;
+    }
+
+    if (!isServerAdmin()) {
+      toast("Операции NX недоступны: серверная проверка владельца ещё не настроена.");
+      return false;
+    }
+
+    /*
+     * No client-side balance mutation.
+     * A future protected server function must perform this operation.
+     */
+    return false;
+  }
+
+  function renderOverview() {
+    const profile = getProfile();
+
+    return `
+      <div class="nx-admin-overview">
+        <article class="nx-admin-status-card">
+          <span class="nx-admin-status-icon">◆</span>
+          <div>
+            <strong>Панель управления</strong>
+            <p>Управление системой NEXORA</p>
+          </div>
+          <span class="nx-admin-status">Не подключено</span>
+        </article>
+
+        <div class="nx-admin-info-grid">
+          <article>
+            <span>Текущий аккаунт</span>
+            <strong>@${escape(profile.username || "не указан")}</strong>
+          </article>
+          <article>
+            <span>Проверка владельца</span>
+            <strong>Ожидает сервер</strong>
+          </article>
+          <article>
+            <span>Управление NX</span>
+            <strong>Недоступно</strong>
+          </article>
+          <article>
+            <span>Журнал операций</span>
+            <strong>Ожидает подключения</strong>
+          </article>
+        </div>
+
+        <div class="nx-admin-warning">
+          <strong>Защита аккаунта</strong>
+          <p>
+            Административные права нельзя подтверждать через JavaScript
+            или localStorage. Доступ будет проверяться на сервере,
+            а операции с NX будут выполняться только защищённой функцией.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUsers() {
+    return `
+      <div class="nx-admin-search">
+        <label for="nx-admin-user-search">Поиск пользователя</label>
+        <div class="nx-admin-search-row">
+          <input id="nx-admin-user-search"
+            value="${escape(searchQuery)}"
+            placeholder="@username"
+            maxlength="32">
+          <button type="button" data-nx-admin-search>
+            Найти
+          </button>
+        </div>
+        <p>Поиск подключится к серверной базе пользователей.</p>
+      </div>
+
+      ${loading ? `
+        <div class="nx-admin-empty">Выполняется поиск...</div>
+      ` : searchResults.length ? `
+        <div class="nx-admin-users">
+          ${searchResults.map(user => `
+            <button type="button"
+              data-nx-admin-select="${escape(user.id)}">
+              <strong>@${escape(user.username)}</strong>
+              <span>Выбрать</span>
+            </button>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="nx-admin-empty">
+          Пользователи появятся после подключения защищённого поиска.
+        </div>
+      `}
+    `;
+  }
+
+  function renderSelectedUser() {
+    if (!selectedUser) {
+      return `<div class="nx-admin-empty">Сначала найди и выбери пользователя.</div>`;
+    }
+
+    return `
+      <div class="nx-admin-selected">
+        <strong>@${escape(selectedUser.username)}</strong>
+        <span>${escape(selectedUser.id)}</span>
+      </div>
+    `;
+  }
+
+  function renderManagement() {
+    return `
+      <div class="nx-admin-management">
+        <h3>Управление NX</h3>
+
+        ${renderSelectedUser()}
+
+        <div class="nx-admin-locked">
+          <span>🔒</span>
+          <strong>Операции временно заблокированы</strong>
+          <p>
+            Начисление и списание NX будут доступны только после
+            серверной проверки владельца и настройки защищённой
+            транзакционной функции.
+          </p>
+        </div>
+
+        <form class="nx-admin-operation" data-nx-admin-operation>
+          <label>Количество NX</label>
+          <input type="number" min="1" step="1"
+            name="amount" placeholder="Например, 100" disabled>
+
+          <label>Причина операции</label>
+          <input name="reason" maxlength="120"
+            placeholder="Причина" disabled>
+
+          <div>
+            <button type="button" disabled>+ Начислить NX</button>
+            <button type="button" disabled>− Списать NX</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  function renderHistory() {
+    return `
+      <div class="nx-admin-empty">
+        Журнал административных операций появится после подключения
+        защищённой серверной функции.
+      </div>
+    `;
+  }
+
+  function render() {
+    const container =
+      document.querySelector('[data-page-content="admin"]') ||
+      document.querySelector("#page-admin") ||
+      document.querySelector("#admin-page");
+
+    if (!container) return;
+
+    let content = "";
+
+    if (activeTab === "overview") content = renderOverview();
+    if (activeTab === "users") content = renderUsers();
+    if (activeTab === "management") content = renderManagement();
+    if (activeTab === "history") content = renderHistory();
+
+    container.innerHTML = `
+      <section class="nx-admin-page">
+        <header class="nx-admin-heading">
+          <span>NEXORA CONTROL CENTER</span>
+          <h2>Панель владельца</h2>
+          <p>Системное управление и безопасность</p>
+        </header>
+
+        <nav class="nx-admin-tabs">
+          <button data-nx-admin-tab="overview"
+            class="${activeTab === "overview" ? "active" : ""}">Обзор</button>
+          <button data-nx-admin-tab="users"
+            class="${activeTab === "users" ? "active" : ""}">Пользователи</button>
+          <button data-nx-admin-tab="management"
+            class="${activeTab === "management" ? "active" : ""}">NX</button>
+          <button data-nx-admin-tab="history"
+            class="${activeTab === "history" ? "active" : ""}">Журнал</button>
+        </nav>
+
+        ${content}
+      </section>
+    `;
+  }
+
+  function addStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+
+    style.textContent = `
+      .nx-admin-page{padding:18px;color:#f5edff}
+      .nx-admin-heading>span{font-size:10px;letter-spacing:2px;color:#b78be9}
+      .nx-admin-heading h2{margin:8px 0;font-size:24px}
+      .nx-admin-heading p{font-size:12px;color:#a99bb9}
+      .nx-admin-tabs{display:flex;gap:7px;overflow:auto;margin:18px 0}
+      .nx-admin-tabs button{padding:10px 12px;border:1px solid #a66ae844;border-radius:10px;background:#171322;color:#d2aaff;white-space:nowrap}
+      .nx-admin-tabs button.active{background:#603c83;color:white}
+      .nx-admin-status-card{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #a66ae833;border-radius:14px;background:#171322}
+      .nx-admin-status-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#a66ae822;color:#d2aaff;font-size:22px}
+      .nx-admin-status-card div{flex:1}
+      .nx-admin-status-card strong{font-size:13px}
+      .nx-admin-status-card p{margin-top:5px;font-size:10px;color:#a99bb9}
+      .nx-admin-status{font-size:9px;color:#f2c77a}
+      .nx-admin-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+      .nx-admin-info-grid article{padding:13px;border-radius:12px;background:#171322;border:1px solid #ffffff10}
+      .nx-admin-info-grid span,.nx-admin-info-grid strong{display:block}
+      .nx-admin-info-grid span{font-size:10px;color:#a99bb9}
+      .nx-admin-info-grid strong{margin-top:8px;font-size:12px;overflow-wrap:anywhere}
+      .nx-admin-warning,.nx-admin-locked{padding:14px;border:1px solid #a66ae833;border-radius:13px;background:#a66ae810}
+      .nx-admin-warning strong,.nx-admin-locked strong{font-size:12px;color:#d2aaff}
+      .nx-admin-warning p,.nx-admin-locked p{margin-top:8px;font-size:11px;line-height:1.6;color:#b6a9c5}
+      .nx-admin-search label,.nx-admin-operation label{display:block;margin:12px 0 7px;font-size:11px;color:#cdb3e8}
+      .nx-admin-search-row{display:flex;gap:8px}
+      .nx-admin-search input,.nx-admin-operation input{width:100%;min-width:0;padding:12px;border:1px solid #ffffff20;border-radius:10px;background:#171322;color:white}
+      .nx-admin-search button{padding:10px 14px;border:0;border-radius:10px;background:#7546a2;color:white}
+      .nx-admin-search>p{margin-top:8px;font-size:10px;color:#a99bb9}
+      .nx-admin-empty{padding:25px;border:1px solid #ffffff10;border-radius:13px;background:#171322;color:#aaa;text-align:center;font-size:12px;line-height:1.5}
+      .nx-admin-management h3{margin:15px 0;font-size:15px}
+      .nx-admin-selected{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;padding:13px;border-radius:12px;background:#171322}
+      .nx-admin-selected strong{font-size:13px}
+      .nx-admin-selected span{font-size:9px;color:#a99bb9;overflow-wrap:anywhere}
+      .nx-admin-locked{text-align:center}
+      .nx-admin-locked>span{display:block;margin-bottom:10px;font-size:27px}
+      .nx-admin-operation{margin-top:15px}
+      .nx-admin-operation input:disabled{opacity:.45}
+      .nx-admin-operation button:disabled{padding:10px;border:0;border-radius:10px;background:#40364b;color:#998ba8}
+      .nx-admin-operation>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest("[data-nx-admin-tab]");
+
+    if (tab) {
+      activeTab = tab.dataset.nxAdminTab;
+      render();
+      return;
+    }
+
+    if (event.target.closest("[data-nx-admin-search]")) {
+      const input = document.getElementById("nx-admin-user-search");
+      searchQuery = input ? input.value : searchQuery;
+      searchUsers(searchQuery);
+      return;
+    }
+  }
+
+  function initialize() {
+    addStyles();
+    document.addEventListener("click", handleClick);
+
+    P.admin = {
+      getAdminStatus,
+      searchUsers,
+      selectUser,
+      requestBalanceChange,
+      render
+    };
+
+    window.NEXORA_ADMIN = P.admin;
+    P.stage28 = true;
+
+    render();
+
+    console.info("[NEXORA Stage 28] Admin interface ready.");
+  }
+
+  initialize();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 29/30
+   SECURITY & PRIVACY SETTINGS
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+  if (!P || P.stage29) return;
+
+  const STORAGE_KEY = "nexora_security_privacy_v1";
+  const STYLE_ID = "nx-security-styles";
+
+  const defaults = {
+    profileVisibility: "everyone",
+    showOnline: true,
+    showLastSeen: true,
+    allowMessages: "everyone",
+    showReadReceipts: true,
+    notifySecurity: true,
+    notifyNewLogin: true,
+    blockedUsers: [],
+    updatedAt: null
+  };
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return clone(defaults);
+      const parsed = JSON.parse(raw);
+      return {
+        ...clone(defaults),
+        ...(parsed && typeof parsed === "object" ? parsed : {}),
+        blockedUsers: Array.isArray(parsed?.blockedUsers)
+          ? parsed.blockedUsers
+          : []
+      };
+    } catch (error) {
+      return clone(defaults);
+    }
+  }
+
+  let settings = load();
+  let activeTab = "privacy";
+
+  function escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[c]);
+  }
+
+  function save() {
+    settings.updatedAt = new Date().toISOString();
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      return true;
+    } catch (error) {
+      notify("Не удалось сохранить настройки.");
+      return false;
+    }
+  }
+
+  function notify(message) {
+    if (typeof P.toast === "function") P.toast(message);
+    else console.info("[NEXORA]", message);
+  }
+
+  function set(key, value) {
+    if (!Object.prototype.hasOwnProperty.call(defaults, key)) {
+      return false;
+    }
+
+    settings[key] = value;
+    save();
+    render();
+    return true;
+  }
+
+  function toggle(key) {
+    if (typeof settings[key] !== "boolean") return false;
+    return set(key, !settings[key]);
+  }
+
+  function addBlockedUser(username) {
+    const name = String(username || "")
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+
+    if (!/^[a-z0-9_]{3,32}$/.test(name)) {
+      notify("Проверь имя пользователя.");
+      return false;
+    }
+
+    if (settings.blockedUsers.includes(name)) {
+      notify("Пользователь уже заблокирован.");
+      return false;
+    }
+
+    settings.blockedUsers.push(name);
+    save();
+    render();
+    notify("Добавлено в локальный список блокировки.");
+    return true;
+  }
+
+  function removeBlockedUser(username) {
+    const name = String(username || "").toLowerCase();
+    settings.blockedUsers = settings.blockedUsers.filter(x => x !== name);
+    save();
+    render();
+    return true;
+  }
+
+  function exportSettings() {
+    const data = {
+      app: "NEXORA",
+      type: "security-privacy-settings",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(data, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nexora-privacy-settings.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notify("Файл настроек подготовлен.");
+  }
+
+  function resetSettings() {
+    if (!confirm("Сбросить настройки конфиденциальности на этом устройстве?")) {
+      return false;
+    }
+
+    settings = clone(defaults);
+    save();
+    render();
+    notify("Настройки сброшены.");
+    return true;
+  }
+
+  function switchTab(tab) {
+    const allowed = ["privacy", "security", "blocked", "data"];
+    if (!allowed.includes(tab)) return;
+    activeTab = tab;
+    render();
+  }
+
+  function switchRow(title, description, key) {
+    return `
+      <div class="nx-sec-row">
+        <div class="nx-sec-copy">
+          <strong>${escape(title)}</strong>
+          <span>${escape(description)}</span>
+        </div>
+        <button type="button"
+          class="nx-sec-switch ${settings[key] ? "on" : ""}"
+          data-nx-sec-toggle="${key}"
+          role="switch"
+          aria-checked="${Boolean(settings[key])}">
+          <span></span>
+        </button>
+      </div>
+    `;
+  }
+
+  function selectRow(title, description, key, options) {
+    return `
+      <label class="nx-sec-select-row">
+        <span>
+          <strong>${escape(title)}</strong>
+          <small>${escape(description)}</small>
+        </span>
+        <select data-nx-sec-select="${key}">
+          ${options.map(option => `
+            <option value="${escape(option.value)}"
+              ${settings[key] === option.value ? "selected" : ""}>
+              ${escape(option.label)}
+            </option>
+          `).join("")}
+        </select>
+      </label>
+    `;
+  }
+
+  function renderPrivacy() {
+    return `
+      <div class="nx-sec-section">
+        <h3>Видимость профиля</h3>
+        ${selectRow("Кто видит профиль", "Доступность страницы профиля", "profileVisibility", [
+          {value:"everyone",label:"Все"},
+          {value:"contacts",label:"Контакты"},
+          {value:"nobody",label:"Никто"}
+        ])}
+        ${switchRow("Статус онлайн", "Показывать состояние активности", "showOnline")}
+        ${switchRow("Последняя активность", "Показывать время последнего посещения", "showLastSeen")}
+      </div>
+
+      <div class="nx-sec-section">
+        <h3>Сообщения</h3>
+        ${selectRow("Кто может писать", "Разрешения для новых сообщений", "allowMessages", [
+          {value:"everyone",label:"Все"},
+          {value:"contacts",label:"Контакты"},
+          {value:"nobody",label:"Никто"}
+        ])}
+        ${switchRow("Отчёты о прочтении", "Показывать статус прочтения", "showReadReceipts")}
+      </div>
+    `;
+  }
+
+  function renderSecurity() {
+    return `
+      <div class="nx-sec-section">
+        <h3>Оповещения безопасности</h3>
+        ${switchRow("Уведомления безопасности", "Получать важные предупреждения", "notifySecurity")}
+        ${switchRow("Новые входы", "Уведомлять о входе с нового устройства", "notifyNewLogin")}
+      </div>
+
+      <div class="nx-sec-info">
+        <strong>Защита аккаунта</strong>
+        <p>
+          Управление паролем, проверка сессий и подтверждение входа
+          будут подключены через Supabase Auth. Не передавай пароль
+          и коды подтверждения другим людям.
+        </p>
+      </div>
+
+      <div class="nx-sec-section">
+        <h3>Текущая сессия</h3>
+        <div class="nx-sec-session">
+          <span>●</span>
+          <div>
+            <strong>Это устройство</strong>
+            <small>Локальная информация о текущем сеансе</small>
+          </div>
+          <em>Активна</em>
+        </div>
+        <p class="nx-sec-muted">
+          Список всех устройств появится после серверной интеграции.
+        </p>
+      </div>
+    `;
+  }
+
+  function renderBlocked() {
+    return `
+      <div class="nx-sec-section">
+        <h3>Заблокированные пользователи</h3>
+        <form data-nx-sec-block-form>
+          <input name="username" maxlength="32"
+            placeholder="@username" autocomplete="off">
+          <button type="submit">Добавить</button>
+        </form>
+
+        ${settings.blockedUsers.length ? `
+          <div class="nx-sec-block-list">
+            ${settings.blockedUsers.map(name => `
+              <div class="nx-sec-block-item">
+                <strong>@${escape(name)}</strong>
+                <button type="button"
+                  data-nx-sec-unblock="${escape(name)}">
+                  Разблокировать
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        ` : `
+          <div class="nx-sec-empty">Список пока пуст.</div>
+        `}
+
+        <p class="nx-sec-muted">
+          Сейчас это локальный список. Он ещё не ограничивает сообщения
+          на сервере и не синхронизируется с другими устройствами.
+        </p>
+      </div>
+    `;
+  }
+
+  function renderData() {
+    return `
+      <div class="nx-sec-section">
+        <h3>Данные и настройки</h3>
+        <p class="nx-sec-muted">
+          Можно сохранить резервную копию настроек конфиденциальности
+          в файл на своём устройстве.
+        </p>
+        <button class="nx-sec-action" type="button"
+          data-nx-sec-export>
+          Экспортировать настройки
+        </button>
+        <button class="nx-sec-action secondary" type="button"
+          data-nx-sec-reset>
+          Сбросить настройки
+        </button>
+      </div>
+
+      <div class="nx-sec-info">
+        <strong>Важно</strong>
+        <p>
+          Экспорт содержит только настройки этого раздела и список
+          блокировок. Он не включает пароль, токены или данные сессии.
+        </p>
+      </div>
+    `;
+  }
+
+  function render() {
+    const container =
+      document.querySelector('[data-page-content="security"]') ||
+      document.querySelector("#page-security") ||
+      document.querySelector("#security-page") ||
+      document.querySelector('[data-page-content="settings"]') ||
+      document.querySelector("#page-settings");
+
+    if (!container) return;
+
+    let content = "";
+    if (activeTab === "privacy") content = renderPrivacy();
+    if (activeTab === "security") content = renderSecurity();
+    if (activeTab === "blocked") content = renderBlocked();
+    if (activeTab === "data") content = renderData();
+
+    container.innerHTML = `
+      <section class="nx-sec-page">
+        <header class="nx-sec-heading">
+          <span>NEXORA ACCOUNT</span>
+          <h2>Безопасность и приватность</h2>
+          <p>Настрой доступ к своему аккаунту</p>
+        </header>
+
+        <nav class="nx-sec-tabs">
+          <button data-nx-sec-tab="privacy" class="${activeTab === "privacy" ? "active" : ""}">Приватность</button>
+          <button data-nx-sec-tab="security" class="${activeTab === "security" ? "active" : ""}">Безопасность</button>
+          <button data-nx-sec-tab="blocked" class="${activeTab === "blocked" ? "active" : ""}">Блокировки</button>
+          <button data-nx-sec-tab="data" class="${activeTab === "data" ? "active" : ""}">Данные</button>
+        </nav>
+
+        ${content}
+
+        <footer class="nx-sec-footer">
+          <span>Настройки хранятся на этом устройстве</span>
+          <span>${settings.updatedAt ? "Сохранено" : "Не изменено"}</span>
+        </footer>
+      </section>
+    `;
+  }
+
+  function addStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      .nx-sec-page{padding:18px;color:#f5edff}
+      .nx-sec-heading>span{font-size:10px;letter-spacing:2px;color:#b78be9}
+      .nx-sec-heading h2{margin:8px 0;font-size:23px}
+      .nx-sec-heading p{font-size:12px;color:#a99bb9}
+      .nx-sec-tabs{display:flex;gap:7px;overflow:auto;margin:18px 0}
+      .nx-sec-tabs button{padding:10px 12px;border:1px solid #a66ae844;border-radius:10px;background:#171322;color:#d2aaff;white-space:nowrap}
+      .nx-sec-tabs button.active{background:#603c83;color:white}
+      .nx-sec-section{margin:13px 0;padding:14px;border:1px solid #ffffff12;border-radius:14px;background:#171322}
+      .nx-sec-section h3{margin:0 0 12px;font-size:14px}
+      .nx-sec-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #ffffff0d}
+      .nx-sec-copy{display:flex;flex:1;flex-direction:column;gap:5px}
+      .nx-sec-copy strong,.nx-sec-select-row strong{font-size:12px}
+      .nx-sec-copy span,.nx-sec-select-row small{font-size:10px;color:#a99bb9;line-height:1.5}
+      .nx-sec-switch{width:43px;height:24px;padding:3px;border:0;border-radius:20px;background:#494151}
+      .nx-sec-switch span{display:block;width:18px;height:18px;border-radius:50%;background:#ddd;transition:transform .15s}
+      .nx-sec-switch.on{background:#8652b4}
+      .nx-sec-switch.on span{transform:translateX(19px);background:white}
+      .nx-sec-select-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #ffffff0d}
+      .nx-sec-select-row>span{display:flex;flex-direction:column;gap:5px}
+      .nx-sec-select-row select{max-width:125px;padding:8px;border:1px solid #ffffff20;border-radius:8px;background:#211a2d;color:white}
+      .nx-sec-info{padding:14px;border:1px solid #a66ae833;border-radius:12px;background:#a66ae810}
+      .nx-sec-info strong{font-size:12px;color:#d2aaff}
+      .nx-sec-info p,.nx-sec-muted{font-size:11px;line-height:1.6;color:#b6a9c5;margin-top:8px}
+      .nx-sec-session{display:flex;align-items:center;gap:10px;padding:12px;background:#211a2d;border-radius:10px}
+      .nx-sec-session>span{color:#70d7a0}
+      .nx-sec-session div{flex:1;display:flex;flex-direction:column;gap:5px}
+      .nx-sec-session strong{font-size:11px}
+      .nx-sec-session small{font-size:9px;color:#a99bb9}
+      .nx-sec-session em{font-size:9px;color:#70d7a0;font-style:normal}
+      .nx-sec-section form{display:flex;gap:8px}
+      .nx-sec-section form input{flex:1;min-width:0;padding:11px;border:1px solid #ffffff20;border-radius:9px;background:#211a2d;color:white}
+      .nx-sec-section form button,.nx-sec-action{padding:10px 13px;border:0;border-radius:9px;background:#7546a2;color:white}
+      .nx-sec-action{display:block;width:100%;margin-top:12px}
+      .nx-sec-action.secondary{background:#302638;color:#d2aaff}
+      .nx-sec-block-list{margin-top:13px}
+      .nx-sec-block-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #ffffff10}
+      .nx-sec-block-item strong{font-size:12px}
+      .nx-sec-block-item button{padding:8px;border:1px solid #a66ae844;border-radius:8px;background:transparent;color:#d2aaff;font-size:10px}
+      .nx-sec-empty{padding:18px;text-align:center;color:#aaa;font-size:11px}
+      .nx-sec-footer{display:flex;justify-content:space-between;gap:10px;margin-top:15px;color:#82768e;font-size:9px}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest("[data-nx-sec-tab]");
+    if (tab) {
+      switchTab(tab.dataset.nxSecTab);
+      return;
+    }
+
+    const toggleButton = event.target.closest("[data-nx-sec-toggle]");
+    if (toggleButton) {
+      toggle(toggleButton.dataset.nxSecToggle);
+      return;
+    }
+
+    const unblock = event.target.closest("[data-nx-sec-unblock]");
+    if (unblock) {
+      removeBlockedUser(unblock.dataset.nxSecUnblock);
+      return;
+    }
+
+    if (event.target.closest("[data-nx-sec-export]")) {
+      exportSettings();
+      return;
+    }
+
+    if (event.target.closest("[data-nx-sec-reset]")) {
+      resetSettings();
+    }
+  }
+
+  function handleChange(event) {
+    const select = event.target.closest("[data-nx-sec-select]");
+    if (!select) return;
+
+    const key = select.dataset.nxSecSelect;
+    const allowed = {
+      profileVisibility: ["everyone", "contacts", "nobody"],
+      allowMessages: ["everyone", "contacts", "nobody"]
+    };
+
+    if (allowed[key]?.includes(select.value)) {
+      set(key, select.value);
+    }
+  }
+
+  function handleSubmit(event) {
+    const form = event.target.closest("[data-nx-sec-block-form]");
+    if (!form) return;
+
+    event.preventDefault();
+    const input = form.elements.username;
+    addBlockedUser(input.value);
+  }
+
+  function init() {
+    addStyles();
+
+    document.addEventListener("click", handleClick);
+    document.addEventListener("change", handleChange);
+    document.addEventListener("submit", handleSubmit);
+
+    P.security = {
+      getSettings: () => clone(settings),
+      set,
+      toggle,
+      addBlockedUser,
+      removeBlockedUser,
+      exportSettings,
+      resetSettings,
+      render
+    };
+
+    window.NEXORA_SECURITY = P.security;
+    P.stage29 = true;
+
+    render();
+    console.info("[NEXORA Stage 29] Security & Privacy ready.");
+  }
+
+  init();
+})();
+</script>
+
+<script>
+/* =========================================================
+   NEXORA — STAGE 30/30
+   FINAL POLISH + WINTER SNOW ANIMATION
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const P = window.NEXORA || window.P;
+  if (!P || P.stage30) return;
+
+  const STYLE_ID = "nx-final-winter-styles";
+  const LAYER_ID = "nx-snow-layer";
+  const REDUCED = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let snowEnabled = !REDUCED;
+  let snowTimer = null;
+  let resizeTimer = null;
+
+  function addStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      @keyframes nxPageEnter {
+        from { opacity:0; transform:translateY(12px); filter:blur(3px); }
+        to { opacity:1; transform:translateY(0); filter:blur(0); }
+      }
+
+      @keyframes nxSnowFall {
+        0% { transform:translate3d(0,-12vh,0) rotate(0deg); opacity:0; }
+        10% { opacity:var(--snow-opacity); }
+        90% { opacity:var(--snow-opacity); }
+        100% { transform:translate3d(var(--snow-drift),110vh,0) rotate(360deg); opacity:0; }
+      }
+
+      @keyframes nxSnowGlow {
+        0%,100% { text-shadow:0 0 5px #fff,0 0 10px #d2aaff; }
+        50% { text-shadow:0 0 10px #fff,0 0 18px #a66ae8; }
+      }
+
+      #${LAYER_ID} {
+        position:fixed;
+        inset:0;
+        overflow:hidden;
+        pointer-events:none;
+        z-index:9998;
+        contain:strict;
+      }
+
+      .nx-snowflake {
+        position:absolute;
+        top:0;
+        left:var(--snow-left);
+        color:#fff;
+        font-family:Arial,sans-serif;
+        font-size:var(--snow-size);
+        line-height:1;
+        opacity:0;
+        user-select:none;
+        will-change:transform,opacity;
+        animation:nxSnowFall var(--snow-duration) linear var(--snow-delay) infinite;
+        filter:drop-shadow(0 0 4px #d2aaff);
+      }
+
+      .nx-final-ready {
+        animation:nxPageEnter .65s cubic-bezier(.2,.7,.2,1) both;
+      }
+
+      .nx-final-glow {
+        animation:nxSnowGlow 3.5s ease-in-out infinite;
+      }
+
+      @media (max-width:600px) {
+        .nx-snowflake { filter:drop-shadow(0 0 2px #d2aaff); }
+      }
+
+      @media (prefers-reduced-motion:reduce) {
+        .nx-final-ready,.nx-final-glow,.nx-snowflake {
+          animation:none !important;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function createSnowLayer() {
+    let layer = document.getElementById(LAYER_ID);
+
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = LAYER_ID;
+      layer.setAttribute("aria-hidden", "true");
+      document.body.appendChild(layer);
+    }
+
+    return layer;
+  }
+
+  function random(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function createSnowflakes() {
+    const layer = createSnowLayer();
+    layer.innerHTML = "";
+
+    if (!snowEnabled || document.hidden) return;
+
+    const mobile = window.innerWidth < 600;
+    const count = mobile ? 24 : 48;
+    const fragment = document.createDocumentFragment();
+
+    for (let i = 0; i < count; i++) {
+      const flake = document.createElement("span");
+      flake.className = "nx-snowflake";
+      flake.textContent = Math.random() > 0.7 ? "❄" : "•";
+
+      flake.style.setProperty("--snow-left", random(0, 100) + "%");
+      flake.style.setProperty("--snow-size", random(5, mobile ? 12 : 17) + "px");
+      flake.style.setProperty("--snow-duration", random(9, 22) + "s");
+      flake.style.setProperty("--snow-delay", random(-22, 0) + "s");
+      flake.style.setProperty("--snow-drift", random(-90, 90) + "px");
+      flake.style.setProperty("--snow-opacity", random(0.35, 0.9));
+
+      fragment.appendChild(flake);
+    }
+
+    layer.appendChild(fragment);
+  }
+
+  function setSnowEnabled(enabled) {
+    snowEnabled = Boolean(enabled) && !REDUCED;
+
+    if (snowEnabled) {
+      createSnowflakes();
+    } else {
+      const layer = document.getElementById(LAYER_ID);
+      if (layer) layer.innerHTML = "";
+    }
+
+    return snowEnabled;
+  }
+
+  function animatePage() {
+    const selectors = [
+      "main",
+      "#app",
+      "#appRoot",
+      ".app",
+      ".app-shell",
+      ".nx-app",
+      "[data-app-root]"
+    ];
+
+    const targets = new Set();
+
+    selectors.forEach(selector => {
+      document.querySelectorAll(selector).forEach(element => {
+        if (element.id === LAYER_ID) return;
+        targets.add(element);
+      });
+    });
+
+    targets.forEach(element => {
+      element.classList.remove("nx-final-ready");
+      void element.offsetWidth;
+      element.classList.add("nx-final-ready");
+    });
+  }
+
+  function animateNavigation() {
+    document.addEventListener("click", event => {
+      const nav = event.target.closest(
+        "[data-page], [data-nav], .nav-item, .sidebar-link"
+      );
+
+      if (!nav) return;
+
+      requestAnimationFrame(() => {
+        animatePage();
+      });
+    });
+  }
+
+  function handleVisibility() {
+    if (document.hidden) {
+      const layer = document.getElementById(LAYER_ID);
+      if (layer) layer.innerHTML = "";
+    } else {
+      createSnowflakes();
+    }
+  }
+
+  function init() {
+    addStyles();
+    createSnowLayer();
+
+    if (snowEnabled) createSnowflakes();
+
+    requestAnimationFrame(() => {
+      animatePage();
+    });
+
+    animateNavigation();
+
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(createSnowflakes, 250);
+    });
+
+    P.winter = {
+      enable: () => setSnowEnabled(true),
+      disable: () => setSnowEnabled(false),
+      toggle: () => setSnowEnabled(!snowEnabled),
+      isEnabled: () => snowEnabled,
+      refresh: createSnowflakes
+    };
+
+    window.NEXORA_WINTER = P.winter;
+    P.stage30 = true;
+
+    console.info("[NEXORA Stage 30] Final polish and winter animation ready.");
+  }
+
+  init();
+})();
+</script>
+
 </body>
 </html>

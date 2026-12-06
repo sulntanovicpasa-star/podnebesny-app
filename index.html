@@ -1035,6 +1035,496 @@ P.events.emit("design:ready");
 
 console.log("NEXORA Stage 2 loaded");
 
+/* ==========================================
+   NEXORA — STAGE 3
+   COMPLETE CHAT INTERFACE
+========================================== */
+
+P.chats = {
+  items: [],
+  activeId: null,
+
+  create(data = {}) {
+    const chat = {
+      id: data.id || (
+        "chat_" + Date.now() + "_" +
+        Math.random().toString(36).slice(2, 8)
+      ),
+      name: data.name || "Новый чат",
+      username: data.username || "",
+      avatar: data.avatar || "",
+      lastMessage: data.lastMessage || "",
+      time: data.time || "",
+      unread: Math.max(0, Number(data.unread || 0)),
+      pinned: Boolean(data.pinned),
+      type: data.type || "private",
+      online: Boolean(data.online)
+    };
+
+    this.items.push(chat);
+    this.render();
+
+    P.events.emit("chat:created", chat);
+    return chat;
+  },
+
+  get(id) {
+    return this.items.find(chat => chat.id === id) || null;
+  },
+
+  open(id) {
+    const chat = this.get(id);
+    if (!chat) return;
+
+    this.activeId = id;
+    chat.unread = 0;
+
+    P.state.currentChat = chat;
+    P.navigation.openMain();
+
+    this.render();
+    this.renderConversation(chat);
+
+    P.events.emit("chat:open", chat);
+  },
+
+  close() {
+    this.activeId = null;
+    P.state.currentChat = null;
+
+    P.navigation.openSidebar();
+    this.render();
+
+    P.events.emit("chat:close");
+  },
+
+  update(id, changes) {
+    const chat = this.get(id);
+    if (!chat) return false;
+
+    Object.assign(chat, changes);
+    this.render();
+
+    if (this.activeId === id) {
+      this.renderConversation(chat);
+    }
+
+    P.events.emit("chat:updated", chat);
+    return true;
+  },
+
+  remove(id) {
+    this.items = this.items.filter(chat => chat.id !== id);
+
+    if (this.activeId === id) {
+      this.close();
+    }
+
+    this.render();
+    P.events.emit("chat:removed", id);
+  },
+
+  render() {
+    const list = P.elements.chatList;
+    if (!list) return;
+
+    const fragment = document.createDocumentFragment();
+
+    const title = document.createElement("div");
+    title.className = "chat-list-title";
+    title.textContent = "СООБЩЕНИЯ";
+    fragment.appendChild(title);
+
+    const searchValue = (
+      P.elements.search?.value || ""
+    ).trim().toLowerCase();
+
+    const filtered = this.items
+      .filter(chat => {
+        return !searchValue ||
+          chat.name.toLowerCase().includes(searchValue) ||
+          chat.username.toLowerCase().includes(searchValue);
+      })
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-chats";
+
+      empty.textContent = searchValue
+        ? "Ничего не найдено."
+        : "Здесь пока нет чатов. Они появятся после начала общения.";
+
+      fragment.appendChild(empty);
+    }
+
+    filtered.forEach(chat => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "nx-chat-item";
+
+      if (chat.id === this.activeId) {
+        item.classList.add("active");
+      }
+
+      const avatar = document.createElement("div");
+      avatar.className = "nx-avatar nx-chat-avatar";
+
+      if (chat.avatar) {
+        const image = document.createElement("img");
+        image.src = chat.avatar;
+        image.alt = "";
+        image.onerror = () => {
+          avatar.replaceChildren();
+          avatar.textContent = chat.name.slice(0, 1).toUpperCase();
+        };
+        avatar.appendChild(image);
+      } else {
+        avatar.textContent = chat.name.slice(0, 1).toUpperCase();
+      }
+
+      const info = document.createElement("div");
+      info.className = "nx-chat-info";
+
+      const top = document.createElement("div");
+      top.className = "nx-chat-top";
+
+      const name = document.createElement("span");
+      name.className = "nx-chat-name";
+      name.textContent = chat.name;
+
+      const time = document.createElement("span");
+      time.className = "nx-chat-time";
+      time.textContent = chat.time;
+
+      top.append(name, time);
+
+      const bottom = document.createElement("div");
+      bottom.className = "nx-chat-bottom";
+
+      const message = document.createElement("span");
+      message.className = "nx-chat-last-message";
+      message.textContent = chat.lastMessage || "Нет сообщений";
+
+      bottom.appendChild(message);
+
+      if (chat.pinned) {
+        const pin = document.createElement("span");
+        pin.className = "nx-chat-pin";
+        pin.textContent = "📌";
+        bottom.appendChild(pin);
+      }
+
+      if (chat.unread > 0) {
+        const unread = document.createElement("span");
+        unread.className = "nx-chat-unread";
+        unread.textContent = chat.unread > 99
+          ? "99+"
+          : String(chat.unread);
+
+        bottom.appendChild(unread);
+      }
+
+      info.append(top, bottom);
+      item.append(avatar, info);
+
+      item.addEventListener("click", () => {
+        this.open(chat.id);
+      });
+
+      fragment.appendChild(item);
+    });
+
+    list.replaceChildren(fragment);
+  },
+
+  renderConversation(chat) {
+    const main = document.querySelector(".main-panel");
+    if (!main) return;
+
+    main.replaceChildren();
+
+    const header = document.createElement("header");
+    header.className = "main-topbar nx-conversation-header";
+
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "mobile-menu-button";
+    back.textContent = "‹";
+    back.addEventListener("click", () => this.close());
+
+    const avatar = document.createElement("button");
+    avatar.type = "button";
+    avatar.className = "nx-avatar nx-header-avatar";
+
+    if (chat.avatar) {
+      const image = document.createElement("img");
+      image.src = chat.avatar;
+      image.alt = "";
+      avatar.appendChild(image);
+    } else {
+      avatar.textContent = chat.name.slice(0, 1).toUpperCase();
+    }
+
+    const userInfo = document.createElement("button");
+    userInfo.type = "button";
+    userInfo.className = "nx-header-user";
+
+    const name = document.createElement("div");
+    name.className = "main-topbar-title";
+    name.textContent = chat.name;
+
+    const status = document.createElement("div");
+    status.className = "main-topbar-subtitle";
+    status.textContent = chat.online
+      ? "В сети"
+      : "Информация о профиле";
+
+    userInfo.append(name, status);
+
+    const openProfile = () => {
+      P.events.emit("profile:open", {
+        username: chat.username,
+        chatId: chat.id
+      });
+    };
+
+    avatar.addEventListener("click", openProfile);
+    userInfo.addEventListener("click", openProfile);
+
+    header.append(back, avatar, userInfo);
+
+    const body = document.createElement("section");
+    body.className = "nx-conversation-body";
+
+    const placeholder = document.createElement("div");
+    placeholder.className = "nx-conversation-placeholder";
+
+    const icon = document.createElement("div");
+    icon.className = "nx-conversation-icon";
+    icon.textContent = "✦";
+
+    const heading = document.createElement("div");
+    heading.textContent = "Переписка с " + chat.name;
+
+    const hint = document.createElement("small");
+    hint.textContent =
+      "Система сообщений будет подключена на следующих этапах.";
+
+    placeholder.append(icon, heading, hint);
+    body.appendChild(placeholder);
+
+    main.append(header, body);
+  }
+};
+
+P.stage3 = true;
+
+/* ==========================================
+   STAGE 3 STYLES
+========================================== */
+
+(function () {
+  if (document.getElementById("nexora-stage3-style")) return;
+
+  const style = document.createElement("style");
+  style.id = "nexora-stage3-style";
+
+  style.textContent = `
+    .nx-chat-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 12px;
+      padding: 11px;
+      margin-bottom: 3px;
+      text-align: left;
+      border-radius: 13px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--nx-text);
+      transition: background .2s, border-color .2s;
+    }
+
+    .nx-chat-item:hover {
+      background: rgba(166,106,232,.08);
+    }
+
+    .nx-chat-item.active {
+      background: rgba(166,106,232,.14);
+      border-color: rgba(166,106,232,.16);
+    }
+
+    .nx-chat-avatar {
+      width: 49px;
+      height: 49px;
+      font-size: 17px;
+    }
+
+    .nx-chat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .nx-chat-top,
+    .nx-chat-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nx-chat-top {
+      margin-bottom: 7px;
+    }
+
+    .nx-chat-name {
+      font-size: 14px;
+      font-weight: bold;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .nx-chat-time {
+      color: var(--nx-muted);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .nx-chat-last-message {
+      color: var(--nx-muted);
+      font-size: 12px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .nx-chat-pin {
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .nx-chat-unread {
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background: var(--nx-purple);
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .nx-conversation-header {
+      gap: 12px;
+    }
+
+    .nx-header-avatar {
+      width: 42px;
+      height: 42px;
+      cursor: pointer;
+    }
+
+    .nx-header-user {
+      text-align: left;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nx-header-user:hover .main-topbar-title {
+      color: var(--nx-purple-light);
+    }
+
+    .nx-conversation-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .nx-conversation-placeholder {
+      text-align: center;
+      color: var(--nx-muted);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .nx-conversation-placeholder small {
+      display: block;
+      margin-top: 7px;
+      font-size: 11px;
+    }
+
+    .nx-conversation-icon {
+      width: 65px;
+      height: 65px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      font-size: 30px;
+      color: var(--nx-purple-light);
+      background: rgba(166,106,232,.12);
+    }
+
+    @media(max-width:700px) {
+      .nx-conversation-header {
+        padding: 0 12px;
+      }
+
+      .nx-chat-item {
+        padding: 10px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+/* ==========================================
+   SEARCH AND NAVIGATION
+========================================== */
+
+P.events.on("search:input", function () {
+  P.chats.render();
+});
+
+P.events.on("page:change", function (page) {
+  if (page === "chats") {
+    P.chats.render();
+    return;
+  }
+
+  const list = P.elements.chatList;
+  if (!list) return;
+
+  const empty = document.createElement("div");
+  empty.className = "empty-chats";
+  empty.textContent = "Этот раздел будет подключён на следующих этапах.";
+
+  const title = document.createElement("div");
+  title.className = "chat-list-title";
+  title.textContent = page.toUpperCase();
+
+  list.replaceChildren(title, empty);
+});
+
+/* ==========================================
+   INITIALIZATION
+========================================== */
+
+P.chats.render();
+
+console.log("NEXORA Stage 3 loaded successfully");
+
 </script>
 </body>
 </html>

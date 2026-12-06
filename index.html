@@ -3119,6 +3119,3001 @@ P.backend.ready = P.backend.initialize()
 
 console.log("NEXORA Stage 6 loaded");
 
+/* ==========================================
+   NEXORA — STAGE 7/35
+   REGISTRATION SYSTEM
+========================================== */
+
+P.registration = P.registration || {};
+
+P.registration.state = {
+  loading: false,
+  lastError: null
+};
+
+P.registration.normalizeUsername = function(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+};
+
+P.registration.validate = function(data) {
+  const username = String(data.username || "").trim();
+  const handle = P.registration.normalizeUsername(data.handle);
+  const email = String(data.email || "").trim().toLowerCase();
+  const password = String(data.password || "");
+
+  if (username.length < 2 || username.length > 32) {
+    throw new Error("Никнейм должен содержать от 2 до 32 символов.");
+  }
+
+  if (!/^[a-z0-9_]{3,24}$/.test(handle)) {
+    throw new Error("@username: используй 3–24 символа — латинские буквы, цифры или _.");
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Введи корректную электронную почту.");
+  }
+
+  if (password.length < 8) {
+    throw new Error("Пароль должен содержать минимум 8 символов.");
+  }
+
+  return { username, handle, email, password };
+};
+
+P.registration.ensureProfile = async function(user, data) {
+  if (!user || !user.id) {
+    throw new Error("Аккаунт создан. Подтверди почту, если Supabase запросил подтверждение.");
+  }
+
+  const client = P.backend.client;
+
+  const profile = {
+    id: user.id,
+    username: data.username,
+    username_handle: data.handle,
+    bio: "",
+    status: "В сети",
+    updated_at: new Date().toISOString()
+  };
+
+  const result = await client
+    .from("profiles")
+    .upsert(profile, { onConflict: "id" });
+
+  if (result.error) {
+    throw new Error(
+      "Аккаунт создан, но профиль не сохранился: " +
+      result.error.message
+    );
+  }
+
+  return result.data;
+};
+
+P.registration.register = async function(rawData) {
+  if (P.registration.state.loading) {
+    throw new Error("Регистрация уже выполняется.");
+  }
+
+  P.registration.state.loading = true;
+  P.registration.state.lastError = null;
+
+  try {
+    await P.backend.ready;
+
+    if (!P.backend.client) {
+      throw new Error("Supabase пока не подключён. Проверь этап 6.");
+    }
+
+    const data = P.registration.validate(rawData);
+
+    const client = P.backend.client;
+
+    const existing = await client
+      .from("profiles")
+      .select("id")
+      .eq("username_handle", data.handle)
+      .limit(1);
+
+    if (existing.error) {
+      throw new Error(
+        "Не удалось проверить @username: " +
+        existing.error.message
+      );
+    }
+
+    if (existing.data && existing.data.length > 0) {
+      throw new Error("Этот @username уже занят.");
+    }
+
+    const response = await client.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: {
+        data: {
+          username: data.username,
+          username_handle: data.handle
+        }
+      }
+    });
+
+    if (response.error) {
+      throw response.error;
+    }
+
+    if (response.data.user && response.data.session) {
+      await P.registration.ensureProfile(
+        response.data.user,
+        data
+      );
+
+      P.state.user = response.data.user;
+
+      P.events.emit("auth:registered", {
+        user: response.data.user,
+        profile: data
+      });
+
+      if (P.ui && P.ui.toast) {
+        P.ui.toast("Регистрация успешно завершена!", "success");
+      }
+
+      return {
+        success: true,
+        confirmationRequired: false,
+        user: response.data.user
+      };
+    }
+
+    if (P.ui && P.ui.toast) {
+      P.ui.toast(
+        "Аккаунт создан. Проверь почту для подтверждения.",
+        "success"
+      );
+    }
+
+    return {
+      success: true,
+      confirmationRequired: true,
+      user: response.data.user
+    };
+
+  } catch (error) {
+    P.registration.state.lastError = error.message;
+
+    if (P.ui && P.ui.toast) {
+      P.ui.toast(error.message, "error");
+    }
+
+    throw error;
+
+  } finally {
+    P.registration.state.loading = false;
+  }
+};
+
+P.registration.open = function() {
+  const content = `
+    <div class="nx-auth">
+      <div class="nx-auth-logo">NEXORA</div>
+      <h2>Создать аккаунт</h2>
+      <p class="nx-auth-subtitle">
+        Добро пожаловать в цифровую вселенную NEXORA
+      </p>
+
+      <form id="nx-register-form" class="nx-auth-form">
+        <label>Никнейм</label>
+        <input
+          name="username"
+          type="text"
+          maxlength="32"
+          placeholder="Твой никнейм"
+          autocomplete="nickname"
+          required
+        >
+
+        <label>Уникальный @username</label>
+        <input
+          name="handle"
+          type="text"
+          maxlength="25"
+          placeholder="username"
+          autocomplete="off"
+          required
+        >
+
+        <label>Электронная почта</label>
+        <input
+          name="email"
+          type="email"
+          placeholder="example@email.com"
+          autocomplete="email"
+          required
+        >
+
+        <label>Пароль</label>
+        <input
+          name="password"
+          type="password"
+          minlength="8"
+          placeholder="Минимум 8 символов"
+          autocomplete="new-password"
+          required
+        >
+
+        <button class="nx-auth-submit" type="submit">
+          Зарегистрироваться
+        </button>
+
+        <div id="nx-register-message" class="nx-auth-message"></div>
+      </form>
+    </div>
+  `;
+
+  P.modal.open({
+    title: "Регистрация",
+    content: content,
+    size: "medium"
+  });
+
+  const form = document.getElementById("nx-register-form");
+  if (!form) return;
+
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const button = form.querySelector("button[type='submit']");
+    const message = document.getElementById("nx-register-message");
+
+    button.disabled = true;
+    button.textContent = "Создаём аккаунт...";
+
+    try {
+      const formData = new FormData(form);
+
+      const result = await P.registration.register({
+        username: formData.get("username"),
+        handle: formData.get("handle"),
+        email: formData.get("email"),
+        password: formData.get("password")
+      });
+
+      if (result.confirmationRequired) {
+        message.textContent =
+          "Аккаунт создан. Подтверди электронную почту, затем войди в аккаунт.";
+      } else {
+        message.textContent = "Аккаунт успешно создан!";
+        P.modal.close();
+      }
+
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Зарегистрироваться";
+    }
+  });
+};
+
+P.registration.addStyles = function() {
+  if (document.getElementById("nx-registration-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "nx-registration-styles";
+
+  style.textContent = `
+    .nx-auth {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 8px 2px;
+    }
+
+    .nx-auth-logo {
+      color: #bd8cff;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .nx-auth h2 {
+      margin: 0;
+      text-align: center;
+      color: #fff;
+      font-size: 22px;
+    }
+
+    .nx-auth-subtitle {
+      color: #a59ab5;
+      font-size: 13px;
+      text-align: center;
+      margin: 0 0 10px;
+    }
+
+    .nx-auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .nx-auth-form label {
+      color: #cbb9e3;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .nx-auth-form input {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 45px;
+      border: 1px solid #393047;
+      border-radius: 11px;
+      padding: 0 13px;
+      color: #fff;
+      background: #17131f;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .nx-auth-form input:focus {
+      border-color: #a66ae8;
+      box-shadow: 0 0 0 2px #a66ae822;
+    }
+
+    .nx-auth-submit {
+      min-height: 46px;
+      border: 0;
+      border-radius: 11px;
+      color: white;
+      background: linear-gradient(110deg, #8045c6, #a66ae8);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .nx-auth-submit:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .nx-auth-message {
+      color: #cbb9e3;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+  `;
+
+  document.head.appendChild(style);
+};
+
+P.registration.addStyles();
+
+P.registration.openRegistration = P.registration.open;
+
+P.stage7 = true;
+
+console.log("NEXORA Stage 7 loaded: Registration");
+
+/* ==========================================
+   NEXORA — STAGE 8/35
+   LOGIN / LOGOUT / SESSION
+========================================== */
+
+P.auth = P.auth || {};
+
+P.auth.state = {
+  loading: false,
+  authenticated: false,
+  user: null,
+  session: null,
+  profile: null
+};
+
+P.auth.emitState = function() {
+  P.events.emit("auth:state", {
+    authenticated: P.auth.state.authenticated,
+    user: P.auth.state.user,
+    profile: P.auth.state.profile
+  });
+};
+
+P.auth.loadProfile = async function(userId) {
+  if (!P.backend.client || !userId) return null;
+
+  const result = await P.backend.client
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (result.error) {
+    throw new Error("Не удалось загрузить профиль: " + result.error.message);
+  }
+
+  return result.data || null;
+};
+
+P.auth.applySession = async function(session) {
+  P.auth.state.session = session || null;
+  P.auth.state.user = session?.user || null;
+  P.auth.state.authenticated = !!session?.user;
+  P.auth.state.profile = null;
+
+  P.state.user = session?.user || null;
+
+  if (session?.user) {
+    try {
+      P.auth.state.profile = await P.auth.loadProfile(session.user.id);
+    } catch (error) {
+      console.error("NEXORA profile loading:", error);
+    }
+  }
+
+  P.auth.emitState();
+
+  if (P.auth.state.authenticated) {
+    P.events.emit("auth:signed-in", {
+      user: P.auth.state.user,
+      profile: P.auth.state.profile
+    });
+  } else {
+    P.events.emit("auth:signed-out");
+  }
+
+  return P.auth.state;
+};
+
+P.auth.login = async function(email, password) {
+  if (P.auth.state.loading) {
+    throw new Error("Подожди, выполняется предыдущий запрос.");
+  }
+
+  P.auth.state.loading = true;
+
+  try {
+    await P.backend.ready;
+
+    if (!P.backend.client) {
+      throw new Error("Supabase не подключён.");
+    }
+
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!normalizedEmail || !password) {
+      throw new Error("Заполни электронную почту и пароль.");
+    }
+
+    const response = await P.backend.client.auth.signInWithPassword({
+      email: normalizedEmail,
+      password: password
+    });
+
+    if (response.error) throw response.error;
+
+    await P.auth.applySession(response.data.session);
+
+    if (P.ui?.toast) {
+      P.ui.toast("Ты успешно вошёл в NEXORA!", "success");
+    }
+
+    return response.data;
+
+  } catch (error) {
+    if (P.ui?.toast) {
+      P.ui.toast(error.message, "error");
+    }
+
+    throw error;
+
+  } finally {
+    P.auth.state.loading = false;
+  }
+};
+
+P.auth.logout = async function() {
+  await P.backend.ready;
+
+  if (!P.backend.client) {
+    throw new Error("Supabase не подключён.");
+  }
+
+  const response = await P.backend.client.auth.signOut();
+
+  if (response.error) {
+    throw response.error;
+  }
+
+  await P.auth.applySession(null);
+
+  if (P.ui?.toast) {
+    P.ui.toast("Ты вышел из аккаунта.", "success");
+  }
+
+  return true;
+};
+
+P.auth.restore = async function() {
+  await P.backend.ready;
+
+  if (!P.backend.client) {
+    return P.auth.applySession(null);
+  }
+
+  const response = await P.backend.client.auth.getSession();
+
+  if (response.error) throw response.error;
+
+  return P.auth.applySession(response.data.session);
+};
+
+P.auth.listen = function() {
+  if (!P.backend.client || P.auth.listenerInstalled) return;
+
+  P.auth.listenerInstalled = true;
+
+  P.backend.client.auth.onAuthStateChange((event, session) => {
+    if (event === "TOKEN_REFRESHED" ||
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "USER_UPDATED") {
+      Promise.resolve().then(() => P.auth.applySession(session));
+    }
+  });
+};
+
+P.auth.openLogin = function() {
+  const content = `
+    <div class="nx-auth">
+      <div class="nx-auth-logo">NEXORA</div>
+      <h2>Вход в аккаунт</h2>
+      <p class="nx-auth-subtitle">
+        Продолжи общение в своей цифровой вселенной
+      </p>
+
+      <form id="nx-login-form" class="nx-auth-form">
+        <label>Электронная почта</label>
+        <input
+          name="email"
+          type="email"
+          placeholder="example@email.com"
+          autocomplete="email"
+          required
+        >
+
+        <label>Пароль</label>
+        <input
+          name="password"
+          type="password"
+          placeholder="Твой пароль"
+          autocomplete="current-password"
+          required
+        >
+
+        <button class="nx-auth-submit" type="submit">
+          Войти
+        </button>
+
+        <div id="nx-login-message" class="nx-auth-message"></div>
+      </form>
+    </div>
+  `;
+
+  P.modal.open({
+    title: "Вход",
+    content: content,
+    size: "medium"
+  });
+
+  const form = document.getElementById("nx-login-form");
+  if (!form) return;
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = form.querySelector("button[type='submit']");
+    const message = document.getElementById("nx-login-message");
+    const values = new FormData(form);
+
+    button.disabled = true;
+    button.textContent = "Входим...";
+
+    try {
+      await P.auth.login(
+        values.get("email"),
+        values.get("password")
+      );
+
+      message.textContent = "Вход выполнен!";
+      P.modal.close();
+
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Войти";
+    }
+  });
+};
+
+P.auth.addLogoutButton = function(container) {
+  if (!container) return null;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nx-logout-button";
+  button.textContent = "Выйти из аккаунта";
+
+  button.addEventListener("click", async () => {
+    const confirmed = await P.confirm(
+      "Выйти из аккаунта NEXORA?",
+      "Подтверждение выхода"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await P.auth.logout();
+    } catch (error) {
+      P.ui.toast(error.message, "error");
+    }
+  });
+
+  container.appendChild(button);
+  return button;
+};
+
+P.auth.getCurrentUser = function() {
+  return P.auth.state.user;
+};
+
+P.auth.getCurrentProfile = function() {
+  return P.auth.state.profile;
+};
+
+P.auth.isLoggedIn = function() {
+  return P.auth.state.authenticated;
+};
+
+P.auth.initialize = async function() {
+  try {
+    await P.auth.restore();
+    P.auth.listen();
+    console.log("NEXORA auth initialized");
+  } catch (error) {
+    console.error("NEXORA auth initialization:", error);
+  }
+};
+
+P.auth.initialize();
+
+P.stage8 = true;
+
+console.log("NEXORA Stage 8 loaded: Authentication");
+
+/* ==========================================
+   NEXORA — STAGE 9/35
+   USER PROFILES
+========================================== */
+
+P.profiles = P.profiles || {};
+
+P.profiles.state = {
+  current: null,
+  cache: new Map(),
+  editing: false,
+  loading: false
+};
+
+P.profiles.escape = function(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+};
+
+P.profiles.initials = function(name) {
+  const value = String(name || "?").trim();
+  return value.slice(0, 2).toUpperCase();
+};
+
+P.profiles.getAvatar = function(profile) {
+  if (profile?.avatar_url) {
+    return `
+      <img
+        src="${P.profiles.escape(profile.avatar_url)}"
+        alt="Аватар"
+        loading="lazy"
+      >
+    `;
+  }
+
+  return `<span>${P.profiles.escape(
+    P.profiles.initials(profile?.username || profile?.username_handle)
+  )}</span>`;
+};
+
+P.profiles.getBadges = function(profile) {
+  if (!profile) return "";
+
+  const premiumActive =
+    profile.is_premium === true &&
+    (!profile.premium_until ||
+      new Date(profile.premium_until).getTime() > Date.now());
+
+  const verified = profile.is_verified === true;
+
+  return `
+    <span class="nx-profile-badges">
+      ${verified ? '<span class="nx-verified-badge" title="Подтверждённый аккаунт">✓</span>' : ""}
+      ${premiumActive ? '<span class="nx-premium-badge" title="Premium">✦</span>' : ""}
+    </span>
+  `;
+};
+
+P.profiles.get = async function(userId, force = false) {
+  if (!userId) return null;
+
+  if (!force && P.profiles.state.cache.has(userId)) {
+    return P.profiles.state.cache.get(userId);
+  }
+
+  if (!P.backend.client) {
+    throw new Error("Supabase не подключён.");
+  }
+
+  const result = await P.backend.client
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (result.error) {
+    throw new Error("Ошибка загрузки профиля: " + result.error.message);
+  }
+
+  if (result.data) {
+    P.profiles.state.cache.set(userId, result.data);
+  }
+
+  return result.data;
+};
+
+P.profiles.getByUsername = async function(handle) {
+  const username = String(handle || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+
+  if (!username) return null;
+
+  const result = await P.backend.client
+    .from("profiles")
+    .select("*")
+    .eq("username_handle", username)
+    .maybeSingle();
+
+  if (result.error) {
+    throw new Error(result.error.message);
+  }
+
+  return result.data;
+};
+
+P.profiles.update = async function(changes) {
+  const user = P.auth.getCurrentUser();
+
+  if (!user) {
+    throw new Error("Сначала войди в аккаунт.");
+  }
+
+  const allowed = {
+    username: String(changes.username || "").trim(),
+    bio: String(changes.bio || "").trim(),
+    status: String(changes.status || "").trim()
+  };
+
+  if (allowed.username.length < 2 || allowed.username.length > 32) {
+    throw new Error("Никнейм должен содержать от 2 до 32 символов.");
+  }
+
+  if (allowed.bio.length > 300) {
+    throw new Error("Описание не должно превышать 300 символов.");
+  }
+
+  if (allowed.status.length > 40) {
+    throw new Error("Статус не должен превышать 40 символов.");
+  }
+
+  const result = await P.backend.client
+    .from("profiles")
+    .update({
+      username: allowed.username,
+      bio: allowed.bio,
+      status: allowed.status,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", user.id)
+    .select("*")
+    .single();
+
+  if (result.error) {
+    throw new Error("Не удалось сохранить профиль: " + result.error.message);
+  }
+
+  P.profiles.state.current = result.data;
+  P.profiles.state.cache.set(user.id, result.data);
+  P.auth.state.profile = result.data;
+
+  P.events.emit("profile:updated", result.data);
+
+  if (P.ui?.toast) {
+    P.ui.toast("Профиль обновлён!", "success");
+  }
+
+  return result.data;
+};
+
+P.profiles.uploadAvatar = async function(file) {
+  const user = P.auth.getCurrentUser();
+
+  if (!user) throw new Error("Сначала войди в аккаунт.");
+  if (!file) throw new Error("Выбери изображение.");
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Можно загружать только изображения.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Размер изображения не должен превышать 5 МБ.");
+  }
+
+  const client = P.backend.client;
+  const extension = (file.name.split(".").pop() || "jpg")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+  const path = `${user.id}/avatar-${Date.now()}.${extension}`;
+
+  const upload = await client.storage
+    .from("avatars")
+    .upload(path, file, {
+      upsert: true,
+      contentType: file.type
+    });
+
+  if (upload.error) {
+    throw new Error(
+      "Не удалось загрузить аватар. Проверь хранилище avatars: " +
+      upload.error.message
+    );
+  }
+
+  const publicResult = client.storage
+    .from("avatars")
+    .getPublicUrl(path);
+
+  const avatarUrl = publicResult.data?.publicUrl;
+
+  if (!avatarUrl) {
+    throw new Error("Не удалось получить ссылку на аватар.");
+  }
+
+  const updated = await client
+    .from("profiles")
+    .update({
+      avatar_url: avatarUrl,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", user.id)
+    .select("*")
+    .single();
+
+  if (updated.error) {
+    throw new Error("Аватар загружен, но профиль не обновлён: " + updated.error.message);
+  }
+
+  P.profiles.state.current = updated.data;
+  P.profiles.state.cache.set(user.id, updated.data);
+  P.auth.state.profile = updated.data;
+
+  P.events.emit("profile:updated", updated.data);
+
+  return updated.data;
+};
+
+P.profiles.render = function(profile) {
+  if (!profile) {
+    return `<div class="nx-profile-empty">Профиль не найден</div>`;
+  }
+
+  const safeName = P.profiles.escape(profile.username || "Пользователь");
+  const safeHandle = P.profiles.escape(profile.username_handle || "");
+  const safeBio = P.profiles.escape(profile.bio || "Описание не добавлено");
+  const safeStatus = P.profiles.escape(profile.status || "Не указан");
+
+  return `
+    <div class="nx-profile-page">
+      <div class="nx-profile-cover"></div>
+
+      <div class="nx-profile-main">
+        <div class="nx-profile-avatar">
+          ${P.profiles.getAvatar(profile)}
+        </div>
+
+        <h2 class="nx-profile-name">
+          ${safeName}
+          ${P.profiles.getBadges(profile)}
+        </h2>
+
+        <div class="nx-profile-handle">@${safeHandle}</div>
+
+        <div class="nx-profile-status">${safeStatus}</div>
+
+        <div class="nx-profile-bio">${safeBio}</div>
+
+        <div class="nx-profile-meta">
+          <span>NEXORA</span>
+          <span>Профиль пользователя</span>
+        </div>
+      </div>
+    </div>
+  `;
+};
+
+P.profiles.open = async function(userId) {
+  try {
+    const profile = await P.profiles.get(userId, true);
+
+    if (!profile) {
+      P.ui.toast("Профиль не найден.", "error");
+      return null;
+    }
+
+    P.profiles.state.current = profile;
+
+    P.modal.open({
+      title: "Профиль",
+      content: P.profiles.render(profile),
+      size: "medium"
+    });
+
+    P.events.emit("profile:opened", profile);
+
+    return profile;
+
+  } catch (error) {
+    P.ui.toast(error.message, "error");
+    return null;
+  }
+};
+
+P.profiles.openByUsername = async function(handle) {
+  try {
+    const profile = await P.profiles.getByUsername(handle);
+
+    if (!profile) {
+      P.ui.toast("Пользователь не найден.", "error");
+      return null;
+    }
+
+    return await P.profiles.open(profile.id);
+
+  } catch (error) {
+    P.ui.toast(error.message, "error");
+    return null;
+  }
+};
+
+P.profiles.openEditor = function() {
+  const profile = P.auth.getCurrentProfile();
+
+  if (!profile) {
+    P.ui.toast("Сначала войди в аккаунт.", "error");
+    return;
+  }
+
+  const content = `
+    <form id="nx-profile-edit" class="nx-auth-form">
+      <label>Никнейм</label>
+      <input name="username" maxlength="32" required
+        value="${P.profiles.escape(profile.username || "")}">
+
+      <label>Описание</label>
+      <textarea name="bio" maxlength="300"
+        placeholder="Расскажи о себе">${P.profiles.escape(profile.bio || "")}</textarea>
+
+      <label>Статус</label>
+      <input name="status" maxlength="40"
+        value="${P.profiles.escape(profile.status || "")}"
+        placeholder="Твой статус">
+
+      <label>Аватар</label>
+      <input name="avatar" type="file" accept="image/*">
+
+      <button class="nx-auth-submit" type="submit">
+        Сохранить изменения
+      </button>
+
+      <div class="nx-auth-message" id="nx-profile-edit-message"></div>
+    </form>
+  `;
+
+  P.modal.open({
+    title: "Редактирование профиля",
+    content,
+    size: "medium"
+  });
+
+  const form = document.getElementById("nx-profile-edit");
+  if (!form) return;
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = form.querySelector("button[type='submit']");
+    const message = document.getElementById("nx-profile-edit-message");
+    const values = new FormData(form);
+
+    button.disabled = true;
+    button.textContent = "Сохраняем...";
+
+    try {
+      await P.profiles.update({
+        username: values.get("username"),
+        bio: values.get("bio"),
+        status: values.get("status")
+      });
+
+      const avatar = values.get("avatar");
+
+      if (avatar && avatar.size > 0) {
+        await P.profiles.uploadAvatar(avatar);
+      }
+
+      P.modal.close();
+      P.ui.toast("Изменения сохранены!", "success");
+
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Сохранить изменения";
+    }
+  });
+};
+
+P.profiles.bindProfileClick = function(element, userId) {
+  if (!element || !userId) return;
+
+  element.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    P.profiles.open(userId);
+  });
+};
+
+P.profiles.addStyles = function() {
+  if (document.getElementById("nx-profile-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "nx-profile-styles";
+
+  style.textContent = `
+    .nx-profile-page {
+      overflow: hidden;
+      border-radius: 15px;
+      background: #17131f;
+      color: #fff;
+    }
+
+    .nx-profile-cover {
+      height: 105px;
+      background: linear-gradient(120deg, #26183c, #7040a0, #241532);
+    }
+
+    .nx-profile-main {
+      position: relative;
+      padding: 0 18px 22px;
+      text-align: center;
+    }
+
+    .nx-profile-avatar {
+      width: 92px;
+      height: 92px;
+      margin: -46px auto 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 50%;
+      border: 4px solid #17131f;
+      background: #54347c;
+      color: white;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .nx-profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-profile-name {
+      margin: 8px 0 4px;
+      font-size: 21px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .nx-profile-handle {
+      color: #a78bc7;
+      font-size: 14px;
+    }
+
+    .nx-profile-status {
+      margin: 13px auto;
+      color: #b7a3d0;
+      font-size: 13px;
+    }
+
+    .nx-profile-bio {
+      margin: 14px auto;
+      max-width: 420px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      color: #e0d8e9;
+    }
+
+    .nx-profile-meta {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 20px;
+      color: #887a99;
+      font-size: 11px;
+    }
+
+    .nx-profile-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nx-verified-badge,
+    .nx-premium-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .nx-verified-badge {
+      background: #2389ef;
+      color: white;
+    }
+
+    .nx-premium-badge {
+      background: #a66ae8;
+      color: white;
+    }
+
+    .nx-auth-form textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 90px;
+      resize: vertical;
+      padding: 12px;
+      color: white;
+      background: #17131f;
+      border: 1px solid #393047;
+      border-radius: 11px;
+      font: inherit;
+    }
+
+    .nx-profile-empty {
+      padding: 30px;
+      text-align: center;
+      color: #b7a3d0;
+    }
+  `;
+
+  document.head.appendChild(style);
+};
+
+P.profiles.addStyles();
+
+P.events.on("auth:signed-in", async ({ user }) => {
+  if (!user) return;
+
+  try {
+    const profile = await P.profiles.get(user.id, true);
+    P.profiles.state.current = profile;
+  } catch (error) {
+    console.error("NEXORA current profile:", error);
+  }
+});
+
+P.stage9 = true;
+
+console.log("NEXORA Stage 9 loaded: User Profiles");
+
+/* ==========================================
+   NEXORA — STAGE 10/35
+   USER SEARCH
+========================================== */
+
+P.userSearch = P.userSearch || {};
+
+P.userSearch.state = {
+  query: "",
+  results: [],
+  loading: false,
+  lastSearch: 0,
+  maxResults: 30
+};
+
+P.userSearch.escape = P.profiles.escape;
+
+P.userSearch.search = async function(query) {
+  const value = String(query || "").trim();
+
+  P.userSearch.state.query = value;
+
+  if (value.length < 2) {
+    P.userSearch.state.results = [];
+    P.userSearch.state.loading = false;
+    return [];
+  }
+
+  if (!P.backend.client) {
+    throw new Error("Supabase не подключён.");
+  }
+
+  P.userSearch.state.loading = true;
+
+  try {
+    const normalized = value.replace(/^@/, "").toLowerCase();
+
+    const result = await P.backend.client
+      .from("profiles")
+      .select("id, username, username_handle, avatar_url, bio, status, is_premium, premium_until, is_verified")
+      .or(
+        `username_handle.ilike.${normalized}%,username.ilike.${normalized}%`
+      )
+      .limit(P.userSearch.state.maxResults);
+
+    if (result.error) {
+      throw new Error("Ошибка поиска: " + result.error.message);
+    }
+
+    const currentUserId = P.auth.getCurrentUser()?.id;
+
+    P.userSearch.state.results = (result.data || [])
+      .filter(profile => profile.id !== currentUserId);
+
+    P.userSearch.state.lastSearch = Date.now();
+
+    P.events.emit("users:search-results", {
+      query: value,
+      results: P.userSearch.state.results
+    });
+
+    return P.userSearch.state.results;
+
+  } finally {
+    P.userSearch.state.loading = false;
+  }
+};
+
+P.userSearch.renderResult = function(profile) {
+  const avatar = P.profiles.getAvatar(profile);
+  const name = P.userSearch.escape(profile.username || "Пользователь");
+  const handle = P.userSearch.escape(profile.username_handle || "");
+  const status = P.userSearch.escape(profile.status || "");
+
+  return `
+    <button
+      type="button"
+      class="nx-search-user"
+      data-user-id="${P.userSearch.escape(profile.id)}"
+    >
+      <span class="nx-search-avatar">${avatar}</span>
+
+      <span class="nx-search-user-info">
+        <span class="nx-search-user-name">
+          ${name}
+          ${P.profiles.getBadges(profile)}
+        </span>
+
+        <span class="nx-search-user-handle">@${handle}</span>
+        <span class="nx-search-user-status">${status}</span>
+      </span>
+
+      <span class="nx-search-open">›</span>
+    </button>
+  `;
+};
+
+P.userSearch.render = function(results) {
+  if (!results || results.length === 0) {
+    return `
+      <div class="nx-search-empty">
+        Пользователи не найдены
+      </div>
+    `;
+  }
+
+  return `
+    <div class="nx-search-results">
+      ${results.map(profile => P.userSearch.renderResult(profile)).join("")}
+    </div>
+  `;
+};
+
+P.userSearch.bindResults = function(container) {
+  if (!container) return;
+
+  container.querySelectorAll("[data-user-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      const userId = button.dataset.userId;
+      P.profiles.open(userId);
+    });
+  });
+};
+
+P.userSearch.open = function() {
+  const content = `
+    <div class="nx-user-search">
+      <input
+        id="nx-user-search-input"
+        type="search"
+        placeholder="Поиск по имени или @username"
+        autocomplete="off"
+      >
+
+      <div id="nx-user-search-status" class="nx-search-status">
+        Введи минимум 2 символа
+      </div>
+
+      <div id="nx-user-search-results"></div>
+    </div>
+  `;
+
+  P.modal.open({
+    title: "Поиск пользователей",
+    content,
+    size: "large"
+  });
+
+  const input = document.getElementById("nx-user-search-input");
+  const resultsBox = document.getElementById("nx-user-search-results");
+  const status = document.getElementById("nx-user-search-status");
+
+  if (!input || !resultsBox || !status) return;
+
+  let timeout = null;
+  let requestId = 0;
+
+  input.addEventListener("input", () => {
+    clearTimeout(timeout);
+
+    const query = input.value.trim();
+    const currentRequest = ++requestId;
+
+    if (query.length < 2) {
+      resultsBox.innerHTML = "";
+      status.textContent = "Введи минимум 2 символа";
+      return;
+    }
+
+    status.textContent = "Поиск...";
+    resultsBox.innerHTML = "";
+
+    timeout = setTimeout(async () => {
+      try {
+        const users = await P.userSearch.search(query);
+
+        if (currentRequest !== requestId) return;
+
+        status.textContent = users.length
+          ? `Найдено пользователей: ${users.length}`
+          : "Ничего не найдено";
+
+        resultsBox.innerHTML = P.userSearch.render(users);
+        P.userSearch.bindResults(resultsBox);
+
+      } catch (error) {
+        if (currentRequest !== requestId) return;
+
+        status.textContent = error.message;
+        resultsBox.innerHTML = "";
+      }
+    }, 350);
+  });
+};
+
+P.userSearch.addStyles = function() {
+  if (document.getElementById("nx-user-search-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "nx-user-search-styles";
+
+  style.textContent = `
+    .nx-user-search {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #nx-user-search-input {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid #393047;
+      background: #17131f;
+      color: #fff;
+      padding: 0 14px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    #nx-user-search-input:focus {
+      border-color: #a66ae8;
+    }
+
+    .nx-search-status {
+      color: #a99bb8;
+      font-size: 12px;
+      padding: 2px 3px;
+    }
+
+    .nx-search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .nx-search-user {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: #1b1624;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nx-search-user:hover {
+      background: #251b32;
+      border-color: #4a3264;
+    }
+
+    .nx-search-avatar {
+      flex: 0 0 45px;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #54347c;
+      color: white;
+      font-weight: 800;
+    }
+
+    .nx-search-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-search-user-info {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nx-search-user-name {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .nx-search-user-handle,
+    .nx-search-user-status {
+      color: #a99bb8;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-search-open {
+      color: #bd8cff;
+      font-size: 25px;
+    }
+
+    .nx-search-empty {
+      padding: 25px 10px;
+      text-align: center;
+      color: #a99bb8;
+      font-size: 13px;
+    }
+  `;
+
+  document.head.appendChild(style);
+};
+
+P.userSearch.addStyles();
+
+P.userSearch.openSearch = P.userSearch.open;
+
+P.stage10 = true;
+
+console.log("NEXORA Stage 10 loaded: User Search");
+
+/* ==========================================
+   NEXORA — STAGE 11/35
+   PRIVATE CHATS
+========================================== */
+
+P.privateChats = P.privateChats || {};
+
+P.privateChats.state = {
+  chats: [],
+  activeChat: null,
+  loading: false
+};
+
+P.privateChats.currentUserId = function() {
+  return P.auth.getCurrentUser()?.id || null;
+};
+
+P.privateChats.requireAuth = function() {
+  if (!P.privateChats.currentUserId()) {
+    throw new Error("Сначала войди в аккаунт NEXORA.");
+  }
+
+  if (!P.backend.client) {
+    throw new Error("Supabase не подключён.");
+  }
+};
+
+P.privateChats.getOtherMember = function(chat, currentUserId) {
+  const members = chat.members || [];
+  return members.find(member => member.user_id !== currentUserId) || null;
+};
+
+P.privateChats.load = async function() {
+  P.privateChats.requireAuth();
+
+  const userId = P.privateChats.currentUserId();
+  P.privateChats.state.loading = true;
+
+  try {
+    const result = await P.backend.client
+      .from("chat_members")
+      .select(`
+        chat_id,
+        user_id,
+        chats (
+          id,
+          type,
+          title,
+          created_at,
+          updated_at
+        )
+      `)
+      .eq("user_id", userId);
+
+    if (result.error) {
+      throw new Error(
+        "Не удалось загрузить чаты: " + result.error.message
+      );
+    }
+
+    const rows = result.data || [];
+    const chatIds = rows
+      .map(row => row.chat_id)
+      .filter(Boolean);
+
+    if (!chatIds.length) {
+      P.privateChats.state.chats = [];
+      P.events.emit("chats:updated", []);
+      return [];
+    }
+
+    const memberResult = await P.backend.client
+      .from("chat_members")
+      .select("chat_id,user_id")
+      .in("chat_id", chatIds);
+
+    if (memberResult.error) {
+      throw new Error(memberResult.error.message);
+    }
+
+    const membersByChat = {};
+
+    (memberResult.data || []).forEach(member => {
+      if (!membersByChat[member.chat_id]) {
+        membersByChat[member.chat_id] = [];
+      }
+
+      membersByChat[member.chat_id].push(member);
+    });
+
+    const otherIds = [
+      ...new Set(
+        (memberResult.data || [])
+          .map(member => member.user_id)
+          .filter(id => id !== userId)
+      )
+    ];
+
+    let profilesById = {};
+
+    if (otherIds.length) {
+      const profilesResult = await P.backend.client
+        .from("profiles")
+        .select(
+          "id,username,username_handle,avatar_url,status,is_premium,premium_until,is_verified"
+        )
+        .in("id", otherIds);
+
+      if (profilesResult.error) {
+        throw new Error(profilesResult.error.message);
+      }
+
+      (profilesResult.data || []).forEach(profile => {
+        profilesById[profile.id] = profile;
+      });
+    }
+
+    const chats = rows
+      .filter(row => row.chats)
+      .map(row => {
+        const members = membersByChat[row.chat_id] || [];
+        const otherMember = members.find(
+          member => member.user_id !== userId
+        );
+
+        return {
+          id: row.chat_id,
+          type: row.chats.type,
+          title: row.chats.title,
+          created_at: row.chats.created_at,
+          updated_at: row.chats.updated_at,
+          members,
+          otherUser: otherMember
+            ? profilesById[otherMember.user_id] || null
+            : null
+        };
+      })
+      .filter(chat => chat.type === "private" && chat.otherUser);
+
+    P.privateChats.state.chats = chats;
+
+    P.events.emit("chats:updated", chats);
+
+    return chats;
+
+  } finally {
+    P.privateChats.state.loading = false;
+  }
+};
+
+P.privateChats.find = async function(otherUserId) {
+  P.privateChats.requireAuth();
+
+  const currentUserId = P.privateChats.currentUserId();
+
+  const result = await P.backend.client
+    .from("chat_members")
+    .select("chat_id")
+    .eq("user_id", currentUserId);
+
+  if (result.error) throw new Error(result.error.message);
+
+  const myChatIds = (result.data || []).map(row => row.chat_id);
+
+  if (!myChatIds.length) return null;
+
+  const otherResult = await P.backend.client
+    .from("chat_members")
+    .select("chat_id")
+    .eq("user_id", otherUserId)
+    .in("chat_id", myChatIds);
+
+  if (otherResult.error) throw new Error(otherResult.error.message);
+
+  const sharedIds = (otherResult.data || []).map(row => row.chat_id);
+
+  if (!sharedIds.length) return null;
+
+  const chatResult = await P.backend.client
+    .from("chats")
+    .select("id,type")
+    .in("id", sharedIds)
+    .eq("type", "private")
+    .limit(1)
+    .maybeSingle();
+
+  if (chatResult.error) throw new Error(chatResult.error.message);
+
+  return chatResult.data;
+};
+
+P.privateChats.create = async function(otherUserId) {
+  P.privateChats.requireAuth();
+
+  const currentUserId = P.privateChats.currentUserId();
+
+  if (!otherUserId || otherUserId === currentUserId) {
+    throw new Error("Нельзя создать личный чат с самим собой.");
+  }
+
+  const otherProfile = await P.profiles.get(otherUserId, true);
+
+  if (!otherProfile) {
+    throw new Error("Пользователь не найден.");
+  }
+
+  const existing = await P.privateChats.find(otherUserId);
+
+  if (existing) {
+    return existing;
+  }
+
+  const created = await P.backend.client
+    .from("chats")
+    .insert({
+      type: "private",
+      created_by: currentUserId
+    })
+    .select("id,type,created_at")
+    .single();
+
+  if (created.error) {
+    throw new Error(
+      "Не удалось создать чат: " + created.error.message
+    );
+  }
+
+  const members = await P.backend.client
+    .from("chat_members")
+    .insert([
+      {
+        chat_id: created.data.id,
+        user_id: currentUserId
+      },
+      {
+        chat_id: created.data.id,
+        user_id: otherUserId
+      }
+    ]);
+
+  if (members.error) {
+    throw new Error(
+      "Чат создан, но участники не добавлены: " +
+      members.error.message
+    );
+  }
+
+  await P.privateChats.load();
+
+  P.events.emit("chat:created", {
+    chat: created.data,
+    otherUser: otherProfile
+  });
+
+  return created.data;
+};
+
+P.privateChats.open = async function(chatId) {
+  P.privateChats.requireAuth();
+
+  let chat = P.privateChats.state.chats.find(
+    item => item.id === chatId
+  );
+
+  if (!chat) {
+    await P.privateChats.load();
+
+    chat = P.privateChats.state.chats.find(
+      item => item.id === chatId
+    );
+  }
+
+  if (!chat) {
+    throw new Error("Чат не найден или у тебя нет доступа.");
+  }
+
+  P.privateChats.state.activeChat = chat;
+
+  P.events.emit("chat:opened", chat);
+
+  P.privateChats.renderConversation(chat);
+
+  return chat;
+};
+
+P.privateChats.openWithUsername = async function(handle) {
+  P.privateChats.requireAuth();
+
+  const profile = await P.profiles.getByUsername(handle);
+
+  if (!profile) {
+    throw new Error("Пользователь не найден.");
+  }
+
+  const chat = await P.privateChats.create(profile.id);
+
+  await P.privateChats.load();
+
+  const loadedChat = P.privateChats.state.chats.find(
+    item => item.id === chat.id
+  );
+
+  if (loadedChat) {
+    return P.privateChats.open(loadedChat.id);
+  }
+
+  return chat;
+};
+
+P.privateChats.renderList = function() {
+  const chats = P.privateChats.state.chats;
+
+  if (!chats.length) {
+    return `
+      <div class="nx-private-empty">
+        <div class="nx-private-empty-icon">✉</div>
+        <div>Личных чатов пока нет</div>
+        <small>Найди пользователя и начни переписку</small>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="nx-private-list">
+      ${chats.map(chat => {
+        const user = chat.otherUser;
+
+        return `
+          <button
+            type="button"
+            class="nx-private-item"
+            data-private-chat="${P.profiles.escape(chat.id)}"
+          >
+            <span class="nx-private-avatar">
+              ${P.profiles.getAvatar(user)}
+            </span>
+
+            <span class="nx-private-info">
+              <span class="nx-private-name">
+                ${P.profiles.escape(user.username || "Пользователь")}
+                ${P.profiles.getBadges(user)}
+              </span>
+
+              <span class="nx-private-handle">
+                @${P.profiles.escape(user.username_handle || "")}
+              </span>
+            </span>
+
+            <span class="nx-private-arrow">›</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+};
+
+P.privateChats.bindList = function(container) {
+  if (!container) return;
+
+  container.querySelectorAll("[data-private-chat]").forEach(button => {
+    button.addEventListener("click", async () => {
+      try {
+        await P.privateChats.open(button.dataset.privateChat);
+      } catch (error) {
+        P.ui.toast(error.message, "error");
+      }
+    });
+  });
+};
+
+P.privateChats.renderConversation = function(chat) {
+  const main = document.querySelector("#main-content, #main-panel, [data-main-content]");
+
+  if (!main) {
+    P.events.emit("chat:render-request", chat);
+    return;
+  }
+
+  const user = chat.otherUser;
+
+  if (!user) {
+    P.events.emit("chat:render-request", chat);
+    return;
+  }
+
+  main.innerHTML = `
+    <section class="nx-private-conversation">
+      <header class="nx-private-header">
+        <button
+          type="button"
+          class="nx-private-header-user"
+          id="nx-private-open-profile"
+        >
+          <span class="nx-private-header-avatar">
+            ${P.profiles.getAvatar(user)}
+          </span>
+
+          <span class="nx-private-header-text">
+            <strong>
+              ${P.profiles.escape(user.username || "Пользователь")}
+              ${P.profiles.getBadges(user)}
+            </strong>
+            <small>@${P.profiles.escape(user.username_handle || "")}</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="nx-private-header-action"
+          id="nx-private-chat-back"
+        >←</button>
+      </header>
+
+      <div class="nx-private-messages" id="nx-private-messages">
+        <div class="nx-private-start">
+          <div class="nx-private-start-avatar">
+            ${P.profiles.getAvatar(user)}
+          </div>
+          <strong>${P.profiles.escape(user.username || "Пользователь")}</strong>
+          <span>@${P.profiles.escape(user.username_handle || "")}</span>
+          <p>Это начало вашей переписки</p>
+        </div>
+      </div>
+
+      <div class="nx-private-composer-placeholder">
+        Отправка сообщений появится на этапе 12
+      </div>
+    </section>
+  `;
+
+  const profileButton = document.getElementById(
+    "nx-private-open-profile"
+  );
+
+  if (profileButton) {
+    profileButton.addEventListener("click", () => {
+      P.profiles.open(user.id);
+    });
+  }
+
+  const backButton = document.getElementById(
+    "nx-private-chat-back"
+  );
+
+  if (backButton) {
+    backButton.addEventListener("click", () => {
+      P.privateChats.state.activeChat = null;
+      P.events.emit("chat:closed", chat);
+
+      if (P.chats?.render) {
+        P.chats.render();
+      }
+    });
+  }
+
+  P.events.emit("chat:conversation-rendered", chat);
+};
+
+P.privateChats.openSearch = function() {
+  P.userSearch.open();
+};
+
+P.privateChats.addStyles = function() {
+  if (document.getElementById("nx-private-chat-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "nx-private-chat-styles";
+
+  style.textContent = `
+    .nx-private-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 5px;
+    }
+
+    .nx-private-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 12px;
+      padding: 11px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: #191421;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nx-private-item:hover {
+      background: #261b34;
+      border-color: #49315f;
+    }
+
+    .nx-private-avatar {
+      flex: 0 0 47px;
+      width: 47px;
+      height: 47px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #54347c;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .nx-private-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-private-info {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-private-name {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .nx-private-handle {
+      color: #a99bb8;
+      font-size: 12px;
+    }
+
+    .nx-private-arrow {
+      color: #bd8cff;
+      font-size: 23px;
+    }
+
+    .nx-private-empty {
+      padding: 35px 15px;
+      text-align: center;
+      color: #cbb9e3;
+    }
+
+    .nx-private-empty-icon {
+      font-size: 34px;
+      margin-bottom: 12px;
+    }
+
+    .nx-private-empty small {
+      display: block;
+      color: #92849f;
+      margin-top: 7px;
+    }
+
+    .nx-private-conversation {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 420px;
+      background: #100d16;
+      color: white;
+    }
+
+    .nx-private-header {
+      min-height: 65px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 1px solid #30253d;
+      background: #181320;
+    }
+
+    .nx-private-header-user {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nx-private-header-avatar {
+      width: 43px;
+      height: 43px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #54347c;
+    }
+
+    .nx-private-header-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-private-header-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nx-private-header-text strong {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 14px;
+    }
+
+    .nx-private-header-text small {
+      color: #a99bb8;
+      font-size: 12px;
+    }
+
+    .nx-private-header-action {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 10px;
+      background: #292033;
+      color: #fff;
+      font-size: 19px;
+      cursor: pointer;
+    }
+
+    .nx-private-messages {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .nx-private-start {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #d7c9e6;
+      text-align: center;
+    }
+
+    .nx-private-start-avatar {
+      width: 75px;
+      height: 75px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #54347c;
+      font-size: 22px;
+    }
+
+    .nx-private-start-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-private-start span,
+    .nx-private-start p {
+      color: #94849f;
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .nx-private-composer-placeholder {
+      padding: 15px;
+      border-top: 1px solid #30253d;
+      color: #9687a5;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 650px) {
+      .nx-private-conversation {
+        min-height: 350px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+};
+
+P.privateChats.addStyles();
+
+P.events.on("auth:signed-in", () => {
+  P.privateChats.load().catch(error => {
+    console.error("NEXORA chats loading:", error);
+  });
+});
+
+P.stage11 = true;
+
+console.log("NEXORA Stage 11 loaded: Private Chats");
+
+/* =========================================================
+   NEXORA — STAGE 12
+   REALTIME MESSAGES + PERMANENT SNOWFLAKES
+   ========================================================= */
+
+P.messages = {
+  currentChat: null,
+  currentChannel: null,
+  loading: false,
+  sending: false,
+  items: [],
+  profiles: {},
+  client: null,
+
+  escape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    }[char]));
+  },
+
+  getClient() {
+    if (this.client) return this.client;
+    if (P.backend && typeof P.backend.from === 'function') {
+      return {
+        from: table => P.backend.from(table),
+        channel: name => P.backend.client.channel(name),
+        removeChannel: channel => P.backend.client.removeChannel(channel)
+      };
+    }
+    throw new Error('Supabase ещё не подключён');
+  },
+
+  getChatId(chat) {
+    if (!chat) return null;
+    if (typeof chat === 'string') return chat;
+    return chat.id || chat.chat_id || chat.chat?.id || null;
+  },
+
+  getCurrentUserId() {
+    return P.auth?.user?.id ||
+      P.auth?.currentUser?.id ||
+      P.backend?.getUser?.()?.id ||
+      null;
+  },
+
+  getMainElement() {
+    return document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+  },
+
+  formatTime(date) {
+    if (!date) return '';
+    const value = new Date(date);
+    if (Number.isNaN(value.getTime())) return '';
+    return value.toLocaleTimeString('ru-RU', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  },
+
+  async loadProfiles(messages) {
+    const ids = [...new Set(
+      messages.map(message => message.sender_id).filter(Boolean)
+    )];
+
+    const missing = ids.filter(id => !this.profiles[id]);
+    if (!missing.length) return;
+
+    try {
+      const { data, error } = await this.getClient()
+        .from('profiles')
+        .select('id,username,username_handle,avatar_url')
+        .in('id', missing);
+
+      if (error) throw error;
+
+      (data || []).forEach(profile => {
+        this.profiles[profile.id] = profile;
+      });
+    } catch (error) {
+      console.warn('NEXORA: не удалось загрузить профили отправителей', error);
+    }
+  },
+
+  async load(chatId) {
+    if (!chatId) return;
+
+    this.loading = true;
+    const list = document.querySelector('#nexora-message-list');
+    if (list) {
+      list.innerHTML = '<div class="nx-message-loading">Загружаем сообщения…</div>';
+    }
+
+    try {
+      const { data, error } = await this.getClient()
+        .from('messages')
+        .select('*')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true })
+        .limit(200);
+
+      if (error) throw error;
+
+      this.items = data || [];
+      await this.loadProfiles(this.items);
+      this.renderMessages();
+    } catch (error) {
+      console.error('NEXORA messages load:', error);
+      if (list) {
+        list.innerHTML =
+          '<div class="nx-message-error">Не удалось загрузить сообщения. Проверь подключение и доступ к таблице messages.</div>';
+      }
+      P.ui?.toast?.('Не удалось загрузить сообщения', 'error');
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  async send() {
+    if (this.sending) return;
+
+    const chatId = this.getChatId(this.currentChat);
+    const userId = this.getCurrentUserId();
+    const input = document.querySelector('#nexora-message-input');
+    const content = input?.value?.trim();
+
+    if (!chatId || !userId) {
+      P.ui?.toast?.('Сначала войди в аккаунт и открой чат', 'error');
+      return;
+    }
+
+    if (!content) return;
+
+    this.sending = true;
+    const sendButton = document.querySelector('#nexora-send-message');
+    if (sendButton) sendButton.disabled = true;
+
+    try {
+      const { data, error } = await this.getClient()
+        .from('messages')
+        .insert({
+          chat_id: chatId,
+          sender_id: userId,
+          content
+        })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      if (input) input.value = '';
+
+      if (data && !this.items.some(item => item.id === data.id)) {
+        this.items.push(data);
+        this.renderMessages();
+      }
+    } catch (error) {
+      console.error('NEXORA send message:', error);
+      P.ui?.toast?.('Не удалось отправить сообщение', 'error');
+    } finally {
+      this.sending = false;
+      if (sendButton) sendButton.disabled = false;
+      input?.focus();
+    }
+  },
+
+  async subscribe(chatId) {
+    await this.unsubscribe();
+
+    try {
+      const client = this.getClient();
+      this.currentChannel = client.channel('nexora-messages-' + chatId)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: 'chat_id=eq.' + chatId
+        }, async payload => {
+          const message = payload.new;
+          if (!message || this.items.some(item => item.id === message.id)) return;
+
+          this.items.push(message);
+          await this.loadProfiles([message]);
+          this.renderMessages();
+        })
+        .subscribe(status => {
+          if (status === 'CHANNEL_ERROR') {
+            console.warn('NEXORA: realtime channel error');
+          }
+        });
+    } catch (error) {
+      console.warn('NEXORA realtime:', error);
+    }
+  },
+
+  async unsubscribe() {
+    if (!this.currentChannel) return;
+
+    try {
+      await this.getClient().removeChannel(this.currentChannel);
+    } catch (error) {
+      console.warn('NEXORA unsubscribe:', error);
+    }
+
+    this.currentChannel = null;
+  },
+
+  renderMessages() {
+    const list = document.querySelector('#nexora-message-list');
+    if (!list) return;
+
+    const myId = this.getCurrentUserId();
+
+    if (!this.items.length) {
+      list.innerHTML = `
+        <div class="nx-empty-messages">
+          <div class="nx-empty-icon">❄️</div>
+          <strong>Начало переписки</strong>
+          <span>Отправь первое сообщение!</span>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = this.items.map(message => {
+      const mine = message.sender_id === myId;
+      const profile = this.profiles[message.sender_id] || {};
+      const name = profile.username || profile.username_handle || 'Пользователь';
+      const avatar = profile.avatar_url
+        ? `<img src="${this.escape(profile.avatar_url)}" alt="">`
+        : this.escape(name.slice(0, 1).toUpperCase());
+
+      return `
+        <div class="nx-message-row ${mine ? 'mine' : 'theirs'}"
+             data-message-id="${this.escape(message.id)}">
+          ${mine ? '' : `
+            <button class="nx-message-avatar"
+                    data-open-message-profile="${this.escape(message.sender_id)}"
+                    title="Открыть профиль">${avatar}</button>
+          `}
+          <div class="nx-message-bubble">
+            ${mine ? '' : `
+              <button class="nx-message-author"
+                      data-open-message-profile="${this.escape(message.sender_id)}">
+                ${this.escape(name)}
+              </button>
+            `}
+            <div class="nx-message-content">${this.escape(message.content)}</div>
+            <div class="nx-message-time">${this.formatTime(message.created_at)}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    list.scrollTop = list.scrollHeight;
+  },
+
+  async open(chat) {
+    const chatId = this.getChatId(chat);
+    if (!chatId) {
+      P.ui?.toast?.('Не удалось определить чат', 'error');
+      return;
+    }
+
+    this.currentChat = chat;
+    this.items = [];
+
+    const main = this.getMainElement();
+    if (!main) {
+      console.error('NEXORA: не найден основной контейнер');
+      return;
+    }
+
+    const title = chat.title ||
+      chat.username ||
+      chat.name ||
+      chat.other_user?.username ||
+      'Личный чат';
+
+    const avatarUrl = chat.avatar_url || chat.other_user?.avatar_url || '';
+
+    main.innerHTML = `
+      <section class="nx-conversation">
+        <header class="nx-conversation-header">
+          <button class="nx-chat-back" id="nx-chat-back" title="Назад">
+            <span>‹</span>
+          </button>
+          <button class="nx-chat-user" id="nx-chat-user">
+            <span class="nx-chat-header-avatar">
+              ${avatarUrl
+                ? `<img src="${this.escape(avatarUrl)}" alt="">`
+                : '❄'}
+            </span>
+            <span class="nx-chat-header-info">
+              <strong>${this.escape(title)}</strong>
+              <small>Переписка NEXORA</small>
+            </span>
+          </button>
+          <button class="nx-chat-more" id="nx-chat-more" title="Информация">•••</button>
+        </header>
+
+        <div class="nx-message-list" id="nexora-message-list">
+          <div class="nx-message-loading">Загружаем сообщения…</div>
+        </div>
+
+        <form class="nx-message-form" id="nexora-message-form">
+          <input
+            id="nexora-message-input"
+            type="text"
+            maxlength="5000"
+            autocomplete="off"
+            placeholder="Написать сообщение…"
+          >
+          <button type="submit" id="nexora-send-message" title="Отправить">
+            ➤
+          </button>
+        </form>
+      </section>`;
+
+    document.querySelector('#nexora-message-form')
+      ?.addEventListener('submit', event => {
+        event.preventDefault();
+        this.send();
+      });
+
+    document.querySelector('#nexora-message-input')
+      ?.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          this.send();
+        }
+      });
+
+    document.querySelector('#nx-chat-back')
+      ?.addEventListener('click', () => {
+        if (P.privateChats?.render) P.privateChats.render();
+        else if (P.navigation?.show) P.navigation.show('chats');
+      });
+
+    document.querySelector('#nx-chat-user')
+      ?.addEventListener('click', () => {
+        const profile = chat.other_user || chat.profile || chat;
+        if (profile.username_handle && P.profiles?.openByUsername) {
+          P.profiles.openByUsername(profile.username_handle);
+        } else if (profile.id && P.profiles?.open) {
+          P.profiles.open(profile.id);
+        }
+      });
+
+    document.querySelector('#nexora-message-list')
+      ?.addEventListener('click', event => {
+        const button = event.target.closest('[data-open-message-profile]');
+        if (!button) return;
+
+        const userId = button.dataset.openMessageProfile;
+        const profile = this.profiles[userId];
+        if (!profile) return;
+
+        if (profile.username_handle && P.profiles?.openByUsername) {
+          P.profiles.openByUsername(profile.username_handle);
+        } else {
+          P.profiles?.open?.(userId);
+        }
+      });
+
+    await this.load(chatId);
+    await this.subscribe(chatId);
+  }
+};
+
+/* Подключаем сообщения к открытию личного чата */
+if (P.privateChats) {
+  P.privateChats.renderConversation = function(chat) {
+    return P.messages.open(chat);
+  };
+}
+
+/* =========================================================
+   SNOWFALL — СНЕЖИНКИ NEXORA
+   ========================================================= */
+
+P.snowfall = {
+  started: false,
+
+  start() {
+    if (this.started) return;
+    this.started = true;
+
+    if (!document.querySelector('#nexora-snowfall')) {
+      const layer = document.createElement('div');
+      layer.id = 'nexora-snowfall';
+      layer.setAttribute('aria-hidden', 'true');
+
+      const symbols = ['❄', '❅', '❆', '✧'];
+      for (let i = 0; i < 24; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'nx-snowflake';
+        flake.textContent = symbols[i % symbols.length];
+
+        flake.style.left = (Math.random() * 100) + '%';
+        flake.style.animationDuration = (9 + Math.random() * 13) + 's';
+        flake.style.animationDelay = (-Math.random() * 20) + 's';
+        flake.style.fontSize = (9 + Math.random() * 13) + 'px';
+        flake.style.opacity = (0.18 + Math.random() * 0.48).toFixed(2);
+
+        layer.appendChild(flake);
+      }
+
+      document.body.appendChild(layer);
+    }
+  }
+};
+
+/* =========================================================
+   STAGE 12 STYLES
+   ========================================================= */
+
+(function addStage12Styles() {
+  if (document.querySelector('#nexora-stage12-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage12-styles';
+  style.textContent = `
+    #nexora-snowfall {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .nx-snowflake {
+      position: absolute;
+      top: -35px;
+      color: #e8ddff;
+      text-shadow: 0 0 8px #a66ae8, 0 0 15px #8e63d8;
+      animation: nx-snow-fall linear infinite;
+      user-select: none;
+    }
+
+    @keyframes nx-snow-fall {
+      0% { transform: translate3d(0, -30px, 0) rotate(0deg); }
+      50% { transform: translate3d(22px, 50vh, 0) rotate(180deg); }
+      100% { transform: translate3d(-15px, 105vh, 0) rotate(360deg); }
+    }
+
+    .nx-conversation {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(116,70,170,.10), transparent 65%),
+        var(--bg-main, #100d18);
+      position: relative;
+      z-index: 1;
+    }
+
+    .nx-conversation-header {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(180,140,230,.14);
+      background: rgba(18,14,27,.94);
+    }
+
+    .nx-chat-back, .nx-chat-more {
+      border: 0;
+      color: #d9c8f4;
+      background: rgba(166,106,232,.12);
+      border-radius: 12px;
+      min-width: 40px;
+      height: 40px;
+      font-size: 23px;
+      cursor: pointer;
+    }
+
+    .nx-chat-user {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .nx-chat-header-avatar, .nx-message-avatar {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: linear-gradient(135deg,#7948b9,#292044);
+      color: white;
+      font-weight: 700;
+    }
+
+    .nx-chat-header-avatar img, .nx-message-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-chat-header-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 3px;
+    }
+
+    .nx-chat-header-info strong {
+      color: #f3edff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nx-chat-header-info small {
+      color: #9c8eaf;
+      font-size: 12px;
+    }
+
+    .nx-message-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px clamp(12px, 4vw, 45px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: #63418a transparent;
+    }
+
+    .nx-message-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: min(78%, 650px);
+    }
+
+    .nx-message-row.mine {
+      align-self: flex-end;
+    }
+
+    .nx-message-row.theirs {
+      align-self: flex-start;
+    }
+
+    .nx-message-avatar {
+      width: 30px;
+      height: 30px;
+      flex-basis: 30px;
+      border: 0;
+      padding: 0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .nx-message-bubble {
+      padding: 10px 13px 7px;
+      border: 1px solid rgba(190,150,240,.12);
+      border-radius: 16px 16px 16px 5px;
+      background: rgba(43,34,58,.94);
+      color: #f2ecfa;
+      min-width: 65px;
+      overflow-wrap: anywhere;
+      box-shadow: 0 3px 14px rgba(0,0,0,.12);
+    }
+
+    .nx-message-row.mine .nx-message-bubble {
+      background: linear-gradient(135deg,rgba(105,65,151,.96),rgba(67,49,102,.96));
+      border-radius: 16px 16px 5px 16px;
+    }
+
+    .nx-message-author {
+      display: block;
+      padding: 0 0 5px;
+      border: 0;
+      background: transparent;
+      color: #c99cff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nx-message-content {
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .nx-message-time {
+      text-align: right;
+      margin-top: 5px;
+      color: #b7a9c8;
+      font-size: 10px;
+    }
+
+    .nx-message-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(18,14,27,.96);
+      border-top: 1px solid rgba(180,140,230,.14);
+    }
+
+    .nx-message-form input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 16px;
+      color: #f5efff;
+      background: #211a2d;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 15px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .nx-message-form input:focus {
+      border-color: #a66ae8;
+      box-shadow: 0 0 0 3px rgba(166,106,232,.10);
+    }
+
+    .nx-message-form button {
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 15px;
+      color: white;
+      background: linear-gradient(135deg,#a66ae8,#6841a4);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .nx-message-form button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    .nx-empty-messages, .nx-message-loading, .nx-message-error {
+      margin: auto;
+      text-align: center;
+      color: #aa9bbd;
+      padding: 24px;
+    }
+
+    .nx-empty-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nx-empty-messages strong {
+      color: #e7dafa;
+    }
+
+    .nx-empty-icon {
+      font-size: 36px;
+      filter: drop-shadow(0 0 10px #a66ae8);
+    }
+
+    .nx-message-error {
+      color: #ff9aab;
+    }
+
+    @media (max-width: 700px) {
+      .nx-conversation-header {
+        min-height: 60px;
+        padding: 8px 10px;
+      }
+
+      .nx-message-list {
+        padding: 14px 10px;
+      }
+
+      .nx-message-row {
+        max-width: 90%;
+      }
+
+      .nx-message-form {
+        padding: 9px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nx-snowflake {
+        animation-duration: 30s !important;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+/* Запускаем снежинки */
+P.snowfall.start();
+
+/* Закрываем realtime при выходе из аккаунта */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' &&
+      P.messages.currentChat) {
+    const chatId = P.messages.getChatId(P.messages.currentChat);
+    if (chatId) P.messages.load(chatId);
+  }
+});
+
+P.stage12 = true;
+console.log('NEXORA: Stage 12 loaded — Realtime Messages + Snowfall');
+
 </script>
 </body>
 </html>

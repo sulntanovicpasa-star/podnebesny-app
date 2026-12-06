@@ -667,7 +667,374 @@ button {
   document.addEventListener("DOMContentLoaded", P.init);
 
 })();
-</script>
 
+/* ==========================================
+   NEXORA — STAGE 2
+   DESIGN SYSTEM
+========================================== */
+
+P.design = {
+  colors: {
+    background: "#090711",
+    panel: "#100d1c",
+    panelSecondary: "#171226",
+    panelHover: "#201832",
+    purple: "#a66ae8",
+    purpleLight: "#d2aaff",
+    blue: "#399cff",
+    text: "#f5f0ff",
+    muted: "#8e849f",
+    success: "#45d483",
+    danger: "#ff5575",
+    warning: "#ffbf5e"
+  },
+
+  radius: {
+    small: "8px",
+    medium: "13px",
+    large: "18px",
+    round: "50%"
+  },
+
+  transition: "all .2s ease"
+};
+
+P.design.install = function () {
+  if (document.getElementById("nexora-stage2-style")) return;
+
+  const style = document.createElement("style");
+  style.id = "nexora-stage2-style";
+
+  style.textContent = `
+    :root {
+      --nx-bg: #090711;
+      --nx-panel: #100d1c;
+      --nx-panel-2: #171226;
+      --nx-panel-3: #201832;
+      --nx-purple: #a66ae8;
+      --nx-purple-light: #d2aaff;
+      --nx-blue: #399cff;
+      --nx-text: #f5f0ff;
+      --nx-muted: #8e849f;
+      --nx-success: #45d483;
+      --nx-danger: #ff5575;
+      --nx-warning: #ffbf5e;
+      --nx-border: rgba(190,150,255,.13);
+      --nx-shadow: 0 10px 35px rgba(0,0,0,.25);
+    }
+
+    .nx-hidden {
+      display: none !important;
+    }
+
+    .nx-card {
+      background: var(--nx-panel);
+      border: 1px solid var(--nx-border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--nx-shadow);
+    }
+
+    .nx-card-hover {
+      transition: transform .2s, border-color .2s, background .2s;
+    }
+
+    .nx-card-hover:hover {
+      background: var(--nx-panel-2);
+      border-color: rgba(166,106,232,.4);
+      transform: translateY(-2px);
+    }
+
+    .nx-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 17px;
+      border-radius: 12px;
+      background: var(--nx-panel-3);
+      color: var(--nx-text);
+      border: 1px solid var(--nx-border);
+      transition: all .2s ease;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .nx-button:hover {
+      border-color: var(--nx-purple);
+      background: rgba(166,106,232,.16);
+    }
+
+    .nx-button:active {
+      transform: scale(.97);
+    }
+
+    .nx-button-primary {
+      background: linear-gradient(135deg,#a66ae8,#7542b5);
+      border: none;
+      color: white;
+      box-shadow: 0 5px 20px rgba(166,106,232,.2);
+    }
+
+    .nx-button-primary:hover {
+      background: linear-gradient(135deg,#b77cf7,#8451c5);
+    }
+
+    .nx-button-danger {
+      color: #ff8da3;
+      border-color: rgba(255,85,117,.25);
+      background: rgba(255,85,117,.08);
+    }
+
+    .nx-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      outline: none;
+      border: 1px solid var(--nx-border);
+      background: var(--nx-panel-2);
+      color: var(--nx-text);
+      font-size: 14px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .nx-input:focus {
+      border-color: var(--nx-purple);
+      box-shadow: 0 0 0 3px rgba(166,106,232,.1);
+    }
+
+    .nx-input::placeholder {
+      color: var(--nx-muted);
+    }
+
+    .nx-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg,#a66ae8,#39205f);
+      border: 1px solid rgba(210,170,255,.2);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      overflow: hidden;
+    }
+
+    .nx-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nx-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .nx-badge-verified {
+      color: #75baff;
+      background: rgba(57,156,255,.12);
+      border: 1px solid rgba(57,156,255,.2);
+    }
+
+    .nx-badge-premium {
+      color: #e2b5ff;
+      background: rgba(166,106,232,.14);
+      border: 1px solid rgba(166,106,232,.2);
+    }
+
+    .nx-badge-success {
+      color: var(--nx-success);
+      background: rgba(69,212,131,.1);
+    }
+
+    .nx-badge-danger {
+      color: #ff8da3;
+      background: rgba(255,85,117,.1);
+    }
+
+    .nx-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--nx-border);
+      margin: 12px 0;
+    }
+
+    .nx-text-muted {
+      color: var(--nx-muted);
+    }
+
+    .nx-text-purple {
+      color: var(--nx-purple-light);
+    }
+
+    .nx-gradient-text {
+      background: linear-gradient(90deg,#d2aaff,#8d9cff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nx-toast-container {
+      position: fixed;
+      z-index: 2000;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      pointer-events: none;
+      width: min(340px, calc(100vw - 36px));
+    }
+
+    .nx-toast {
+      padding: 14px 16px;
+      background: #1b1429;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 13px;
+      box-shadow: 0 10px 35px rgba(0,0,0,.35);
+      font-size: 13px;
+      animation: nx-toast-in .25s ease;
+      pointer-events: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-toast.success {
+      border-color: rgba(69,212,131,.4);
+    }
+
+    .nx-toast.error {
+      border-color: rgba(255,85,117,.4);
+    }
+
+    @keyframes nx-toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media(max-width:700px) {
+      .nx-toast-container {
+        top: 10px;
+        right: 10px;
+        width: calc(100vw - 20px);
+      }
+
+      .nx-card {
+        padding: 13px;
+      }
+
+      .nx-button {
+        min-height: 44px;
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .nx-card-hover,
+      .nx-button,
+      .nx-input {
+        transition: none !important;
+      }
+
+      .nx-toast {
+        animation: none !important;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const toastContainer = document.createElement("div");
+  toastContainer.id = "nx-toast-container";
+  toastContainer.className = "nx-toast-container";
+  document.body.appendChild(toastContainer);
+};
+
+P.ui = {
+  toast(message, type) {
+    const container = document.getElementById("nx-toast-container");
+    if (!container) return;
+
+    const toast = document.createElement("div");
+    toast.className = "nx-toast " + (
+      type === "success" ? "success" :
+      type === "error" ? "error" : ""
+    );
+
+    toast.textContent = String(message);
+    container.appendChild(toast);
+
+    setTimeout(function () {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateY(-8px)";
+
+      setTimeout(function () {
+        toast.remove();
+      }, 250);
+    }, 3200);
+  },
+
+  createButton(text, callback, type) {
+    const button = document.createElement("button");
+    button.className = "nx-button";
+
+    if (type === "primary") {
+      button.classList.add("nx-button-primary");
+    }
+
+    if (type === "danger") {
+      button.classList.add("nx-button-danger");
+    }
+
+    button.textContent = text;
+
+    if (typeof callback === "function") {
+      button.addEventListener("click", callback);
+    }
+
+    return button;
+  },
+
+  createBadge(text, type) {
+    const badge = document.createElement("span");
+    badge.className = "nx-badge";
+
+    if (type === "verified") {
+      badge.classList.add("nx-badge-verified");
+    }
+
+    if (type === "premium") {
+      badge.classList.add("nx-badge-premium");
+    }
+
+    badge.textContent = text;
+    return badge;
+  }
+};
+
+P.design.install();
+
+P.events.emit("design:ready");
+
+console.log("NEXORA Stage 2 loaded");
+
+</script>
 </body>
 </html>

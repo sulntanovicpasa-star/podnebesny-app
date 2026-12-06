@@ -1,0 +1,36 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#090711"/>
+      <stop offset="1" stop-color="#211039"/>
+    </linearGradient>
+    <linearGradient id="purple" x2="1" y2="1">
+      <stop stop-color="#d8a5ff"/>
+      <stop offset="1" stop-color="#7835d6"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="1" y2="1">
+      <stop stop-color="#70dcff"/>
+      <stop offset="1" stop-color="#2678ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" rx="38" fill="url(#bg)"/>
+  <circle cx="1020" cy="90" r="220" fill="#8135d8" opacity=".12"/>
+  <circle cx="120" cy="640" r="250" fill="#5830b5" opacity=".12"/>
+  <text x="600" y="95" text-anchor="middle" fill="#fff" font-size="28" font-family="Arial" letter-spacing="9">NEXORA</text>
+  <text x="600" y="145" text-anchor="middle" fill="#b68ae8" font-size="15" font-family="Arial" letter-spacing="5">YOUR DIGITAL UNIVERSE</text>
+  <rect x="90" y="195" width="490" height="390" rx="28" fill="#130d20" stroke="#7543b8" stroke-width="2"/>
+  <rect x="620" y="195" width="490" height="390" rx="28" fill="#0c1726" stroke="#287cc2" stroke-width="2"/>
+  <circle cx="335" cy="325" r="65" fill="#3a205c" stroke="url(#purple)" stroke-width="5"/>
+  <path d="M275 330 L295 285 L335 305 L375 285 L395 330 L385 365 L285 365 Z" fill="url(#purple)"/>
+  <path d="M290 285 L305 250 L335 275 L365 250 L380 285" fill="none" stroke="#f0d7ff" stroke-width="9" stroke-linejoin="round"/>
+  <text x="335" y="435" text-anchor="middle" fill="#e4c5ff" font-size="34" font-weight="bold" font-family="Arial">PREMIUM</text>
+  <text x="335" y="475" text-anchor="middle" fill="#b99bd5" font-size="17" font-family="Arial">EXCLUSIVE EXPERIENCE</text>
+  <text x="335" y="525" text-anchor="middle" fill="#fff" font-size="16" font-family="Arial">Themes • Effects • Special Gifts</text>
+  <circle cx="865" cy="325" r="65" fill="#102c49" stroke="url(#blue)" stroke-width="5"/>
+  <path d="M830 325 L855 350 L905 295" fill="none" stroke="#70dcff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="865" y="435" text-anchor="middle" fill="#70cfff" font-size="34" font-weight="bold" font-family="Arial">VERIFIED</text>
+  <text x="865" y="475" text-anchor="middle" fill="#9ac9ed" font-size="17" font-family="Arial">OFFICIAL ACCOUNT BADGE</text>
+  <text x="865" y="525" text-anchor="middle" fill="#fff" font-size="16" font-family="Arial">Identity reviewed by NEXORA</text>
+  <text x="600" y="645" text-anchor="middle" fill="#806b9b" font-size="15" font-family="Arial" letter-spacing="4">PREMIUM IS OPTIONAL • VERIFIED IS ADMIN-ISSUED</text>
+</svg>

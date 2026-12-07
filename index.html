@@ -17634,14 +17634,6 @@ console.log('NEXORA: Stage 33 loaded — Admin Action Log');
   console.log('Run P.finalAudit.run() to start diagnostics.');
 
 })();
-/* NEXORA MAIN CONTAINER FIX */
-if (window.P && P.integration) {
-  P.integration.getMain = function () {
-    return document.querySelector(
-      '#pageContent, #main-panel, #main-content, [data-main-content]'
-    );
-  };
-}
 </script>
 </body>
 </html>

@@ -3776,6 +3776,5705 @@ function bindWindowEvents() {
     });
 }
 
+/* =========================================================
+   ZYRION — STAGES 6–10
+   LOCAL USERS, SEARCH, PRIVATE CHATS, MESSAGES
+   ========================================================= */
+
+const ZYRION_CHAT_STORAGE = "zyrion_local_chats_v1";
+const ZYRION_MESSAGE_STORAGE = "zyrion_local_messages_v1";
+
+let zyrionActiveChatId = null;
+let zyrionChatSearch = "";
+let zyrionChatView = "chats";
+let zyrionChatInitialized = false;
+
+/* -------------------------
+   STORAGE
+------------------------- */
+
+function zyrionReadStorage(key, fallback = []) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return value ?? fallback;
+    } catch (error) {
+        console.error("ZYRION storage error:", error);
+        return fallback;
+    }
+}
+
+function zyrionSaveStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.error("ZYRION save error:", error);
+        alert("Не удалось сохранить данные. Возможно, закончилось место в браузере.");
+        return false;
+    }
+}
+
+function zyrionGetChats() {
+    return zyrionReadStorage(ZYRION_CHAT_STORAGE, []);
+}
+
+function zyrionGetMessages() {
+    return zyrionReadStorage(ZYRION_MESSAGE_STORAGE, []);
+}
+
+/* -------------------------
+   ACCOUNT HELPERS
+------------------------- */
+
+function zyrionGetAccountId(account) {
+    if (!account) return "";
+
+    return String(
+        account.id ||
+        account.userId ||
+        account.uuid ||
+        account.email ||
+        account.username ||
+        ""
+    );
+}
+
+function zyrionGetAccountName(account) {
+    if (!account) return "Пользователь";
+
+    return String(
+        account.displayName ||
+        account.nickname ||
+        account.name ||
+        account.username ||
+        "Пользователь"
+    );
+}
+
+function zyrionGetUsername(account) {
+    if (!account) return "";
+
+    return String(
+        account.username ||
+        account.login ||
+        account.nickname ||
+        ""
+    ).replace(/^@/, "");
+}
+
+function zyrionGetAvatar(account) {
+    if (!account) return "";
+
+    return account.avatar ||
+        account.avatarUrl ||
+        account.photo ||
+        "";
+}
+
+function zyrionGetCurrentAccount() {
+    try {
+        if (typeof getCurrentUser === "function") {
+            return getCurrentUser();
+        }
+    } catch (error) {
+        console.error("ZYRION current account error:", error);
+    }
+
+    return null;
+}
+
+function zyrionGetAllAccounts() {
+    try {
+        const key = STORAGE_KEYS.accounts;
+        const accounts = zyrionReadStorage(key, []);
+
+        if (Array.isArray(accounts)) {
+            return accounts;
+        }
+
+        if (accounts && typeof accounts === "object") {
+            return Object.values(accounts);
+        }
+    } catch (error) {
+        console.error("ZYRION account list error:", error);
+    }
+
+    return [];
+}
+
+function zyrionFindAccount(accountId) {
+    return zyrionGetAllAccounts().find(account =>
+        zyrionGetAccountId(account) === String(accountId)
+    ) || null;
+}
+
+/* -------------------------
+   CHAT HELPERS
+------------------------- */
+
+function zyrionCreateId() {
+    if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+
+    return "zyrion_" +
+        Date.now().toString(36) +
+        "_" +
+        Math.random().toString(36).slice(2);
+}
+
+function zyrionGetChatBetween(firstId, secondId) {
+    return zyrionGetChats().find(chat =>
+        Array.isArray(chat.members) &&
+        chat.members.length === 2 &&
+        chat.members.includes(String(firstId)) &&
+        chat.members.includes(String(secondId))
+    ) || null;
+}
+
+function zyrionCreateChat(firstId, secondId) {
+    firstId = String(firstId);
+    secondId = String(secondId);
+
+    if (!firstId || !secondId || firstId === secondId) {
+        return null;
+    }
+
+    const existing = zyrionGetChatBetween(firstId, secondId);
+
+    if (existing) {
+        return existing;
+    }
+
+    const chats = zyrionGetChats();
+
+    const chat = {
+        id: zyrionCreateId(),
+        members: [firstId, secondId],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+
+    chats.push(chat);
+
+    if (!zyrionSaveStorage(ZYRION_CHAT_STORAGE, chats)) {
+        return null;
+    }
+
+    return chat;
+}
+
+function zyrionGetChatPartner(chat) {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) return null;
+
+    const currentId = zyrionGetAccountId(current);
+
+    const partnerId = chat.members.find(id =>
+        String(id) !== currentId
+    );
+
+    return partnerId ? zyrionFindAccount(partnerId) : null;
+}
+
+function zyrionGetChatMessages(chatId) {
+    return zyrionGetMessages()
+        .filter(message => message.chatId === chatId)
+        .sort((a, b) =>
+            new Date(a.createdAt) - new Date(b.createdAt)
+        );
+}
+
+function zyrionSendMessage(chatId, text) {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) {
+        alert("Сначала войдите в аккаунт.");
+        return false;
+    }
+
+    const cleanText = String(text || "").trim();
+
+    if (!cleanText) return false;
+
+    if (cleanText.length > 10000) {
+        alert("Сообщение слишком длинное.");
+        return false;
+    }
+
+    const chats = zyrionGetChats();
+    const chat = chats.find(item => item.id === chatId);
+
+    if (!chat) {
+        alert("Этот чат не найден.");
+        return false;
+    }
+
+    const currentId = zyrionGetAccountId(current);
+
+    if (!chat.members.includes(currentId)) {
+        alert("У вас нет доступа к этому чату.");
+        return false;
+    }
+
+    const messages = zyrionGetMessages();
+
+    messages.push({
+        id: zyrionCreateId(),
+        chatId: chatId,
+        senderId: currentId,
+        text: cleanText,
+        createdAt: new Date().toISOString()
+    });
+
+    chat.updatedAt = new Date().toISOString();
+
+    if (!zyrionSaveStorage(ZYRION_MESSAGE_STORAGE, messages)) {
+        return false;
+    }
+
+    zyrionSaveStorage(ZYRION_CHAT_STORAGE, chats);
+
+    return true;
+}
+
+/* -------------------------
+   HTML SAFETY
+------------------------- */
+
+function zyrionEscapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const replacements = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return replacements[character];
+    });
+}
+
+function zyrionFormatTime(date) {
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return "";
+    }
+
+    return parsed.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function zyrionFormatDate(date) {
+    const parsed = new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return "";
+    }
+
+    return parsed.toLocaleDateString();
+}
+
+/* -------------------------
+   CHAT STYLES
+------------------------- */
+
+function zyrionInstallChatStyles() {
+    if (document.getElementById("zyrion-chat-styles")) {
+        return;
+    }
+
+    const style = document.createElement("style");
+
+    style.id = "zyrion-chat-styles";
+
+    style.textContent = `
+        #zyrion-chat-launcher {
+            position: fixed;
+            right: 20px;
+            bottom: 22px;
+            z-index: 9990;
+            width: 58px;
+            height: 58px;
+            border: 1px solid #a66ae8;
+            border-radius: 18px;
+            color: #fff;
+            background: linear-gradient(145deg,#272033,#111016);
+            box-shadow: 0 0 25px #a66ae844;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        #zyrion-chat-launcher:hover {
+            box-shadow: 0 0 30px #a66ae888;
+            transform: translateY(-2px);
+        }
+
+        #zyrion-chat-app {
+            position: fixed;
+            z-index: 9989;
+            inset: 3vh 3vw;
+            display: none;
+            grid-template-columns: 310px minmax(0,1fr);
+            overflow: hidden;
+            border: 1px solid #50415f;
+            border-radius: 20px;
+            color: #eeeaf5;
+            background: #100e15;
+            box-shadow: 0 0 50px #000b;
+            font-family: inherit;
+        }
+
+        #zyrion-chat-app.zyrion-chat-open {
+            display: grid;
+        }
+
+        .zyrion-chat-sidebar {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border-right: 1px solid #30283b;
+            background: #15121c;
+        }
+
+        .zyrion-chat-sidebar-header {
+            padding: 19px;
+            border-bottom: 1px solid #30283b;
+        }
+
+        .zyrion-chat-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .zyrion-chat-heading strong {
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        .zyrion-chat-close,
+        .zyrion-chat-back {
+            border: 1px solid #51445f;
+            border-radius: 10px;
+            padding: 7px 11px;
+            color: #eee;
+            background: #211b2a;
+            cursor: pointer;
+        }
+
+        .zyrion-chat-search {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #493957;
+            border-radius: 11px;
+            outline: none;
+            color: white;
+            background: #0e0c13;
+        }
+
+        .zyrion-chat-search:focus,
+        .zyrion-chat-input:focus {
+            border-color: #a66ae8;
+        }
+
+        .zyrion-chat-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+        }
+
+        .zyrion-chat-tab {
+            flex: 1;
+            padding: 9px 5px;
+            border: 1px solid #393044;
+            border-radius: 9px;
+            color: #c9c1d3;
+            background: #1b1722;
+            cursor: pointer;
+        }
+
+        .zyrion-chat-tab.active {
+            border-color: #a66ae8;
+            color: white;
+            background: #352345;
+        }
+
+        .zyrion-chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 7px;
+        }
+
+        .zyrion-chat-user {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-bottom: 5px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            color: white;
+            text-align: left;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .zyrion-chat-user:hover,
+        .zyrion-chat-user.selected {
+            border-color: #49365d;
+            background: #251d30;
+        }
+
+        .zyrion-chat-avatar {
+            display: flex;
+            flex: 0 0 42px;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            overflow: hidden;
+            border: 1px solid #76569a;
+            border-radius: 14px;
+            color: white;
+            background: #30243d;
+            font-weight: bold;
+        }
+
+        .zyrion-chat-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .zyrion-chat-user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .zyrion-chat-user-info strong,
+        .zyrion-chat-user-info small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .zyrion-chat-user-info small {
+            margin-top: 5px;
+            color: #9c91a9;
+        }
+
+        .zyrion-chat-main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background:
+                radial-gradient(ellipse at top right,#38244744,transparent 55%),
+                #100e15;
+        }
+
+        .zyrion-chat-topbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 65px;
+            padding: 10px 18px;
+            border-bottom: 1px solid #30283b;
+            background: #17131e;
+        }
+
+        .zyrion-chat-topbar strong {
+            font-size: 15px;
+        }
+
+        .zyrion-chat-topbar small {
+            display: block;
+            margin-top: 4px;
+            color: #a99bb8;
+        }
+
+        .zyrion-chat-back {
+            display: none;
+        }
+
+        .zyrion-chat-messages {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .zyrion-chat-empty {
+            margin: auto;
+            max-width: 320px;
+            color: #a99bb8;
+            text-align: center;
+            line-height: 1.7;
+        }
+
+        .zyrion-message {
+            max-width: min(75%, 520px);
+            padding: 11px 14px;
+            border: 1px solid #40364c;
+            border-radius: 15px 15px 15px 4px;
+            color: #f1edf5;
+            background: #211c29;
+            overflow-wrap: anywhere;
+        }
+
+        .zyrion-message.mine {
+            align-self: flex-end;
+            border-color: #7951a0;
+            border-radius: 15px 15px 4px 15px;
+            background: #39264b;
+        }
+
+        .zyrion-message-text {
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .zyrion-message-time {
+            display: block;
+            margin-top: 6px;
+            color: #b6a8c3;
+            font-size: 10px;
+            text-align: right;
+        }
+
+        .zyrion-chat-composer {
+            display: flex;
+            align-items: flex-end;
+            gap: 9px;
+            padding: 13px;
+            border-top: 1px solid #30283b;
+            background: #17131e;
+        }
+
+        .zyrion-chat-input {
+            flex: 1;
+            min-width: 0;
+            min-height: 44px;
+            max-height: 130px;
+            box-sizing: border-box;
+            resize: none;
+            padding: 12px;
+            border: 1px solid #493957;
+            border-radius: 12px;
+            outline: none;
+            color: white;
+            background: #0e0c13;
+            font: inherit;
+        }
+
+        .zyrion-chat-send {
+            min-width: 48px;
+            height: 44px;
+            border: 1px solid #a66ae8;
+            border-radius: 12px;
+            color: white;
+            background: #563477;
+            cursor: pointer;
+        }
+
+        .zyrion-chat-send:hover {
+            background: #70459a;
+        }
+
+        .zyrion-chat-placeholder {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            color: #9d91a9;
+            text-align: center;
+        }
+
+        @media(max-width:700px) {
+            #zyrion-chat-app {
+                inset: 0;
+                grid-template-columns: minmax(0,1fr);
+                border: 0;
+                border-radius: 0;
+            }
+
+            #zyrion-chat-app.zyrion-mobile-conversation
+            .zyrion-chat-sidebar {
+                display: none;
+            }
+
+            #zyrion-chat-app.zyrion-mobile-conversation
+            .zyrion-chat-main {
+                display: flex;
+            }
+
+            #zyrion-chat-app:not(.zyrion-mobile-conversation)
+            .zyrion-chat-main {
+                display: none;
+            }
+
+            .zyrion-chat-back {
+                display: block;
+            }
+
+            .zyrion-chat-messages {
+                padding: 13px;
+            }
+
+            .zyrion-message {
+                max-width: 88%;
+            }
+
+            .zyrion-chat-composer {
+                padding:
+                    10px
+                    10px
+                    max(10px, env(safe-area-inset-bottom));
+            }
+
+            #zyrion-chat-launcher {
+                right: 14px;
+                bottom: 15px;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+/* -------------------------
+   CHAT INTERFACE
+------------------------- */
+
+function zyrionCreateChatInterface() {
+    if (document.getElementById("zyrion-chat-app")) {
+        return;
+    }
+
+    const launcher = document.createElement("button");
+
+    launcher.id = "zyrion-chat-launcher";
+    launcher.type = "button";
+    launcher.title = "Открыть сообщения";
+    launcher.textContent = "✉";
+
+    launcher.addEventListener("click", () => {
+        zyrionOpenChatApp();
+    });
+
+    const app = document.createElement("section");
+
+    app.id = "zyrion-chat-app";
+
+    app.innerHTML = `
+        <aside class="zyrion-chat-sidebar">
+            <div class="zyrion-chat-sidebar-header">
+                <div class="zyrion-chat-heading">
+                    <strong>ZYRION</strong>
+                    <button class="zyrion-chat-close"
+                        id="zyrion-chat-close">✕</button>
+                </div>
+
+                <input
+                    class="zyrion-chat-search"
+                    id="zyrion-chat-search"
+                    type="search"
+                    placeholder="Поиск пользователей..."
+                    autocomplete="off"
+                >
+            </div>
+
+            <div class="zyrion-chat-tabs">
+                <button class="zyrion-chat-tab active"
+                    data-chat-view="chats">Чаты</button>
+                <button class="zyrion-chat-tab"
+                    data-chat-view="users">Люди</button>
+            </div>
+
+            <div class="zyrion-chat-list"
+                id="zyrion-chat-list"></div>
+        </aside>
+
+        <main class="zyrion-chat-main">
+            <header class="zyrion-chat-topbar"
+                id="zyrion-chat-topbar">
+                <button class="zyrion-chat-back"
+                    id="zyrion-chat-back">←</button>
+                <div>
+                    <strong>Личные сообщения</strong>
+                    <small>Выберите собеседника</small>
+                </div>
+            </header>
+
+            <div class="zyrion-chat-messages"
+                id="zyrion-chat-messages">
+                <div class="zyrion-chat-empty">
+                    <strong>Добро пожаловать в ZYRION</strong>
+                    <br>
+                    Выберите пользователя или откройте существующий чат.
+                </div>
+            </div>
+
+            <form class="zyrion-chat-composer"
+                id="zyrion-chat-composer">
+                <textarea
+                    class="zyrion-chat-input"
+                    id="zyrion-chat-input"
+                    placeholder="Напишите сообщение..."
+                    rows="1"
+                    maxlength="10000"
+                ></textarea>
+
+                <button class="zyrion-chat-send"
+                    type="submit">➤</button>
+            </form>
+        </main>
+    `;
+
+    document.body.appendChild(launcher);
+    document.body.appendChild(app);
+
+    document.getElementById("zyrion-chat-close")
+        .addEventListener("click", zyrionCloseChatApp);
+
+    document.getElementById("zyrion-chat-back")
+        .addEventListener("click", () => {
+            app.classList.remove("zyrion-mobile-conversation");
+        });
+
+    document.getElementById("zyrion-chat-search")
+        .addEventListener("input", event => {
+            zyrionChatSearch = event.target.value.trim().toLowerCase();
+            zyrionRenderChatList();
+        });
+
+    document.querySelectorAll("[data-chat-view]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                zyrionChatView = button.dataset.chatView;
+
+                document.querySelectorAll("[data-chat-view]")
+                    .forEach(tab => {
+                        tab.classList.toggle(
+                            "active",
+                            tab.dataset.chatView === zyrionChatView
+                        );
+                    });
+
+                zyrionRenderChatList();
+            });
+        });
+
+    document.getElementById("zyrion-chat-composer")
+        .addEventListener("submit", event => {
+            event.preventDefault();
+            zyrionHandleSendMessage();
+        });
+
+    document.getElementById("zyrion-chat-input")
+        .addEventListener("keydown", event => {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                zyrionHandleSendMessage();
+            }
+        });
+
+    document.getElementById("zyrion-chat-input")
+        .addEventListener("input", event => {
+            event.target.style.height = "44px";
+            event.target.style.height =
+                Math.min(event.target.scrollHeight, 130) + "px";
+        });
+}
+
+function zyrionOpenChatApp() {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) {
+        alert("Сначала войдите в свой аккаунт ZYRION.");
+        return;
+    }
+
+    const app = document.getElementById("zyrion-chat-app");
+
+    if (!app) return;
+
+    app.classList.add("zyrion-chat-open");
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+}
+
+function zyrionCloseChatApp() {
+    const app = document.getElementById("zyrion-chat-app");
+
+    if (app) {
+        app.classList.remove(
+            "zyrion-chat-open",
+            "zyrion-mobile-conversation"
+        );
+    }
+}
+
+/* -------------------------
+   CHAT LIST
+------------------------- */
+
+function zyrionRenderChatList() {
+    const list = document.getElementById("zyrion-chat-list");
+
+    if (!list) return;
+
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) {
+        list.innerHTML = `
+            <div class="zyrion-chat-placeholder">
+                Войдите в аккаунт, чтобы пользоваться сообщениями.
+            </div>
+        `;
+        return;
+    }
+
+    const currentId = zyrionGetAccountId(current);
+
+    if (zyrionChatView === "users") {
+        const users = zyrionGetAllAccounts().filter(account => {
+            const id = zyrionGetAccountId(account);
+
+            if (!id || id === currentId) return false;
+
+            const name = zyrionGetAccountName(account).toLowerCase();
+            const username = zyrionGetUsername(account).toLowerCase();
+
+            return !zyrionChatSearch ||
+                name.includes(zyrionChatSearch) ||
+                username.includes(zyrionChatSearch);
+        });
+
+        if (!users.length) {
+            list.innerHTML = `
+                <div class="zyrion-chat-placeholder">
+                    Пользователи не найдены.
+                    <br>
+                    Здесь отображаются только реальные аккаунты,
+                    зарегистрированные в этом браузере.
+                </div>
+            `;
+            return;
+        }
+
+        list.innerHTML = users.map(account => {
+            const id = zyrionGetAccountId(account);
+            const name = zyrionEscapeHtml(
+                zyrionGetAccountName(account)
+            );
+            const username = zyrionEscapeHtml(
+                zyrionGetUsername(account)
+            );
+            const avatar = zyrionGetAvatar(account);
+
+            return `
+                <button class="zyrion-chat-user"
+                    data-open-user="${zyrionEscapeHtml(id)}">
+
+                    <span class="zyrion-chat-avatar">
+                        ${
+                            avatar
+                                ? `<img src="${zyrionEscapeHtml(avatar)}" alt="">`
+                                : name.charAt(0).toUpperCase()
+                        }
+                    </span>
+
+                    <span class="zyrion-chat-user-info">
+                        <strong>${name}</strong>
+                        <small>@${username}</small>
+                    </span>
+                </button>
+            `;
+        }).join("");
+
+        list.querySelectorAll("[data-open-user]")
+            .forEach(button => {
+                button.addEventListener("click", () => {
+                    zyrionOpenUserChat(button.dataset.openUser);
+                });
+            });
+
+        return;
+    }
+
+    const chats = zyrionGetChats()
+        .filter(chat =>
+            Array.isArray(chat.members) &&
+            chat.members.includes(currentId)
+        )
+        .sort((a, b) =>
+            new Date(b.updatedAt) - new Date(a.updatedAt)
+        );
+
+    const visibleChats = chats.filter(chat => {
+        const partner = zyrionGetChatPartner(chat);
+
+        if (!partner) return false;
+
+        const name = zyrionGetAccountName(partner).toLowerCase();
+        const username = zyrionGetUsername(partner).toLowerCase();
+
+        return !zyrionChatSearch ||
+            name.includes(zyrionChatSearch) ||
+            username.includes(zyrionChatSearch);
+    });
+
+    if (!visibleChats.length) {
+        list.innerHTML = `
+            <div class="zyrion-chat-placeholder">
+                У вас пока нет переписок.
+                <br><br>
+                Откройте вкладку «Люди», чтобы найти другого пользователя.
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = visibleChats.map(chat => {
+        const partner = zyrionGetChatPartner(chat);
+
+        if (!partner) return "";
+
+        const name = zyrionEscapeHtml(
+            zyrionGetAccountName(partner)
+        );
+
+        const avatar = zyrionGetAvatar(partner);
+        const messages = zyrionGetChatMessages(chat.id);
+        const lastMessage = messages[messages.length - 1];
+
+        const preview = lastMessage
+            ? zyrionEscapeHtml(lastMessage.text.slice(0, 55))
+            : "Начните переписку";
+
+        const selected = zyrionActiveChatId === chat.id;
+
+        return `
+            <button class="zyrion-chat-user
+                ${selected ? "selected" : ""}"
+                data-open-chat="${zyrionEscapeHtml(chat.id)}">
+
+                <span class="zyrion-chat-avatar">
+                    ${
+                        avatar
+                            ? `<img src="${zyrionEscapeHtml(avatar)}" alt="">`
+                            : name.charAt(0).toUpperCase()
+                    }
+                </span>
+
+                <span class="zyrion-chat-user-info">
+                    <strong>${name}</strong>
+                    <small>${preview}</small>
+                </span>
+            </button>
+        `;
+    }).join("");
+
+    list.querySelectorAll("[data-open-chat]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                zyrionOpenExistingChat(button.dataset.openChat);
+            });
+        });
+}
+
+/* -------------------------
+   OPEN CONVERSATIONS
+------------------------- */
+
+function zyrionOpenUserChat(userId) {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) return;
+
+    const currentId = zyrionGetAccountId(current);
+    const target = zyrionFindAccount(userId);
+
+    if (!target) {
+        alert("Этот пользователь больше не найден.");
+        zyrionRenderChatList();
+        return;
+    }
+
+    const chat = zyrionCreateChat(currentId, userId);
+
+    if (!chat) {
+        alert("Не удалось создать переписку.");
+        return;
+    }
+
+    zyrionActiveChatId = chat.id;
+    zyrionChatView = "chats";
+
+    document.querySelectorAll("[data-chat-view]")
+        .forEach(tab => {
+            tab.classList.toggle(
+                "active",
+                tab.dataset.chatView === "chats"
+            );
+        });
+
+    document.getElementById("zyrion-chat-search").value = "";
+    zyrionChatSearch = "";
+
+    document.getElementById("zyrion-chat-app")
+        .classList.add("zyrion-mobile-conversation");
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+
+    document.getElementById("zyrion-chat-input").focus();
+}
+
+function zyrionOpenExistingChat(chatId) {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) return;
+
+    const chat = zyrionGetChats().find(item =>
+        item.id === chatId &&
+        item.members.includes(zyrionGetAccountId(current))
+    );
+
+    if (!chat) {
+        alert("Переписка не найдена.");
+        return;
+    }
+
+    zyrionActiveChatId = chat.id;
+
+    document.getElementById("zyrion-chat-app")
+        .classList.add("zyrion-mobile-conversation");
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+}
+
+/* -------------------------
+   RENDER MESSAGES
+------------------------- */
+
+function zyrionRenderActiveChat() {
+    const messagesBox =
+        document.getElementById("zyrion-chat-messages");
+
+    const topbar =
+        document.getElementById("zyrion-chat-topbar");
+
+    const composer =
+        document.getElementById("zyrion-chat-composer");
+
+    if (!messagesBox || !topbar || !composer) return;
+
+    const current = zyrionGetCurrentAccount();
+
+    if (!current || !zyrionActiveChatId) {
+        topbar.innerHTML = `
+            <button class="zyrion-chat-back"
+                id="zyrion-chat-back">←</button>
+            <div>
+                <strong>Личные сообщения</strong>
+                <small>Выберите собеседника</small>
+            </div>
+        `;
+
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Выберите переписку в списке слева.
+            </div>
+        `;
+
+        composer.style.display = "none";
+        return;
+    }
+
+    const chat = zyrionGetChats().find(item =>
+        item.id === zyrionActiveChatId &&
+        item.members.includes(zyrionGetAccountId(current))
+    );
+
+    if (!chat) {
+        zyrionActiveChatId = null;
+        zyrionRenderActiveChat();
+        return;
+    }
+
+    const partner = zyrionGetChatPartner(chat);
+
+    if (!partner) {
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Аккаунт собеседника больше не найден.
+            </div>
+        `;
+        composer.style.display = "none";
+        return;
+    }
+
+    const name = zyrionEscapeHtml(
+        zyrionGetAccountName(partner)
+    );
+
+    const username = zyrionEscapeHtml(
+        zyrionGetUsername(partner)
+    );
+
+    topbar.innerHTML = `
+        <button class="zyrion-chat-back"
+            id="zyrion-chat-back">←</button>
+        <div>
+            <strong>${name}</strong>
+            <small>@${username}</small>
+        </div>
+    `;
+
+    document.getElementById("zyrion-chat-back")
+        .addEventListener("click", () => {
+            document.getElementById("zyrion-chat-app")
+                .classList.remove("zyrion-mobile-conversation");
+        });
+
+    const messages = zyrionGetChatMessages(chat.id);
+    const currentId = zyrionGetAccountId(current);
+
+    if (!messages.length) {
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Это начало вашей переписки с ${name}.
+                <br>
+                Отправьте первое сообщение!
+            </div>
+        `;
+    } else {
+        messagesBox.innerHTML = messages.map(message => {
+            const mine = message.senderId === currentId;
+
+            return `
+                <article class="zyrion-message
+                    ${mine ? "mine" : ""}">
+
+                    <div class="zyrion-message-text">${
+                        zyrionEscapeHtml(message.text)
+                    }</div>
+
+                    <time class="zyrion-message-time">
+                        ${zyrionFormatTime(message.createdAt)}
+                    </time>
+                </article>
+            `;
+        }).join("");
+    }
+
+    composer.style.display = "flex";
+
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+/* -------------------------
+   SEND MESSAGE
+------------------------- */
+
+function zyrionHandleSendMessage() {
+    if (!zyrionActiveChatId) {
+        alert("Сначала откройте переписку.");
+        return;
+    }
+
+    const input = document.getElementById("zyrion-chat-input");
+
+    if (!input) return;
+
+    const text = input.value;
+
+    if (!text.trim()) return;
+
+    const sent = zyrionSendMessage(
+        zyrionActiveChatId,
+        text
+    );
+
+    if (!sent) return;
+
+    input.value = "";
+    input.style.height = "44px";
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+
+    input.focus();
+}
+
+/* -------------------------
+   REFRESH AND STORAGE EVENTS
+------------------------- */
+
+function zyrionRefreshChats() {
+    if (!zyrionChatInitialized) return;
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+}
+
+function zyrionBindChatStorageEvents() {
+    window.addEventListener("storage", event => {
+        if (
+            event.key === ZYRION_CHAT_STORAGE ||
+            event.key === ZYRION_MESSAGE_STORAGE ||
+            event.key === STORAGE_KEYS.accounts
+        ) {
+            zyrionRefreshChats();
+        }
+    });
+}
+
+/* -------------------------
+   CHAT STARTUP
+------------------------- */
+
+function initializeZyrionChats() {
+    if (zyrionChatInitialized) return;
+
+    zyrionInstallChatStyles();
+    zyrionCreateChatInterface();
+    zyrionBindChatStorageEvents();
+
+    zyrionChatInitialized = true;
+
+    console.log("ZYRION stages 6–10 initialized.");
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeZyrionChats
+);
+
+/* =========================================================
+   ZYRION — STAGES 11–15
+   REPLIES, EDITING, DELETING, REACTIONS,
+   FORWARDING, ATTACHMENTS AND PINNED MESSAGES
+   ========================================================= */
+
+let zyrionReplyTarget = null;
+let zyrionEditTarget = null;
+let zyrionPendingAttachment = null;
+let zyrionMessageActionsBound = false;
+
+/* -------------------------
+   EXTENDED MESSAGE STORAGE
+------------------------- */
+
+function zyrionFindMessage(messageId) {
+    return zyrionGetMessages().find(message =>
+        message.id === messageId
+    ) || null;
+}
+
+function zyrionSaveMessageChanges(messages) {
+    return zyrionSaveStorage(
+        ZYRION_MESSAGE_STORAGE,
+        messages
+    );
+}
+
+function zyrionGetCurrentUserId() {
+    const current = zyrionGetCurrentAccount();
+
+    return current
+        ? zyrionGetAccountId(current)
+        : "";
+}
+
+function zyrionCanManageMessage(message) {
+    return Boolean(
+        message &&
+        message.senderId === zyrionGetCurrentUserId()
+    );
+}
+
+/* -------------------------
+   EXTENDED MESSAGE SENDING
+------------------------- */
+
+function zyrionSendMessage(chatId, text) {
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) {
+        alert("Сначала войдите в аккаунт.");
+        return false;
+    }
+
+    const cleanText = String(text || "").trim();
+    const attachment = zyrionPendingAttachment;
+
+    if (!cleanText && !attachment) {
+        return false;
+    }
+
+    if (cleanText.length > 10000) {
+        alert("Сообщение слишком длинное.");
+        return false;
+    }
+
+    const chats = zyrionGetChats();
+
+    const chat = chats.find(item =>
+        item.id === chatId
+    );
+
+    if (!chat) {
+        alert("Переписка не найдена.");
+        return false;
+    }
+
+    const currentId = zyrionGetAccountId(current);
+
+    if (!chat.members.includes(currentId)) {
+        alert("У вас нет доступа к этой переписке.");
+        return false;
+    }
+
+    const messages = zyrionGetMessages();
+
+    const message = {
+        id: zyrionCreateId(),
+        chatId: chatId,
+        senderId: currentId,
+        text: cleanText,
+        createdAt: new Date().toISOString(),
+        editedAt: null,
+        replyTo: zyrionReplyTarget
+            ? zyrionReplyTarget.id
+            : null,
+        attachment: attachment || null,
+        reactions: {},
+        pinned: false,
+        forwardedFrom: null
+    };
+
+    messages.push(message);
+
+    chat.updatedAt = new Date().toISOString();
+
+    if (!zyrionSaveMessageChanges(messages)) {
+        return false;
+    }
+
+    zyrionSaveStorage(ZYRION_CHAT_STORAGE, chats);
+
+    zyrionReplyTarget = null;
+    zyrionPendingAttachment = null;
+
+    return true;
+}
+
+/* -------------------------
+   REPLY BAR
+------------------------- */
+
+function zyrionEnsureReplyBar() {
+    const composer = document.getElementById(
+        "zyrion-chat-composer"
+    );
+
+    if (!composer) return;
+
+    if (document.getElementById("zyrion-reply-bar")) {
+        return;
+    }
+
+    const bar = document.createElement("div");
+
+    bar.id = "zyrion-reply-bar";
+
+    bar.style.cssText = `
+        display:none;
+        padding:9px 13px;
+        margin:0 12px 8px;
+        border-left:3px solid #a66ae8;
+        border-radius:7px;
+        color:#d9cce8;
+        background:#251c30;
+        font-size:12px;
+    `;
+
+    composer.parentElement.insertBefore(bar, composer);
+}
+
+function zyrionShowReplyBar(message) {
+    zyrionEnsureReplyBar();
+
+    const bar = document.getElementById(
+        "zyrion-reply-bar"
+    );
+
+    if (!bar) return;
+
+    if (!message) {
+        bar.style.display = "none";
+        bar.innerHTML = "";
+        return;
+    }
+
+    const preview = message.text ||
+        (message.attachment ? "Вложение" : "Сообщение");
+
+    bar.innerHTML = `
+        <div style="
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:10px;
+        ">
+            <span>
+                <strong>Ответ на сообщение</strong>
+                <br>
+                ${zyrionEscapeHtml(preview.slice(0,100))}
+            </span>
+
+            <button type="button"
+                id="zyrion-cancel-reply"
+                style="
+                    border:0;
+                    color:white;
+                    background:transparent;
+                    font-size:18px;
+                    cursor:pointer;
+                ">✕</button>
+        </div>
+    `;
+
+    bar.style.display = "block";
+
+    document.getElementById("zyrion-cancel-reply")
+        .addEventListener("click", () => {
+            zyrionReplyTarget = null;
+            zyrionShowReplyBar(null);
+        });
+}
+
+/* -------------------------
+   EDIT MESSAGE
+------------------------- */
+
+function zyrionEditMessage(messageId) {
+    const messages = zyrionGetMessages();
+
+    const message = messages.find(item =>
+        item.id === messageId
+    );
+
+    if (!zyrionCanManageMessage(message)) {
+        alert("Можно редактировать только свои сообщения.");
+        return;
+    }
+
+    const updatedText = prompt(
+        "Изменить сообщение:",
+        message.text || ""
+    );
+
+    if (updatedText === null) return;
+
+    const cleanText = updatedText.trim();
+
+    if (!cleanText && !message.attachment) {
+        alert("Пустое сообщение нельзя сохранить.");
+        return;
+    }
+
+    if (cleanText.length > 10000) {
+        alert("Сообщение слишком длинное.");
+        return;
+    }
+
+    message.text = cleanText;
+    message.editedAt = new Date().toISOString();
+
+    if (!zyrionSaveMessageChanges(messages)) {
+        return;
+    }
+
+    zyrionRenderActiveChat();
+    zyrionRenderChatList();
+}
+
+/* -------------------------
+   DELETE MESSAGE
+------------------------- */
+
+function zyrionDeleteMessage(messageId) {
+    const messages = zyrionGetMessages();
+
+    const message = messages.find(item =>
+        item.id === messageId
+    );
+
+    if (!zyrionCanManageMessage(message)) {
+        alert("Можно удалить только свои сообщения.");
+        return;
+    }
+
+    if (!confirm("Удалить это сообщение?")) {
+        return;
+    }
+
+    const filtered = messages.filter(item =>
+        item.id !== messageId
+    );
+
+    if (!zyrionSaveMessageChanges(filtered)) {
+        return;
+    }
+
+    if (
+        zyrionReplyTarget &&
+        zyrionReplyTarget.id === messageId
+    ) {
+        zyrionReplyTarget = null;
+        zyrionShowReplyBar(null);
+    }
+
+    zyrionRenderActiveChat();
+    zyrionRenderChatList();
+}
+
+/* -------------------------
+   REACTIONS
+------------------------- */
+
+function zyrionToggleReaction(messageId, emoji) {
+    const allowed = ["👍", "❤️", "😂", "🔥", "😮", "👏"];
+
+    if (!allowed.includes(emoji)) return;
+
+    const messages = zyrionGetMessages();
+
+    const message = messages.find(item =>
+        item.id === messageId
+    );
+
+    if (!message) return;
+
+    if (!message.reactions ||
+        typeof message.reactions !== "object") {
+        message.reactions = {};
+    }
+
+    const userId = zyrionGetCurrentUserId();
+
+    if (!userId) return;
+
+    const currentReaction = message.reactions[userId];
+
+    if (currentReaction === emoji) {
+        delete message.reactions[userId];
+    } else {
+        message.reactions[userId] = emoji;
+    }
+
+    if (!zyrionSaveMessageChanges(messages)) {
+        return;
+    }
+
+    zyrionRenderActiveChat();
+}
+
+/* -------------------------
+   FORWARD MESSAGE
+------------------------- */
+
+function zyrionForwardMessage(messageId) {
+    const message = zyrionFindMessage(messageId);
+
+    if (!message) {
+        alert("Сообщение не найдено.");
+        return;
+    }
+
+    const current = zyrionGetCurrentAccount();
+
+    if (!current) return;
+
+    const currentId = zyrionGetAccountId(current);
+
+    const availableChats = zyrionGetChats()
+        .filter(chat =>
+            chat.members.includes(currentId) &&
+            chat.id !== message.chatId
+        );
+
+    if (!availableChats.length) {
+        alert("Нет другой переписки для пересылки.");
+        return;
+    }
+
+    const choices = availableChats.map((chat, index) => {
+        const partner = zyrionGetChatPartner(chat);
+
+        return (
+            (index + 1) + ". " +
+            (partner
+                ? zyrionGetAccountName(partner)
+                : "Неизвестный пользователь")
+        );
+    });
+
+    const answer = prompt(
+        "Куда переслать сообщение?\n\n" +
+        choices.join("\n") +
+        "\n\nВведи номер переписки:"
+    );
+
+    if (answer === null) return;
+
+    const index = Number(answer) - 1;
+
+    if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= availableChats.length
+    ) {
+        alert("Неверный номер переписки.");
+        return;
+    }
+
+    const targetChat = availableChats[index];
+
+    const messages = zyrionGetMessages();
+
+    messages.push({
+        id: zyrionCreateId(),
+        chatId: targetChat.id,
+        senderId: currentId,
+        text: message.text || "",
+        createdAt: new Date().toISOString(),
+        editedAt: null,
+        replyTo: null,
+        attachment: message.attachment || null,
+        reactions: {},
+        pinned: false,
+        forwardedFrom: {
+            messageId: message.id,
+            senderId: message.senderId
+        }
+    });
+
+    const chats = zyrionGetChats();
+    const target = chats.find(chat =>
+        chat.id === targetChat.id
+    );
+
+    if (target) {
+        target.updatedAt = new Date().toISOString();
+    }
+
+    if (!zyrionSaveMessageChanges(messages)) {
+        return;
+    }
+
+    zyrionSaveStorage(ZYRION_CHAT_STORAGE, chats);
+
+    alert("Сообщение переслано.");
+
+    zyrionRenderChatList();
+}
+
+/* -------------------------
+   PIN MESSAGES
+------------------------- */
+
+function zyrionTogglePin(messageId) {
+    const messages = zyrionGetMessages();
+
+    const message = messages.find(item =>
+        item.id === messageId
+    );
+
+    if (!message) return;
+
+    message.pinned = !message.pinned;
+
+    message.pinnedAt = message.pinned
+        ? new Date().toISOString()
+        : null;
+
+    if (!zyrionSaveMessageChanges(messages)) {
+        return;
+    }
+
+    zyrionRenderActiveChat();
+}
+
+/* -------------------------
+   ATTACHMENTS
+------------------------- */
+
+function zyrionInstallAttachmentControls() {
+    const composer = document.getElementById(
+        "zyrion-chat-composer"
+    );
+
+    if (!composer) return;
+
+    if (document.getElementById("zyrion-attach-button")) {
+        return;
+    }
+
+    const attachButton = document.createElement("button");
+
+    attachButton.type = "button";
+    attachButton.id = "zyrion-attach-button";
+    attachButton.textContent = "＋";
+    attachButton.title = "Прикрепить файл";
+
+    attachButton.style.cssText = `
+        width:44px;
+        height:44px;
+        flex-shrink:0;
+        border:1px solid #554267;
+        border-radius:12px;
+        color:white;
+        background:#282033;
+        font-size:23px;
+        cursor:pointer;
+    `;
+
+    const fileInput = document.createElement("input");
+
+    fileInput.type = "file";
+    fileInput.id = "zyrion-attachment-input";
+    fileInput.accept = "image/*,.pdf,.txt,.doc,.docx";
+    fileInput.style.display = "none";
+
+    attachButton.addEventListener("click", () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", async event => {
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        if (file.size > 512 * 1024) {
+            alert("Максимальный размер файла — 512 КБ.");
+            fileInput.value = "";
+            return;
+        }
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf",
+            "text/plain",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Этот тип файла пока не поддерживается.");
+            fileInput.value = "";
+            return;
+        }
+
+        try {
+            const data = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+
+                reader.readAsDataURL(file);
+            });
+
+            zyrionPendingAttachment = {
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                data: data
+            };
+
+            zyrionShowAttachmentPreview();
+
+        } catch (error) {
+            console.error(error);
+            alert("Не удалось прочитать файл.");
+        }
+
+        fileInput.value = "";
+    });
+
+    composer.insertBefore(
+        attachButton,
+        composer.querySelector("textarea")
+    );
+
+    composer.appendChild(fileInput);
+
+    zyrionEnsureReplyBar();
+}
+
+function zyrionShowAttachmentPreview() {
+    let preview = document.getElementById(
+        "zyrion-attachment-preview"
+    );
+
+    if (!preview) {
+        preview = document.createElement("div");
+
+        preview.id = "zyrion-attachment-preview";
+
+        preview.style.cssText = `
+            padding:8px 13px;
+            margin:0 12px 8px;
+            border:1px solid #554267;
+            border-radius:8px;
+            color:#e7d8f3;
+            background:#251c30;
+            font-size:12px;
+        `;
+
+        const composer = document.getElementById(
+            "zyrion-chat-composer"
+        );
+
+        composer.parentElement.insertBefore(
+            preview,
+            composer
+        );
+    }
+
+    if (!zyrionPendingAttachment) {
+        preview.style.display = "none";
+        preview.innerHTML = "";
+        return;
+    }
+
+    preview.style.display = "block";
+
+    preview.innerHTML = `
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:8px;
+        ">
+            <span>
+                📎 ${zyrionEscapeHtml(
+                    zyrionPendingAttachment.name
+                )}
+            </span>
+
+            <button type="button"
+                id="zyrion-remove-attachment"
+                style="
+                    border:0;
+                    color:white;
+                    background:transparent;
+                    cursor:pointer;
+                ">✕</button>
+        </div>
+    `;
+
+    document.getElementById("zyrion-remove-attachment")
+        .addEventListener("click", () => {
+            zyrionPendingAttachment = null;
+            zyrionShowAttachmentPreview();
+        });
+}
+
+function zyrionRenderAttachment(attachment) {
+    if (
+        !attachment ||
+        !attachment.data ||
+        !attachment.name
+    ) {
+        return "";
+    }
+
+    const safeName = zyrionEscapeHtml(attachment.name);
+    const safeData = String(attachment.data);
+
+    if (!safeData.startsWith("data:")) {
+        return "";
+    }
+
+    return `
+        <div style="
+            margin-top:8px;
+            padding:9px;
+            border:1px solid #655078;
+            border-radius:9px;
+            background:#17121f;
+        ">
+            <a
+                href="${safeData}"
+                download="${safeName}"
+                style="
+                    color:#d7b6ff;
+                    text-decoration:none;
+                    overflow-wrap:anywhere;
+                "
+            >
+                📎 ${safeName}
+            </a>
+        </div>
+    `;
+}
+
+/* -------------------------
+   MESSAGE ACTIONS
+------------------------- */
+
+function zyrionBindMessageActions() {
+    const box = document.getElementById(
+        "zyrion-chat-messages"
+    );
+
+    if (!box || zyrionMessageActionsBound) return;
+
+    zyrionMessageActionsBound = true;
+
+    box.addEventListener("click", event => {
+        const button = event.target.closest(
+            "[data-message-action]"
+        );
+
+        if (!button) return;
+
+        const action = button.dataset.messageAction;
+        const messageId = button.dataset.messageId;
+
+        if (!messageId) return;
+
+        if (action === "reply") {
+            const message = zyrionFindMessage(messageId);
+
+            if (!message) return;
+
+            zyrionReplyTarget = {
+                id: message.id
+            };
+
+            zyrionShowReplyBar(message);
+
+            const input = document.getElementById(
+                "zyrion-chat-input"
+            );
+
+            if (input) input.focus();
+        }
+
+        if (action === "edit") {
+            zyrionEditMessage(messageId);
+        }
+
+        if (action === "delete") {
+            zyrionDeleteMessage(messageId);
+        }
+
+        if (action === "forward") {
+            zyrionForwardMessage(messageId);
+        }
+
+        if (action === "pin") {
+            zyrionTogglePin(messageId);
+        }
+
+        if (action === "react") {
+            const emoji = button.dataset.emoji;
+
+            zyrionToggleReaction(messageId, emoji);
+        }
+    });
+}
+
+/* -------------------------
+   EXTENDED MESSAGE DISPLAY
+------------------------- */
+
+function zyrionRenderActiveChat() {
+    const messagesBox = document.getElementById(
+        "zyrion-chat-messages"
+    );
+
+    const topbar = document.getElementById(
+        "zyrion-chat-topbar"
+    );
+
+    const composer = document.getElementById(
+        "zyrion-chat-composer"
+    );
+
+    if (!messagesBox || !topbar || !composer) return;
+
+    zyrionInstallAttachmentControls();
+    zyrionBindMessageActions();
+
+    const current = zyrionGetCurrentAccount();
+
+    if (!current || !zyrionActiveChatId) {
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Выберите переписку в списке.
+            </div>
+        `;
+
+        composer.style.display = "none";
+        return;
+    }
+
+    const currentId = zyrionGetAccountId(current);
+
+    const chat = zyrionGetChats().find(item =>
+        item.id === zyrionActiveChatId &&
+        item.members.includes(currentId)
+    );
+
+    if (!chat) {
+        zyrionActiveChatId = null;
+        zyrionRenderActiveChat();
+        return;
+    }
+
+    const partner = zyrionGetChatPartner(chat);
+
+    if (!partner) {
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Собеседник не найден.
+            </div>
+        `;
+
+        composer.style.display = "none";
+        return;
+    }
+
+    const partnerName = zyrionEscapeHtml(
+        zyrionGetAccountName(partner)
+    );
+
+    const partnerUsername = zyrionEscapeHtml(
+        zyrionGetUsername(partner)
+    );
+
+    topbar.innerHTML = `
+        <button class="zyrion-chat-back"
+            id="zyrion-chat-back">←</button>
+
+        <div>
+            <strong>${partnerName}</strong>
+            <small>@${partnerUsername}</small>
+        </div>
+    `;
+
+    document.getElementById("zyrion-chat-back")
+        .addEventListener("click", () => {
+            document.getElementById("zyrion-chat-app")
+                .classList.remove("zyrion-mobile-conversation");
+        });
+
+    const messages = zyrionGetChatMessages(chat.id);
+
+    if (!messages.length) {
+        messagesBox.innerHTML = `
+            <div class="zyrion-chat-empty">
+                Это начало вашей переписки.
+                <br>
+                Напишите первое сообщение!
+            </div>
+        `;
+
+        composer.style.display = "flex";
+        zyrionShowReplyBar(zyrionReplyTarget
+            ? zyrionFindMessage(zyrionReplyTarget.id)
+            : null
+        );
+
+        return;
+    }
+
+    messagesBox.innerHTML = messages.map(message => {
+        const mine = message.senderId === currentId;
+
+        const sender = zyrionFindAccount(
+            message.senderId
+        );
+
+        const senderName = sender
+            ? zyrionEscapeHtml(
+                zyrionGetAccountName(sender)
+            )
+            : "Пользователь";
+
+        const replyMessage = message.replyTo
+            ? zyrionFindMessage(message.replyTo)
+            : null;
+
+        const reactions = message.reactions &&
+            typeof message.reactions === "object"
+            ? Object.entries(message.reactions)
+            : [];
+
+        const reactionCounts = {};
+
+        reactions.forEach(([userId, emoji]) => {
+            if (!emoji) return;
+
+            reactionCounts[emoji] =
+                (reactionCounts[emoji] || 0) + 1;
+        });
+
+        const reactionMarkup = Object.entries(
+            reactionCounts
+        ).map(([emoji, count]) => `
+            <button type="button"
+                data-message-action="react"
+                data-message-id="${zyrionEscapeHtml(message.id)}"
+                data-emoji="${emoji}"
+                style="
+                    margin:4px 3px 0 0;
+                    padding:4px 7px;
+                    border:1px solid #70528b;
+                    border-radius:9px;
+                    color:white;
+                    background:#352744;
+                    cursor:pointer;
+                ">
+                ${emoji} ${count}
+            </button>
+        `).join("");
+
+        const pinMarkup = message.pinned
+            ? `<div style="
+                margin-bottom:6px;
+                color:#d4a9ff;
+                font-size:11px;
+            ">📌 Закреплено</div>`
+            : "";
+
+        const replyMarkup = replyMessage
+            ? `
+                <div style="
+                    padding:6px 9px;
+                    margin-bottom:8px;
+                    border-left:2px solid #a66ae8;
+                    border-radius:5px;
+                    color:#cdbbdc;
+                    background:#17121f;
+                    font-size:11px;
+                ">
+                    Ответ на:
+                    ${zyrionEscapeHtml(
+                        replyMessage.text || "Вложение"
+                    ).slice(0,100)}
+                </div>
+            `
+            : "";
+
+        const forwardedMarkup = message.forwardedFrom
+            ? `
+                <div style="
+                    margin-bottom:6px;
+                    color:#c8a9e7;
+                    font-size:11px;
+                ">↗ Пересланное сообщение</div>
+            `
+            : "";
+
+        const ownActions = mine
+            ? `
+                <button type="button"
+                    data-message-action="edit"
+                    data-message-id="${zyrionEscapeHtml(message.id)}"
+                    title="Редактировать">✎</button>
+
+                <button type="button"
+                    data-message-action="delete"
+                    data-message-id="${zyrionEscapeHtml(message.id)}"
+                    title="Удалить">⌫</button>
+            `
+            : "";
+
+        const editedMarkup = message.editedAt
+            ? `<span style="font-size:10px;color:#b9a5cc">
+                изменено
+            </span>`
+            : "";
+
+        return `
+            <article class="zyrion-message
+                ${mine ? "mine" : ""}"
+                style="position:relative">
+
+                ${pinMarkup}
+                ${forwardedMarkup}
+                ${replyMarkup}
+
+                ${
+                    !mine
+                        ? `<div style="
+                            margin-bottom:5px;
+                            color:#c9a9e5;
+                            font-size:11px;
+                        ">${senderName}</div>`
+                        : ""
+                }
+
+                <div class="zyrion-message-text">
+                    ${zyrionEscapeHtml(message.text || "")}
+                </div>
+
+                ${zyrionRenderAttachment(message.attachment)}
+
+                <div class="zyrion-message-time">
+                    ${editedMarkup}
+                    ${zyrionFormatTime(message.createdAt)}
+                </div>
+
+                <div style="
+                    display:flex;
+                    flex-wrap:wrap;
+                    gap:4px;
+                    margin-top:7px;
+                ">
+                    <button type="button"
+                        data-message-action="reply"
+                        data-message-id="${zyrionEscapeHtml(message.id)}"
+                        title="Ответить">↩</button>
+
+                    <button type="button"
+                        data-message-action="forward"
+                        data-message-id="${zyrionEscapeHtml(message.id)}"
+                        title="Переслать">➦</button>
+
+                    <button type="button"
+                        data-message-action="pin"
+                        data-message-id="${zyrionEscapeHtml(message.id)}"
+                        title="Закрепить или открепить">
+                        ${message.pinned ? "📌" : "📍"}
+                    </button>
+
+                    ${ownActions}
+                </div>
+
+                <div>${reactionMarkup}</div>
+
+                <div style="
+                    display:flex;
+                    gap:4px;
+                    flex-wrap:wrap;
+                    margin-top:5px;
+                ">
+                    ${["👍","❤️","😂","🔥","😮","👏"].map(emoji => `
+                        <button type="button"
+                            data-message-action="react"
+                            data-message-id="${zyrionEscapeHtml(message.id)}"
+                            data-emoji="${emoji}"
+                            style="
+                                padding:3px 5px;
+                                border:0;
+                                border-radius:6px;
+                                color:white;
+                                background:#30263b;
+                                cursor:pointer;
+                            ">${emoji}</button>
+                    `).join("")}
+                </div>
+            </article>
+        `;
+    }).join("");
+
+    composer.style.display = "flex";
+
+    zyrionShowReplyBar(
+        zyrionReplyTarget
+            ? zyrionFindMessage(zyrionReplyTarget.id)
+            : null
+    );
+
+    zyrionShowAttachmentPreview();
+
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+/* -------------------------
+   EXTENDED SEND HANDLER
+------------------------- */
+
+function zyrionHandleSendMessage() {
+    if (!zyrionActiveChatId) {
+        alert("Сначала откройте переписку.");
+        return;
+    }
+
+    const input = document.getElementById(
+        "zyrion-chat-input"
+    );
+
+    if (!input) return;
+
+    const text = input.value;
+
+    if (!text.trim() && !zyrionPendingAttachment) {
+        return;
+    }
+
+    const sent = zyrionSendMessage(
+        zyrionActiveChatId,
+        text
+    );
+
+    if (!sent) return;
+
+    input.value = "";
+    input.style.height = "44px";
+
+    zyrionShowReplyBar(null);
+    zyrionShowAttachmentPreview();
+
+    zyrionRenderChatList();
+    zyrionRenderActiveChat();
+
+    input.focus();
+}
+
+/* -------------------------
+   EXTENDED CHAT INITIALIZATION
+------------------------- */
+
+function initializeZyrionStageElevenToFifteen() {
+    zyrionInstallAttachmentControls();
+    zyrionBindMessageActions();
+
+    console.log("ZYRION stages 11–15 initialized.");
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeZyrionStageElevenToFifteen
+);
+
+/* =========================================================
+   ZYRION — STAGES 16–20
+   BLOCKING, GROUP CHATS, GROUP ROLES,
+   CHANNELS, SUBSCRIPTIONS AND NOTIFICATIONS
+   ========================================================= */
+
+const ZYRION_BLOCK_STORAGE = "zyrion_blocked_users_v1";
+const ZYRION_GROUP_STORAGE = "zyrion_groups_v1";
+const ZYRION_CHANNEL_STORAGE = "zyrion_channels_v1";
+const ZYRION_NOTIFICATION_STORAGE = "zyrion_notifications_v1";
+
+let zyrionActiveGroupId = null;
+let zyrionActiveChannelId = null;
+
+/* =========================================================
+   STAGE 16 — USER BLOCKING
+   ========================================================= */
+
+function zyrionGetBlockedUsers() {
+    return zyrionReadStorage(
+        ZYRION_BLOCK_STORAGE,
+        []
+    );
+}
+
+function zyrionIsUserBlocked(userId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    return zyrionGetBlockedUsers().some(item =>
+        item.ownerId === currentId &&
+        item.blockedId === String(userId)
+    );
+}
+
+function zyrionBlockUser(userId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) {
+        alert("Сначала войдите в аккаунт.");
+        return false;
+    }
+
+    if (currentId === String(userId)) {
+        alert("Нельзя заблокировать самого себя.");
+        return false;
+    }
+
+    if (!zyrionFindAccount(userId)) {
+        alert("Пользователь не найден.");
+        return false;
+    }
+
+    const blocked = zyrionGetBlockedUsers();
+
+    if (blocked.some(item =>
+        item.ownerId === currentId &&
+        item.blockedId === String(userId)
+    )) {
+        return false;
+    }
+
+    blocked.push({
+        id: zyrionCreateId(),
+        ownerId: currentId,
+        blockedId: String(userId),
+        createdAt: new Date().toISOString()
+    });
+
+    zyrionSaveStorage(ZYRION_BLOCK_STORAGE, blocked);
+
+    alert("Пользователь заблокирован.");
+
+    return true;
+}
+
+function zyrionUnblockUser(userId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const blocked = zyrionGetBlockedUsers().filter(item =>
+        !(
+            item.ownerId === currentId &&
+            item.blockedId === String(userId)
+        )
+    );
+
+    zyrionSaveStorage(ZYRION_BLOCK_STORAGE, blocked);
+
+    alert("Пользователь разблокирован.");
+}
+
+function zyrionGetBlockedAccountList() {
+    const currentId = zyrionGetCurrentUserId();
+
+    return zyrionGetBlockedUsers()
+        .filter(item => item.ownerId === currentId)
+        .map(item => zyrionFindAccount(item.blockedId))
+        .filter(Boolean);
+}
+
+/* =========================================================
+   STAGE 17 — GROUP CHATS
+   ========================================================= */
+
+function zyrionGetGroups() {
+    return zyrionReadStorage(
+        ZYRION_GROUP_STORAGE,
+        []
+    );
+}
+
+function zyrionGetGroup(groupId) {
+    return zyrionGetGroups().find(group =>
+        group.id === groupId
+    ) || null;
+}
+
+function zyrionIsGroupMember(group, userId) {
+    return Boolean(
+        group &&
+        Array.isArray(group.members) &&
+        group.members.some(member =>
+            member.userId === String(userId)
+        )
+    );
+}
+
+function zyrionGetGroupMember(group, userId) {
+    if (!group || !Array.isArray(group.members)) {
+        return null;
+    }
+
+    return group.members.find(member =>
+        member.userId === String(userId)
+    ) || null;
+}
+
+function zyrionCreateGroup(name, description, memberIds = []) {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) {
+        alert("Войдите в аккаунт.");
+        return null;
+    }
+
+    const cleanName = String(name || "").trim();
+
+    if (cleanName.length < 2) {
+        alert("Название группы должно содержать минимум 2 символа.");
+        return null;
+    }
+
+    if (cleanName.length > 50) {
+        alert("Название группы слишком длинное.");
+        return null;
+    }
+
+    const uniqueIds = [
+        ...new Set(
+            memberIds
+                .map(id => String(id))
+                .filter(id =>
+                    id &&
+                    id !== currentId &&
+                    zyrionFindAccount(id)
+                )
+        )
+    ];
+
+    const members = [
+        {
+            userId: currentId,
+            role: "owner",
+            joinedAt: new Date().toISOString()
+        },
+        ...uniqueIds.map(userId => ({
+            userId,
+            role: "member",
+            joinedAt: new Date().toISOString()
+        }))
+    ];
+
+    const group = {
+        id: zyrionCreateId(),
+        name: cleanName,
+        description: String(description || "").trim().slice(0, 500),
+        ownerId: currentId,
+        members,
+        messages: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+
+    const groups = zyrionGetGroups();
+
+    groups.push(group);
+
+    if (!zyrionSaveStorage(ZYRION_GROUP_STORAGE, groups)) {
+        return null;
+    }
+
+    zyrionActiveGroupId = group.id;
+
+    zyrionCreateNotification(
+        currentId,
+        "Группа создана",
+        "Вы создали группу «" + cleanName + "»."
+    );
+
+    return group;
+}
+
+function zyrionGetMyGroups() {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) return [];
+
+    return zyrionGetGroups().filter(group =>
+        zyrionIsGroupMember(group, currentId)
+    );
+}
+
+function zyrionSendGroupMessage(groupId, text) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const group = zyrionGetGroup(groupId);
+    const cleanText = String(text || "").trim();
+
+    if (!currentId || !group) return false;
+
+    if (!zyrionIsGroupMember(group, currentId)) {
+        alert("Вы не состоите в этой группе.");
+        return false;
+    }
+
+    if (!cleanText || cleanText.length > 10000) {
+        return false;
+    }
+
+    if (!Array.isArray(group.messages)) {
+        group.messages = [];
+    }
+
+    group.messages.push({
+        id: zyrionCreateId(),
+        senderId: currentId,
+        text: cleanText,
+        createdAt: new Date().toISOString()
+    });
+
+    group.updatedAt = new Date().toISOString();
+
+    const groups = zyrionGetGroups().map(item =>
+        item.id === groupId ? group : item
+    );
+
+    return zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+}
+
+function zyrionGetGroupMessages(groupId) {
+    const group = zyrionGetGroup(groupId);
+
+    if (!group || !Array.isArray(group.messages)) {
+        return [];
+    }
+
+    return group.messages;
+}
+
+/* =========================================================
+   STAGE 18 — GROUP ROLES AND MANAGEMENT
+   ========================================================= */
+
+function zyrionCanManageGroup(group, userId) {
+    const member = zyrionGetGroupMember(
+        group,
+        userId
+    );
+
+    return Boolean(
+        member &&
+        ["owner", "admin"].includes(member.role)
+    );
+}
+
+function zyrionAddGroupMember(groupId, userId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const groups = zyrionGetGroups();
+
+    const group = groups.find(item =>
+        item.id === groupId
+    );
+
+    if (!group) return false;
+
+    if (!zyrionCanManageGroup(group, currentId)) {
+        alert("Недостаточно прав.");
+        return false;
+    }
+
+    const account = zyrionFindAccount(userId);
+
+    if (!account) {
+        alert("Аккаунт не найден.");
+        return false;
+    }
+
+    if (zyrionIsGroupMember(group, userId)) {
+        alert("Пользователь уже состоит в группе.");
+        return false;
+    }
+
+    group.members.push({
+        userId: String(userId),
+        role: "member",
+        joinedAt: new Date().toISOString()
+    });
+
+    group.updatedAt = new Date().toISOString();
+
+    return zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+}
+
+function zyrionRemoveGroupMember(groupId, userId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const groups = zyrionGetGroups();
+
+    const group = groups.find(item =>
+        item.id === groupId
+    );
+
+    if (!group) return false;
+
+    if (!zyrionCanManageGroup(group, currentId)) {
+        alert("Недостаточно прав.");
+        return false;
+    }
+
+    if (String(userId) === group.ownerId) {
+        alert("Владельца группы нельзя удалить.");
+        return false;
+    }
+
+    group.members = group.members.filter(member =>
+        member.userId !== String(userId)
+    );
+
+    group.updatedAt = new Date().toISOString();
+
+    return zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+}
+
+function zyrionChangeGroupRole(groupId, userId, newRole) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const allowedRoles = ["admin", "member"];
+
+    if (!allowedRoles.includes(newRole)) {
+        return false;
+    }
+
+    const groups = zyrionGetGroups();
+
+    const group = groups.find(item =>
+        item.id === groupId
+    );
+
+    if (!group) return false;
+
+    if (group.ownerId !== currentId) {
+        alert("Только владелец может менять роли.");
+        return false;
+    }
+
+    const member = zyrionGetGroupMember(
+        group,
+        userId
+    );
+
+    if (!member || member.role === "owner") {
+        return false;
+    }
+
+    member.role = newRole;
+
+    return zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+}
+
+function zyrionLeaveGroup(groupId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const groups = zyrionGetGroups();
+
+    const group = groups.find(item =>
+        item.id === groupId
+    );
+
+    if (!group) return false;
+
+    if (group.ownerId === currentId) {
+        alert("Владелец должен сначала передать владение или удалить группу.");
+        return false;
+    }
+
+    group.members = group.members.filter(member =>
+        member.userId !== currentId
+    );
+
+    const saved = zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+
+    if (zyrionActiveGroupId === groupId) {
+        zyrionActiveGroupId = null;
+    }
+
+    return saved;
+}
+
+function zyrionRenameGroup(groupId, newName) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const groups = zyrionGetGroups();
+
+    const group = groups.find(item =>
+        item.id === groupId
+    );
+
+    if (!group) return false;
+
+    if (!zyrionCanManageGroup(group, currentId)) {
+        alert("Недостаточно прав.");
+        return false;
+    }
+
+    const cleanName = String(newName || "").trim();
+
+    if (cleanName.length < 2 || cleanName.length > 50) {
+        alert("Название должно содержать от 2 до 50 символов.");
+        return false;
+    }
+
+    group.name = cleanName;
+    group.updatedAt = new Date().toISOString();
+
+    return zyrionSaveStorage(
+        ZYRION_GROUP_STORAGE,
+        groups
+    );
+}
+
+/* =========================================================
+   STAGE 19 — CHANNELS
+   ========================================================= */
+
+function zyrionGetChannels() {
+    return zyrionReadStorage(
+        ZYRION_CHANNEL_STORAGE,
+        []
+    );
+}
+
+function zyrionGetChannel(channelId) {
+    return zyrionGetChannels().find(channel =>
+        channel.id === channelId
+    ) || null;
+}
+
+function zyrionCreateChannel(name, description, visibility = "public") {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) {
+        alert("Войдите в аккаунт.");
+        return null;
+    }
+
+    const cleanName = String(name || "").trim();
+
+    if (cleanName.length < 2 || cleanName.length > 50) {
+        alert("Название канала должно содержать от 2 до 50 символов.");
+        return null;
+    }
+
+    if (!["public", "private"].includes(visibility)) {
+        visibility = "public";
+    }
+
+    const channels = zyrionGetChannels();
+
+    const channel = {
+        id: zyrionCreateId(),
+        name: cleanName,
+        description: String(description || "").trim().slice(0, 500),
+        ownerId: currentId,
+        visibility,
+        subscribers: [currentId],
+        posts: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+
+    channels.push(channel);
+
+    if (!zyrionSaveStorage(
+        ZYRION_CHANNEL_STORAGE,
+        channels
+    )) {
+        return null;
+    }
+
+    zyrionActiveChannelId = channel.id;
+
+    return channel;
+}
+
+function zyrionIsChannelOwner(channel, userId) {
+    return Boolean(
+        channel &&
+        channel.ownerId === String(userId)
+    );
+}
+
+function zyrionIsChannelSubscriber(channel, userId) {
+    return Boolean(
+        channel &&
+        Array.isArray(channel.subscribers) &&
+        channel.subscribers.includes(String(userId))
+    );
+}
+
+function zyrionGetPublicChannels() {
+    return zyrionGetChannels().filter(channel =>
+        channel.visibility === "public"
+    );
+}
+
+function zyrionGetMyChannels() {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) return [];
+
+    return zyrionGetChannels().filter(channel =>
+        channel.ownerId === currentId
+    );
+}
+
+/* =========================================================
+   STAGE 20 — SUBSCRIPTIONS AND NOTIFICATIONS
+   ========================================================= */
+
+function zyrionSubscribeChannel(channelId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) return false;
+
+    const channels = zyrionGetChannels();
+
+    const channel = channels.find(item =>
+        item.id === channelId
+    );
+
+    if (!channel) {
+        alert("Канал не найден.");
+        return false;
+    }
+
+    if (
+        channel.visibility === "private" &&
+        channel.ownerId !== currentId
+    ) {
+        alert("Этот канал закрытый.");
+        return false;
+    }
+
+    if (!channel.subscribers.includes(currentId)) {
+        channel.subscribers.push(currentId);
+    }
+
+    channel.updatedAt = new Date().toISOString();
+
+    return zyrionSaveStorage(
+        ZYRION_CHANNEL_STORAGE,
+        channels
+    );
+}
+
+function zyrionUnsubscribeChannel(channelId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const channels = zyrionGetChannels();
+
+    const channel = channels.find(item =>
+        item.id === channelId
+    );
+
+    if (!channel) return false;
+
+    if (channel.ownerId === currentId) {
+        alert("Владелец не может отписаться от собственного канала.");
+        return false;
+    }
+
+    channel.subscribers = channel.subscribers.filter(id =>
+        id !== currentId
+    );
+
+    return zyrionSaveStorage(
+        ZYRION_CHANNEL_STORAGE,
+        channels
+    );
+}
+
+function zyrionCreateNotification(userId, title, body, type = "system") {
+    if (!userId) return false;
+
+    const notifications = zyrionReadStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        []
+    );
+
+    notifications.push({
+        id: zyrionCreateId(),
+        userId: String(userId),
+        title: String(title || "Уведомление").slice(0, 100),
+        body: String(body || "").slice(0, 500),
+        type,
+        read: false,
+        createdAt: new Date().toISOString()
+    });
+
+    return zyrionSaveStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        notifications
+    );
+}
+
+function zyrionGetNotifications() {
+    const currentId = zyrionGetCurrentUserId();
+
+    if (!currentId) return [];
+
+    return zyrionReadStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        []
+    )
+        .filter(notification =>
+            notification.userId === currentId
+        )
+        .sort((a, b) =>
+            new Date(b.createdAt) - new Date(a.createdAt)
+        );
+}
+
+function zyrionGetUnreadNotificationCount() {
+    return zyrionGetNotifications().filter(notification =>
+        !notification.read
+    ).length;
+}
+
+function zyrionMarkNotificationRead(notificationId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const notifications = zyrionReadStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        []
+    );
+
+    const notification = notifications.find(item =>
+        item.id === notificationId &&
+        item.userId === currentId
+    );
+
+    if (!notification) return false;
+
+    notification.read = true;
+    notification.readAt = new Date().toISOString();
+
+    return zyrionSaveStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        notifications
+    );
+}
+
+function zyrionMarkAllNotificationsRead() {
+    const currentId = zyrionGetCurrentUserId();
+
+    const notifications = zyrionReadStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        []
+    );
+
+    notifications.forEach(notification => {
+        if (notification.userId === currentId) {
+            notification.read = true;
+        }
+    });
+
+    return zyrionSaveStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        notifications
+    );
+}
+
+function zyrionDeleteNotification(notificationId) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const notifications = zyrionReadStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        []
+    );
+
+    const filtered = notifications.filter(notification =>
+        !(
+            notification.id === notificationId &&
+            notification.userId === currentId
+        )
+    );
+
+    return zyrionSaveStorage(
+        ZYRION_NOTIFICATION_STORAGE,
+        filtered
+    );
+}
+
+/* =========================================================
+   GROUP AND CHANNEL NOTIFICATION HELPERS
+   ========================================================= */
+
+function zyrionNotifyGroupMembers(group, title, body) {
+    if (!group || !Array.isArray(group.members)) {
+        return;
+    }
+
+    const currentId = zyrionGetCurrentUserId();
+
+    group.members.forEach(member => {
+        if (member.userId === currentId) return;
+
+        zyrionCreateNotification(
+            member.userId,
+            title,
+            body,
+            "group"
+        );
+    });
+}
+
+function zyrionNotifyChannelSubscribers(channel, title, body) {
+    if (!channel || !Array.isArray(channel.subscribers)) {
+        return;
+    }
+
+    const currentId = zyrionGetCurrentUserId();
+
+    channel.subscribers.forEach(userId => {
+        if (userId === currentId) return;
+
+        zyrionCreateNotification(
+            userId,
+            title,
+            body,
+            "channel"
+        );
+    });
+}
+
+function zyrionCreateChannelPost(channelId, text) {
+    const currentId = zyrionGetCurrentUserId();
+
+    const channels = zyrionGetChannels();
+
+    const channel = channels.find(item =>
+        item.id === channelId
+    );
+
+    if (!channel) return false;
+
+    if (!zyrionIsChannelOwner(channel, currentId)) {
+        alert("Только владелец может публиковать записи.");
+        return false;
+    }
+
+    const cleanText = String(text || "").trim();
+
+    if (!cleanText || cleanText.length > 10000) {
+        return false;
+    }
+
+    if (!Array.isArray(channel.posts)) {
+        channel.posts = [];
+    }
+
+    const post = {
+        id: zyrionCreateId(),
+        authorId: currentId,
+        text: cleanText,
+        createdAt: new Date().toISOString()
+    };
+
+    channel.posts.push(post);
+    channel.updatedAt = new Date().toISOString();
+
+    const saved = zyrionSaveStorage(
+        ZYRION_CHANNEL_STORAGE,
+        channels
+    );
+
+    if (saved) {
+        zyrionNotifyChannelSubscribers(
+            channel,
+            "Новая публикация",
+            "В канале «" + channel.name + "» появилась новая запись."
+        );
+    }
+
+    return saved;
+}
+
+/* =========================================================
+   PUBLIC DATA HELPERS
+   ========================================================= */
+
+function zyrionGetGroupSummary(groupId) {
+    const group = zyrionGetGroup(groupId);
+
+    if (!group) return null;
+
+    return {
+        id: group.id,
+        name: group.name,
+        description: group.description,
+        memberCount: group.members.length,
+        createdAt: group.createdAt,
+        updatedAt: group.updatedAt
+    };
+}
+
+function zyrionGetChannelSummary(channelId) {
+    const channel = zyrionGetChannel(channelId);
+
+    if (!channel) return null;
+
+    return {
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        subscriberCount: channel.subscribers.length,
+        visibility: channel.visibility,
+        createdAt: channel.createdAt,
+        updatedAt: channel.updatedAt
+    };
+}
+
+/* =========================================================
+   STAGE 16–20 INITIALIZATION
+   ========================================================= */
+
+function initializeZyrionStagesSixteenToTwenty() {
+    console.log("ZYRION stages 16–20 initialized.");
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeZyrionStagesSixteenToTwenty
+);
+/* =========================================================
+   ZYRION — STAGES 21–25
+   STAGE 21 — NX COINS WALLET
+   STAGE 22 — TRANSACTIONS AND TRANSFERS
+   STAGE 23 — COLLECTIBLE NFT CATALOG
+   STAGE 24 — INVENTORY AND EQUIPMENT
+   STAGE 25 — PROFILE SHOWCASE
+
+   LOCAL VERSION ONLY
+   No Supabase connection yet.
+   NX Coins are fictional in-app points.
+   Collectibles have no real-world monetary value.
+========================================================= */
+
+
+/* =========================================================
+   ECONOMY CONFIGURATION
+========================================================= */
+
+const ZYRION_ECONOMY_CONFIG = {
+    storageKey: "zyrion_economy_v1",
+    maxHistory: 500,
+    maxShowcaseItems: 6,
+    currencyName: "NX Coins",
+    currencySymbol: "NX"
+};
+
+
+/* =========================================================
+   ECONOMY STORAGE
+========================================================= */
+
+function zyrionEconomyLoad() {
+    try {
+        const raw = localStorage.getItem(
+            ZYRION_ECONOMY_CONFIG.storageKey
+        );
+
+        if (!raw) {
+            return {
+                wallets: {},
+                transactions: [],
+                inventory: {},
+                showcase: {}
+            };
+        }
+
+        const data = JSON.parse(raw);
+
+        return {
+            wallets: data.wallets || {},
+            transactions: Array.isArray(data.transactions)
+                ? data.transactions
+                : [],
+            inventory: data.inventory || {},
+            showcase: data.showcase || {}
+        };
+
+    } catch (error) {
+        console.error(
+            "ZYRION economy storage error:",
+            error
+        );
+
+        return {
+            wallets: {},
+            transactions: [],
+            inventory: {},
+            showcase: {}
+        };
+    }
+}
+
+
+function zyrionEconomySave(data) {
+    try {
+        localStorage.setItem(
+            ZYRION_ECONOMY_CONFIG.storageKey,
+            JSON.stringify(data)
+        );
+
+        window.dispatchEvent(
+            new CustomEvent("zyrion:economy-updated")
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error(
+            "ZYRION economy save error:",
+            error
+        );
+
+        return false;
+    }
+}
+
+
+/* =========================================================
+   ACCOUNT HELPERS
+========================================================= */
+
+function zyrionEconomyCurrentUser() {
+    if (typeof getCurrentUser !== "function") {
+        return null;
+    }
+
+    try {
+        return getCurrentUser();
+    } catch (error) {
+        console.error(error);
+        return null;
+    }
+}
+
+
+function zyrionEconomyAccountId(account) {
+    if (!account) return null;
+
+    return String(
+        account.id ||
+        account.userId ||
+        account.uuid ||
+        account.email ||
+        account.username ||
+        account.nickname ||
+        ""
+    ).trim();
+}
+
+
+function zyrionEconomyUsername(account) {
+    if (!account) return "";
+
+    return String(
+        account.username ||
+        account.nickname ||
+        account.name ||
+        ""
+    ).trim();
+}
+
+
+function zyrionEconomyGetMyId() {
+    const user = zyrionEconomyCurrentUser();
+
+    return zyrionEconomyAccountId(user);
+}
+
+
+function zyrionEconomyGetAccountByUsername(username) {
+    if (!username) return null;
+
+    const normalized = String(username)
+        .trim()
+        .replace(/^@/, "")
+        .toLowerCase();
+
+    if (!normalized) return null;
+
+    let accounts = [];
+
+    try {
+        if (
+            typeof STORAGE_KEYS !== "undefined" &&
+            STORAGE_KEYS.accounts
+        ) {
+            accounts = JSON.parse(
+                localStorage.getItem(STORAGE_KEYS.accounts) || "[]"
+            );
+        }
+    } catch (error) {
+        console.error(
+            "ZYRION account lookup error:",
+            error
+        );
+    }
+
+    if (!Array.isArray(accounts)) {
+        return null;
+    }
+
+    return accounts.find(account => {
+        const accountName = zyrionEconomyUsername(account)
+            .replace(/^@/, "")
+            .toLowerCase();
+
+        return accountName === normalized;
+    }) || null;
+}
+
+
+/* =========================================================
+   STAGE 21 — NX COINS WALLET
+========================================================= */
+
+function zyrionWalletEnsure(accountId) {
+    if (!accountId) return null;
+
+    const data = zyrionEconomyLoad();
+
+    if (!data.wallets[accountId]) {
+        data.wallets[accountId] = {
+            balance: 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+
+        zyrionEconomySave(data);
+    }
+
+    return data.wallets[accountId];
+}
+
+
+function zyrionWalletGetBalance(accountId = null) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return 0;
+
+    const wallet = zyrionWalletEnsure(id);
+
+    return wallet
+        ? Number(wallet.balance) || 0
+        : 0;
+}
+
+
+function zyrionWalletGetInfo(accountId = null) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return null;
+
+    const wallet = zyrionWalletEnsure(id);
+
+    if (!wallet) return null;
+
+    return {
+        accountId: id,
+        balance: Number(wallet.balance) || 0,
+        currency: ZYRION_ECONOMY_CONFIG.currencyName,
+        symbol: ZYRION_ECONOMY_CONFIG.currencySymbol,
+        createdAt: wallet.createdAt,
+        updatedAt: wallet.updatedAt
+    };
+}
+
+
+function zyrionWalletFormat(amount) {
+    const value = Math.max(
+        0,
+        Math.floor(Number(amount) || 0)
+    );
+
+    return value.toLocaleString("ru-RU") + " NX";
+}
+
+
+/* =========================================================
+   WALLET CREDIT
+   Used for local rewards and administrator awards.
+========================================================= */
+
+function zyrionWalletCredit(
+    accountId,
+    amount,
+    description = "Начисление NX Coins"
+) {
+    if (!accountId) {
+        return {
+            success: false,
+            message: "Аккаунт не найден."
+        };
+    }
+
+    const value = Number(amount);
+
+    if (
+        !Number.isSafeInteger(value) ||
+        value <= 0 ||
+        value > 100000000
+    ) {
+        return {
+            success: false,
+            message: "Некорректное количество баллов."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+
+    if (!data.wallets[accountId]) {
+        data.wallets[accountId] = {
+            balance: 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    const wallet = data.wallets[accountId];
+
+    wallet.balance += value;
+    wallet.updatedAt = new Date().toISOString();
+
+    data.transactions.unshift({
+        id: "nx_" + Date.now() + "_" +
+            Math.random().toString(36).slice(2, 8),
+        type: "credit",
+        accountId: accountId,
+        amount: value,
+        description: String(description).slice(0, 120),
+        createdAt: new Date().toISOString()
+    });
+
+    data.transactions = data.transactions.slice(
+        0,
+        ZYRION_ECONOMY_CONFIG.maxHistory
+    );
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        balance: wallet.balance,
+        message: saved
+            ? "Баллы начислены."
+            : "Не удалось сохранить баланс."
+    };
+}
+
+
+/* =========================================================
+   WALLET DEBIT
+========================================================= */
+
+function zyrionWalletDebit(
+    accountId,
+    amount,
+    description = "Списание NX Coins"
+) {
+    if (!accountId) {
+        return {
+            success: false,
+            message: "Аккаунт не найден."
+        };
+    }
+
+    const value = Number(amount);
+
+    if (
+        !Number.isSafeInteger(value) ||
+        value <= 0
+    ) {
+        return {
+            success: false,
+            message: "Некорректная сумма."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+    const wallet = data.wallets[accountId];
+
+    if (!wallet || wallet.balance < value) {
+        return {
+            success: false,
+            message: "Недостаточно NX Coins."
+        };
+    }
+
+    wallet.balance -= value;
+    wallet.updatedAt = new Date().toISOString();
+
+    data.transactions.unshift({
+        id: "nx_" + Date.now() + "_" +
+            Math.random().toString(36).slice(2, 8),
+        type: "debit",
+        accountId: accountId,
+        amount: value,
+        description: String(description).slice(0, 120),
+        createdAt: new Date().toISOString()
+    });
+
+    data.transactions = data.transactions.slice(
+        0,
+        ZYRION_ECONOMY_CONFIG.maxHistory
+    );
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        balance: wallet.balance,
+        message: saved
+            ? "Баллы списаны."
+            : "Не удалось сохранить баланс."
+    };
+}
+
+
+/* =========================================================
+   STAGE 22 — TRANSACTION HISTORY
+========================================================= */
+
+function zyrionWalletGetTransactions(
+    accountId = null,
+    limit = 50
+) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return [];
+
+    const data = zyrionEconomyLoad();
+
+    const safeLimit = Math.min(
+        200,
+        Math.max(1, Number(limit) || 50)
+    );
+
+    return data.transactions
+        .filter(transaction => {
+            return (
+                transaction.accountId === id ||
+                transaction.fromAccountId === id ||
+                transaction.toAccountId === id
+            );
+        })
+        .slice(0, safeLimit);
+}
+
+
+function zyrionWalletGetTransaction(transactionId) {
+    if (!transactionId) return null;
+
+    const data = zyrionEconomyLoad();
+
+    return data.transactions.find(
+        item => item.id === transactionId
+    ) || null;
+}
+
+
+/* =========================================================
+   NX COINS TRANSFERS
+========================================================= */
+
+function zyrionWalletTransfer(
+    recipientUsername,
+    amount,
+    comment = ""
+) {
+    const senderId = zyrionEconomyGetMyId();
+
+    if (!senderId) {
+        return {
+            success: false,
+            message: "Сначала войдите в аккаунт."
+        };
+    }
+
+    const recipient = zyrionEconomyGetAccountByUsername(
+        recipientUsername
+    );
+
+    if (!recipient) {
+        return {
+            success: false,
+            message: "Получатель не найден."
+        };
+    }
+
+    const recipientId = zyrionEconomyAccountId(recipient);
+
+    if (!recipientId) {
+        return {
+            success: false,
+            message: "У получателя отсутствует ID."
+        };
+    }
+
+    if (senderId === recipientId) {
+        return {
+            success: false,
+            message: "Нельзя отправить баллы самому себе."
+        };
+    }
+
+    const value = Number(amount);
+
+    if (
+        !Number.isSafeInteger(value) ||
+        value <= 0 ||
+        value > 100000000
+    ) {
+        return {
+            success: false,
+            message: "Укажи корректную сумму."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+
+    if (!data.wallets[senderId]) {
+        data.wallets[senderId] = {
+            balance: 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    if (!data.wallets[recipientId]) {
+        data.wallets[recipientId] = {
+            balance: 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    const senderWallet = data.wallets[senderId];
+    const recipientWallet = data.wallets[recipientId];
+
+    if (senderWallet.balance < value) {
+        return {
+            success: false,
+            message: "Недостаточно NX Coins."
+        };
+    }
+
+    const transactionId = "transfer_" +
+        Date.now() + "_" +
+        Math.random().toString(36).slice(2, 8);
+
+    const now = new Date().toISOString();
+
+    senderWallet.balance -= value;
+    recipientWallet.balance += value;
+
+    senderWallet.updatedAt = now;
+    recipientWallet.updatedAt = now;
+
+    const safeComment = String(comment || "")
+        .trim()
+        .slice(0, 120);
+
+    data.transactions.unshift({
+        id: transactionId,
+        type: "transfer",
+        accountId: senderId,
+        fromAccountId: senderId,
+        toAccountId: recipientId,
+        fromUsername: zyrionEconomyUsername(
+            zyrionEconomyCurrentUser()
+        ),
+        toUsername: zyrionEconomyUsername(recipient),
+        amount: value,
+        comment: safeComment,
+        createdAt: now
+    });
+
+    data.transactions = data.transactions.slice(
+        0,
+        ZYRION_ECONOMY_CONFIG.maxHistory
+    );
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        transactionId: transactionId,
+        balance: senderWallet.balance,
+        message: saved
+            ? "Перевод выполнен."
+            : "Не удалось сохранить перевод."
+    };
+}
+
+
+/* =========================================================
+   STAGE 23 — COLLECTIBLE CATALOG
+========================================================= */
+
+const ZYRION_COLLECTIBLE_CATALOG = [
+
+    {
+        id: "zyrion_frame_nebula",
+        name: "Nebula Frame",
+        description: "Космическая рамка профиля.",
+        category: "frames",
+        rarity: "common",
+        price: 100,
+        icon: "🌌"
+    },
+
+    {
+        id: "zyrion_frame_void",
+        name: "Void Frame",
+        description: "Тёмная рамка с фиолетовым свечением.",
+        category: "frames",
+        rarity: "rare",
+        price: 250,
+        icon: "🟣"
+    },
+
+    {
+        id: "zyrion_badge_silver",
+        name: "Silver Mark",
+        description: "Серебряный декоративный знак.",
+        category: "badges",
+        rarity: "common",
+        price: 80,
+        icon: "✦"
+    },
+
+    {
+        id: "zyrion_badge_cosmic",
+        name: "Cosmic Mark",
+        description: "Космический знак для коллекции.",
+        category: "badges",
+        rarity: "rare",
+        price: 200,
+        icon: "☄️"
+    },
+
+    {
+        id: "zyrion_theme_midnight",
+        name: "Midnight",
+        description: "Дополнительная тёмная тема.",
+        category: "themes",
+        rarity: "common",
+        price: 120,
+        icon: "🌑"
+    },
+
+    {
+        id: "zyrion_theme_purple",
+        name: "Purple Galaxy",
+        description: "Фиолетовая космическая тема.",
+        category: "themes",
+        rarity: "epic",
+        price: 350,
+        icon: "💜"
+    },
+
+    {
+        id: "zyrion_title_pioneer",
+        name: "Pioneer",
+        description: "Коллекционный титул первопроходца.",
+        category: "titles",
+        rarity: "rare",
+        price: 180,
+        icon: "⚡"
+    },
+
+    {
+        id: "zyrion_title_guardian",
+        name: "Guardian",
+        description: "Коллекционный титул хранителя.",
+        category: "titles",
+        rarity: "epic",
+        price: 400,
+        icon: "🛡️"
+    }
+
+];
+
+
+function zyrionCollectiblesGetAll() {
+    return ZYRION_COLLECTIBLE_CATALOG.map(item => ({
+        ...item
+    }));
+}
+
+
+function zyrionCollectiblesGetById(itemId) {
+    return ZYRION_COLLECTIBLE_CATALOG.find(
+        item => item.id === itemId
+    ) || null;
+}
+
+
+function zyrionCollectiblesGetByCategory(category) {
+    return ZYRION_COLLECTIBLE_CATALOG
+        .filter(item => item.category === category)
+        .map(item => ({ ...item }));
+}
+
+
+function zyrionCollectiblesGetCategories() {
+    return [
+        {
+            id: "frames",
+            name: "Рамки"
+        },
+        {
+            id: "badges",
+            name: "Значки"
+        },
+        {
+            id: "themes",
+            name: "Темы"
+        },
+        {
+            id: "titles",
+            name: "Титулы"
+        }
+    ];
+}
+
+
+/* =========================================================
+   STAGE 24 — INVENTORY
+========================================================= */
+
+function zyrionInventoryGet(accountId = null) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return [];
+
+    const data = zyrionEconomyLoad();
+
+    if (!Array.isArray(data.inventory[id])) {
+        data.inventory[id] = [];
+        zyrionEconomySave(data);
+    }
+
+    return data.inventory[id].map(item => ({
+        ...item
+    }));
+}
+
+
+function zyrionInventoryHasItem(
+    itemId,
+    accountId = null
+) {
+    const inventory = zyrionInventoryGet(accountId);
+
+    return inventory.some(
+        item => item.id === itemId
+    );
+}
+
+
+/* =========================================================
+   COLLECTIBLE PURCHASE
+========================================================= */
+
+function zyrionCollectiblesPurchase(itemId) {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId) {
+        return {
+            success: false,
+            message: "Сначала войдите в аккаунт."
+        };
+    }
+
+    const item = zyrionCollectiblesGetById(itemId);
+
+    if (!item) {
+        return {
+            success: false,
+            message: "Предмет не найден."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+
+    if (!Array.isArray(data.inventory[accountId])) {
+        data.inventory[accountId] = [];
+    }
+
+    const alreadyOwned = data.inventory[accountId].some(
+        owned => owned.id === itemId
+    );
+
+    if (alreadyOwned) {
+        return {
+            success: false,
+            message: "Этот предмет уже есть в коллекции."
+        };
+    }
+
+    const wallet = data.wallets[accountId];
+
+    if (!wallet || wallet.balance < item.price) {
+        return {
+            success: false,
+            message: "Недостаточно NX Coins."
+        };
+    }
+
+    wallet.balance -= item.price;
+    wallet.updatedAt = new Date().toISOString();
+
+    const ownedItem = {
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        rarity: item.rarity,
+        icon: item.icon,
+        acquiredAt: new Date().toISOString()
+    };
+
+    data.inventory[accountId].push(ownedItem);
+
+    data.transactions.unshift({
+        id: "purchase_" +
+            Date.now() + "_" +
+            Math.random().toString(36).slice(2, 8),
+        type: "purchase",
+        accountId: accountId,
+        amount: item.price,
+        itemId: item.id,
+        itemName: item.name,
+        description: "Покупка: " + item.name,
+        createdAt: new Date().toISOString()
+    });
+
+    data.transactions = data.transactions.slice(
+        0,
+        ZYRION_ECONOMY_CONFIG.maxHistory
+    );
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        item: ownedItem,
+        balance: wallet.balance,
+        message: saved
+            ? "Предмет добавлен в коллекцию."
+            : "Не удалось сохранить покупку."
+    };
+}
+
+
+/* =========================================================
+   REMOVE ITEM FROM INVENTORY
+========================================================= */
+
+function zyrionInventoryRemove(itemId) {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId || !itemId) {
+        return false;
+    }
+
+    const data = zyrionEconomyLoad();
+
+    if (!Array.isArray(data.inventory[accountId])) {
+        return false;
+    }
+
+    const previousLength = data.inventory[accountId].length;
+
+    data.inventory[accountId] =
+        data.inventory[accountId].filter(
+            item => item.id !== itemId
+        );
+
+    if (
+        data.inventory[accountId].length === previousLength
+    ) {
+        return false;
+    }
+
+    if (Array.isArray(data.showcase[accountId])) {
+        data.showcase[accountId] =
+            data.showcase[accountId].filter(
+                id => id !== itemId
+            );
+    }
+
+    return zyrionEconomySave(data);
+}
+
+
+/* =========================================================
+   EQUIPPED ITEMS
+========================================================= */
+
+function zyrionInventoryEquip(itemId) {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId) {
+        return {
+            success: false,
+            message: "Аккаунт не найден."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+    const inventory = data.inventory[accountId] || [];
+
+    const item = inventory.find(
+        owned => owned.id === itemId
+    );
+
+    if (!item) {
+        return {
+            success: false,
+            message: "Предмет отсутствует в коллекции."
+        };
+    }
+
+    if (!data.equipped) {
+        data.equipped = {};
+    }
+
+    if (!data.equipped[accountId]) {
+        data.equipped[accountId] = {};
+    }
+
+    data.equipped[accountId][item.category] = itemId;
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        message: saved
+            ? "Предмет установлен."
+            : "Не удалось установить предмет."
+    };
+}
+
+
+function zyrionInventoryUnequip(category) {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId || !category) {
+        return false;
+    }
+
+    const data = zyrionEconomyLoad();
+
+    if (
+        !data.equipped ||
+        !data.equipped[accountId]
+    ) {
+        return false;
+    }
+
+    delete data.equipped[accountId][category];
+
+    return zyrionEconomySave(data);
+}
+
+
+function zyrionInventoryGetEquipped(accountId = null) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return {};
+
+    const data = zyrionEconomyLoad();
+
+    if (!data.equipped) {
+        return {};
+    }
+
+    return {
+        ...(data.equipped[id] || {})
+    };
+}
+
+
+/* =========================================================
+   STAGE 25 — PROFILE SHOWCASE
+========================================================= */
+
+function zyrionShowcaseGet(accountId = null) {
+    const id = accountId || zyrionEconomyGetMyId();
+
+    if (!id) return [];
+
+    const data = zyrionEconomyLoad();
+
+    const showcase = Array.isArray(data.showcase[id])
+        ? data.showcase[id]
+        : [];
+
+    const inventory = data.inventory[id] || [];
+
+    return showcase
+        .map(itemId => {
+            return inventory.find(
+                item => item.id === itemId
+            );
+        })
+        .filter(Boolean)
+        .map(item => ({ ...item }));
+}
+
+
+function zyrionShowcaseSet(itemIds) {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId) {
+        return {
+            success: false,
+            message: "Сначала войдите в аккаунт."
+        };
+    }
+
+    if (!Array.isArray(itemIds)) {
+        return {
+            success: false,
+            message: "Неверный список предметов."
+        };
+    }
+
+    const data = zyrionEconomyLoad();
+    const inventory = data.inventory[accountId] || [];
+
+    const uniqueIds = [...new Set(
+        itemIds.filter(id => typeof id === "string")
+    )];
+
+    if (
+        uniqueIds.length >
+        ZYRION_ECONOMY_CONFIG.maxShowcaseItems
+    ) {
+        return {
+            success: false,
+            message: "В витрине можно разместить максимум 6 предметов."
+        };
+    }
+
+    const ownedIds = new Set(
+        inventory.map(item => item.id)
+    );
+
+    const invalidItem = uniqueIds.some(
+        id => !ownedIds.has(id)
+    );
+
+    if (invalidItem) {
+        return {
+            success: false,
+            message: "В витрину можно добавлять только свои предметы."
+        };
+    }
+
+    data.showcase[accountId] = uniqueIds;
+
+    const saved = zyrionEconomySave(data);
+
+    return {
+        success: saved,
+        items: zyrionShowcaseGet(accountId),
+        message: saved
+            ? "Витрина профиля обновлена."
+            : "Не удалось сохранить витрину."
+    };
+}
+
+
+function zyrionShowcaseAdd(itemId) {
+    const current = zyrionShowcaseGet()
+        .map(item => item.id);
+
+    if (current.includes(itemId)) {
+        return {
+            success: false,
+            message: "Предмет уже находится в витрине."
+        };
+    }
+
+    current.push(itemId);
+
+    return zyrionShowcaseSet(current);
+}
+
+
+function zyrionShowcaseRemove(itemId) {
+    const current = zyrionShowcaseGet()
+        .map(item => item.id)
+        .filter(id => id !== itemId);
+
+    return zyrionShowcaseSet(current);
+}
+
+
+/* =========================================================
+   ECONOMY DISPLAY HELPERS
+========================================================= */
+
+function zyrionEconomyEscapeHTML(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+function zyrionEconomyFormatDate(value) {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    return date.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+
+/* =========================================================
+   WALLET SUMMARY
+========================================================= */
+
+function zyrionWalletGetSummary() {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (!accountId) {
+        return {
+            balance: 0,
+            transactions: 0,
+            inventoryCount: 0
+        };
+    }
+
+    return {
+        balance: zyrionWalletGetBalance(accountId),
+        transactions: zyrionWalletGetTransactions(
+            accountId,
+            200
+        ).length,
+        inventoryCount: zyrionInventoryGet(
+            accountId
+        ).length
+    };
+}
+
+
+/* =========================================================
+   COLLECTIBLE RARITY LABELS
+========================================================= */
+
+function zyrionCollectibleRarityLabel(rarity) {
+    const labels = {
+        common: "Обычный",
+        rare: "Редкий",
+        epic: "Эпический",
+        legendary: "Легендарный"
+    };
+
+    return labels[rarity] || "Коллекционный";
+}
+
+
+/* =========================================================
+   ECONOMY EVENTS
+========================================================= */
+
+function zyrionBindEconomyEvents() {
+    if (window.zyrionEconomyEventsBound) {
+        return;
+    }
+
+    window.zyrionEconomyEventsBound = true;
+
+    window.addEventListener(
+        "zyrion:economy-updated",
+        () => {
+            console.log(
+                "ZYRION economy data updated."
+            );
+        }
+    );
+
+    window.addEventListener(
+        "storage",
+        event => {
+            if (
+                event.key ===
+                ZYRION_ECONOMY_CONFIG.storageKey
+            ) {
+                console.log(
+                    "ZYRION economy changed in another tab."
+                );
+            }
+        }
+    );
+}
+
+
+/* =========================================================
+   ECONOMY INITIALIZATION
+========================================================= */
+
+function zyrionInitializeEconomy() {
+    const accountId = zyrionEconomyGetMyId();
+
+    if (accountId) {
+        zyrionWalletEnsure(accountId);
+    }
+
+    zyrionBindEconomyEvents();
+
+    console.log(
+        "ZYRION stages 21–25 initialized."
+    );
+}
+
+
+/* =========================================================
+   END OF STAGES 21–25
+========================================================= */
+/* =========================================================
+   ZYRION — STAGES 26–30
+
+   STAGE 26 — NOTIFICATION CENTER
+   STAGE 27 — PRIVACY SETTINGS
+   STAGE 28 — ACCOUNT SECURITY TOOLS
+   STAGE 29 — BACKUP AND RESTORE
+   STAGE 30 — SYSTEM DIAGNOSTICS
+
+   LOCAL VERSION ONLY
+   Supabase is not connected.
+========================================================= */
+
+
+/* =========================================================
+   STAGE 26 — NOTIFICATION CENTER
+========================================================= */
+
+const ZYRION_NOTIFICATION_CONFIG = {
+    storageKey: "zyrion_notifications_v2",
+    maxNotifications: 300
+};
+
+
+function zyrionNotificationsLoad() {
+    try {
+        const raw = localStorage.getItem(
+            ZYRION_NOTIFICATION_CONFIG.storageKey
+        );
+
+        const parsed = raw ? JSON.parse(raw) : {};
+
+        return parsed && typeof parsed === "object"
+            ? parsed
+            : {};
+
+    } catch (error) {
+        console.error(
+            "ZYRION notification loading error:",
+            error
+        );
+
+        return {};
+    }
+}
+
+
+function zyrionNotificationsSave(data) {
+    try {
+        localStorage.setItem(
+            ZYRION_NOTIFICATION_CONFIG.storageKey,
+            JSON.stringify(data)
+        );
+
+        window.dispatchEvent(
+            new CustomEvent("zyrion:notifications-updated")
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error(
+            "ZYRION notification saving error:",
+            error
+        );
+
+        return false;
+    }
+}
+
+
+function zyrionNotificationsCurrentAccountId() {
+    if (typeof getCurrentUser !== "function") {
+        return null;
+    }
+
+    try {
+        const user = getCurrentUser();
+
+        if (!user) return null;
+
+        return String(
+            user.id ||
+            user.userId ||
+            user.uuid ||
+            user.email ||
+            user.username ||
+            user.nickname ||
+            ""
+        ).trim() || null;
+
+    } catch (error) {
+        return null;
+    }
+}
+
+
+function zyrionNotificationsGet(
+    accountId = null,
+    limit = 100
+) {
+    const id = accountId ||
+        zyrionNotificationsCurrentAccountId();
+
+    if (!id) return [];
+
+    const data = zyrionNotificationsLoad();
+
+    if (!Array.isArray(data[id])) {
+        return [];
+    }
+
+    const safeLimit = Math.min(
+        300,
+        Math.max(1, Number(limit) || 100)
+    );
+
+    return data[id]
+        .slice(0, safeLimit)
+        .map(notification => ({
+            ...notification
+        }));
+}
+
+
+function zyrionNotificationsCreate(
+    title,
+    message,
+    type = "system",
+    accountId = null
+) {
+    const id = accountId ||
+        zyrionNotificationsCurrentAccountId();
+
+    if (!id) {
+        return {
+            success: false,
+            message: "Аккаунт не найден."
+        };
+    }
+
+    const safeTitle = String(title || "")
+        .trim()
+        .slice(0, 100);
+
+    const safeMessage = String(message || "")
+        .trim()
+        .slice(0, 500);
+
+    if (!safeTitle || !safeMessage) {
+        return {
+            success: false,
+            message: "Заполни заголовок и сообщение."
+        };
+    }
+
+    const allowedTypes = [
+        "system",
+        "message",
+        "security",
+        "group",
+        "channel",
+        "economy"
+    ];
+
+    const safeType = allowedTypes.includes(type)
+        ? type
+        : "system";
+
+    const data = zyrionNotificationsLoad();
+
+    if (!Array.isArray(data[id])) {
+        data[id] = [];
+    }
+
+    const notification = {
+        id: "notification_" +
+            Date.now() + "_" +
+            Math.random().toString(36).slice(2, 8),
+        title: safeTitle,
+        message: safeMessage,
+        type: safeType,
+        read: false,
+        createdAt: new Date().toISOString()
+    };
+
+    data[id].unshift(notification);
+
+    data[id] = data[id].slice(
+        0,
+        ZYRION_NOTIFICATION_CONFIG.maxNotifications
+    );
+
+    const saved = zyrionNotificationsSave(data);
+
+    return {
+        success: saved,
+        notification: notification
+    };
+}
+
+
+function zyrionNotificationsMarkRead(notificationId) {
+    const id = zyrionNotificationsCurrentAccountId();
+
+    if (!id || !notificationId) return false;
+
+    const data = zyrionNotificationsLoad();
+
+    if (!Array.isArray(data[id])) return false;
+
+    const notification = data[id].find(
+        item => item.id === notificationId
+    );
+
+    if (!notification) return false;
+
+    notification.read = true;
+    notification.readAt = new Date().toISOString();
+
+    return zyrionNotificationsSave(data);
+}
+
+
+function zyrionNotificationsMarkAllRead() {
+    const id = zyrionNotificationsCurrentAccountId();
+
+    if (!id) return false;
+
+    const data = zyrionNotificationsLoad();
+
+    if (!Array.isArray(data[id])) return false;
+
+    const now = new Date().toISOString();
+
+    data[id].forEach(notification => {
+        notification.read = true;
+        notification.readAt = now;
+    });
+
+    return zyrionNotificationsSave(data);
+}
+
+
+function zyrionNotificationsDelete(notificationId) {
+    const id = zyrionNotificationsCurrentAccountId();
+
+    if (!id || !notificationId) return false;
+
+    const data = zyrionNotificationsLoad();
+
+    if (!Array.isArray(data[id])) return false;
+
+    const previousLength = data[id].length;
+
+    data[id] = data[id].filter(
+        item => item.id !== notificationId
+    );
+
+    if (data[id].length === previousLength) {
+        return false;
+    }
+
+    return zyrionNotificationsSave(data);
+}
+
+
+function zyrionNotificationsClearAll() {
+    const id = zyrionNotificationsCurrentAccountId();
+
+    if (!id) return false;
+
+    const data = zyrionNotificationsLoad();
+
+    data[id] = [];
+
+    return zyrionNotificationsSave(data);
+}
+
+
+function zyrionNotificationsGetUnreadCount() {
+    const notifications = zyrionNotificationsGet();
+
+    return notifications.filter(
+        notification => !notification.read
+    ).length;
+}
+
+
+function zyrionNotificationsBindEvents() {
+    if (window.zyrionNotificationsEventsBound) {
+        return;
+    }
+
+    window.zyrionNotificationsEventsBound = true;
+
+    window.addEventListener(
+        "zyrion:notifications-updated",
+        () => {
+            console.log(
+                "ZYRION notifications updated."
+            );
+        }
+    );
+}
+
+
+/* =========================================================
+   STAGE 27 — PRIVACY SETTINGS
+========================================================= */
+
+const ZYRION_PRIVACY_CONFIG = {
+    storageKey: "zyrion_privacy_v1"
+};
+
+
+function zyrionPrivacyDefaults() {
+    return {
+        showOnlineStatus: true,
+        showLastSeen: true,
+        allowProfileSearch: true,
+        allowMessagesFromUnknown: true,
+        showProfileToEveryone: true,
+        readReceipts: true
+    };
+}
+
+
+function zyrionPrivacyLoad(accountId = null) {
+    const id = accountId ||
+        zyrionNotificationsCurrentAccountId();
+
+    if (!id) {
+        return zyrionPrivacyDefaults();
+    }
+
+    try {
+        const raw = localStorage.getItem(
+            ZYRION_PRIVACY_CONFIG.storageKey
+        );
+
+        const allSettings = raw
+            ? JSON.parse(raw)
+            : {};
+
+        return {
+            ...zyrionPrivacyDefaults(),
+            ...(allSettings[id] || {})
+        };
+
+    } catch (error) {
+        console.error(
+            "ZYRION privacy loading error:",
+            error
+        );
+
+        return zyrionPrivacyDefaults();
+    }
+}
+
+
+function zyrionPrivacySave(settings) {
+    const id = zyrionNotificationsCurrentAccountId();
+
+    if (!id) {
+        return {
+            success: false,
+            message: "Сначала войдите в аккаунт."
+        };
+    }
+
+    if (
+        !settings ||
+        typeof settings !== "object" ||
+        Array.isArray(settings)
+    ) {
+        return {
+            success: false,
+            message: "Некорректные настройки."
+        };
+    }
+
+    const defaults = zyrionPrivacyDefaults();
+    const cleanSettings = {};
+
+    Object.keys(defaults).forEach(key => {
+        cleanSettings[key] =
+            typeof settings[key] === "boolean"
+                ? settings[key]
+                : defaults[key];
+    });
+
+    try {
+        const raw = localStorage.getItem(
+            ZYRION_PRIVACY_CONFIG.storageKey
+        );
+
+        const allSettings = raw
+            ? JSON.parse(raw)
+            : {};
+
+        allSettings[id] = cleanSettings;
+
+        localStorage.setItem(
+            ZYRION_PRIVACY_CONFIG.storageKey,
+            JSON.stringify(allSettings)
+        );
+
+        window.dispatchEvent(
+            new CustomEvent("zyrion:privacy-updated")
+        );
+
+        return {
+            success: true,
+            settings: cleanSettings
+        };
+
+    } catch (error) {
+        console.error(
+            "ZYRION privacy saving error:",
+            error
+        );
+
+        return {
+            success: false,
+            message: "Не удалось сохранить настройки."
+        };
+    }
+}
+
+
+function zyrionPrivacyUpdate(settingName, value) {
+    const defaults = zyrionPrivacyDefaults();
+
+    if (!Object.prototype.hasOwnProperty.call(
+        defaults,
+        settingName
+    )) {
+        return {
+            success: false,
+            message: "Неизвестная настройка."
+        };
+    }
+
+    if (typeof value !== "boolean") {
+        return {
+            success: false,
+            message: "Значение должно быть true или false."
+        };
+    }
+
+    const current = zyrionPrivacyLoad();
+
+    current[settingName] = value;
+
+    return zyrionPrivacySave(current);
+}
+
+
+function zyrionPrivacyReset() {
+    return zyrionPrivacySave(
+        zyrionPrivacyDefaults()
+    );
+}
+
+
+function zyrionPrivacyIsEnabled(settingName) {
+    const settings = zyrionPrivacyLoad();
+
+    if (
+        !Object.prototype.hasOwnProperty.call(
+            settings,
+            settingName
+        )
+    ) {
+        return false;
+    }
+
+    return settings[settingName] === true;
+}
+
+
+/* =========================================================
+   STAGE 28 — ACCOUNT SECURITY TOOLS
+========================================================= */
+
+const ZYRION_SECURITY_CONFIG = {
+    storageKey: "zyrion_security_events_v1",
+    maxEvents: 100
+};
+
+
+function zyrionSecurityGetAccountId() {
+    return zyrionNotificationsCurrentAccountId();
+}
+
+
+function zyrionSecurityLoadEvents() {
+    try {
+        const raw = localStorage.getItem(
+            ZYRION_SECURITY_CONFIG.storageKey
+        );
+
+        const data = raw ? JSON.parse(raw) : {};
+
+        return data && typeof data === "object"
+            ? data
+            : {};
+
+    } catch (error) {
+        return {};
+    }
+}
+
+
+function zyrionSecuritySaveEvents(data) {
+    try {
+        localStorage.setItem(
+            ZYRION_SECURITY_CONFIG.storageKey,
+            JSON.stringify(data)
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error(error);
+        return false;
+    }
+}
+
+
+function zyrionSecurityRecordEvent(
+    eventName,
+    description
+) {
+    const accountId = zyrionSecurityGetAccountId();
+
+    if (!accountId) return false;
+
+    const data = zyrionSecurityLoadEvents();
+
+    if (!Array.isArray(data[accountId])) {
+        data[accountId] = [];
+    }
+
+    data[accountId].unshift({
+        id: "security_" +
+            Date.now() + "_" +
+            Math.random().toString(36).slice(2, 8),
+        event: String(eventName || "account_event")
+            .slice(0, 80),
+        description: String(description || "")
+            .slice(0, 250),
+        createdAt: new Date().toISOString()
+    });
+
+    data[accountId] = data[accountId].slice(
+        0,
+        ZYRION_SECURITY_CONFIG.maxEvents
+    );
+
+    return zyrionSecuritySaveEvents(data);
+}
+
+
+function zyrionSecurityGetHistory(limit = 30) {
+    const accountId = zyrionSecurityGetAccountId();
+
+    if (!accountId) return [];
+
+    const data = zyrionSecurityLoadEvents();
+
+    const events = Array.isArray(data[accountId])
+        ? data[accountId]
+        : [];
+
+    return events
+        .slice(0, Math.min(100, Math.max(
+            1,
+            Number(limit) || 30
+        )))
+        .map(event => ({ ...event }));
+}
+
+
+function zyrionSecurityGetStatus() {
+    const user = zyrionEconomyCurrentUser();
+
+    if (!user) {
+        return {
+            loggedIn: false,
+            localMode: true,
+            message: "Пользователь не авторизован."
+        };
+    }
+
+    return {
+        loggedIn: true,
+        localMode: true,
+        accountId: zyrionSecurityGetAccountId(),
+        message: "Локальная версия. Серверная защита ещё не подключена."
+    };
+}
+
+
+function zyrionSecurityClearLocalHistory() {
+    const accountId = zyrionSecurityGetAccountId();
+
+    if (!accountId) return false;
+
+    const data = zyrionSecurityLoadEvents();
+
+    data[accountId] = [];
+
+    return zyrionSecuritySaveEvents(data);
+}
+
+
+function zyrionSecurityCheckPasswordStrength(password) {
+    const value = String(password || "");
+
+    let score = 0;
+
+    if (value.length >= 8) score++;
+    if (value.length >= 12) score++;
+    if (/[a-z]/.test(value)) score++;
+    if (/[A-Z]/.test(value)) score++;
+    if (/[0-9]/.test(value)) score++;
+    if (/[^a-zA-Z0-9]/.test(value)) score++;
+
+    let level = "Слабый";
+
+    if (score >= 5) {
+        level = "Сильный";
+    } else if (score >= 3) {
+        level = "Средний";
+    }
+
+    return {
+        score: score,
+        maxScore: 6,
+        level: level
+    };
+}
+
+
+/* =========================================================
+   STAGE 29 — BACKUP AND RESTORE
+========================================================= */
+
+const ZYRION_BACKUP_CONFIG = {
+    format: "zyrion-local-backup",
+    version: 1,
+    maxImportSize: 5 * 1024 * 1024
+};
+
+
+function zyrionBackupGetAllowedKeys() {
+    const keys = [
+        "zyrion_chat_storage",
+        "zyrion_message_storage",
+        "zyrion_blocked_users_v1",
+        "zyrion_groups_v1",
+        "zyrion_channels_v1",
+        "zyrion_notifications_v1",
+        "zyrion_notifications_v2",
+        "zyrion_economy_v1",
+        "zyrion_privacy_v1",
+        "zyrion_security_events_v1"
+    ];
+
+    if (
+        typeof STORAGE_KEYS !== "undefined" &&
+        STORAGE_KEYS &&
+        typeof STORAGE_KEYS === "object"
+    ) {
+        Object.values(STORAGE_KEYS).forEach(key => {
+            if (
+                typeof key === "string" &&
+                key.length > 0 &&
+                !keys.includes(key)
+            ) {
+                keys.push(key);
+            }
+        });
+    }
+
+    return keys;
+}
+
+
+function zyrionBackupCreate() {
+    const allowedKeys = zyrionBackupGetAllowedKeys();
+    const storageData = {};
+
+    allowedKeys.forEach(key => {
+        const value = localStorage.getItem(key);
+
+        if (value !== null) {
+            storageData[key] = value;
+        }
+    });
+
+    return {
+        format: ZYRION_BACKUP_CONFIG.format,
+        version: ZYRION_BACKUP_CONFIG.version,
+        application: "ZYRION Messenger",
+        createdAt: new Date().toISOString(),
+        storage: storageData
+    };
+}
+
+
+function zyrionBackupExportJSON() {
+    try {
+        return JSON.stringify(
+            zyrionBackupCreate(),
+            null,
+            2
+        );
+
+    } catch (error) {
+        console.error(
+            "ZYRION backup export error:",
+            error
+        );
+
+        return null;
+    }
+}
+
+
+function zyrionBackupDownload() {
+    const json = zyrionBackupExportJSON();
+
+    if (!json) {
+        return {
+            success: false,
+            message: "Не удалось создать резервную копию."
+        };
+    }
+
+    try {
+        const blob = new Blob(
+            [json],
+            {
+                type: "application/json"
+            }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "zyrion-backup-" +
+            new Date().toISOString().slice(0, 10) +
+            ".json";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+
+        return {
+            success: true,
+            message: "Резервная копия подготовлена."
+        };
+
+    } catch (error) {
+        console.error(error);
+
+        return {
+            success: false,
+            message: "Не удалось скачать резервную копию."
+        };
+    }
+}
+
+
+function zyrionBackupValidate(backup) {
+    if (
+        !backup ||
+        typeof backup !== "object" ||
+        Array.isArray(backup)
+    ) {
+        return {
+            valid: false,
+            message: "Файл не является объектом резервной копии."
+        };
+    }
+
+    if (
+        backup.format !==
+        ZYRION_BACKUP_CONFIG.format
+    ) {
+        return {
+            valid: false,
+            message: "Формат файла не поддерживается."
+        };
+    }
+
+    if (
+        backup.version !==
+        ZYRION_BACKUP_CONFIG.version
+    ) {
+        return {
+            valid: false,
+            message: "Версия резервной копии не поддерживается."
+        };
+    }
+
+    if (
+        !backup.storage ||
+        typeof backup.storage !== "object" ||
+        Array.isArray(backup.storage)
+    ) {
+        return {
+            valid: false,
+            message: "В резервной копии отсутствуют данные."
+        };
+    }
+
+    const allowedKeys = new Set(
+        zyrionBackupGetAllowedKeys()
+    );
+
+    for (const [key, value] of Object.entries(
+        backup.storage
+    )) {
+        if (!allowedKeys.has(key)) {
+            return {
+                valid: false,
+                message: "Файл содержит неизвестный раздел."
+            };
+        }
+
+        if (typeof value !== "string") {
+            return {
+                valid: false,
+                message: "Некорректные данные резервной копии."
+            };
+        }
+
+        try {
+            JSON.parse(value);
+        } catch (error) {
+            return {
+                valid: false,
+                message: "Один из разделов резервной копии повреждён."
+            };
+        }
+    }
+
+    return {
+        valid: true,
+        message: "Резервная копия прошла проверку."
+    };
+}
+
+
+function zyrionBackupRestore(backup) {
+    const validation = zyrionBackupValidate(backup);
+
+    if (!validation.valid) {
+        return {
+            success: false,
+            message: validation.message
+        };
+    }
+
+    try {
+        const allowedKeys = new Set(
+            zyrionBackupGetAllowedKeys()
+        );
+
+        const entries = Object.entries(
+            backup.storage
+        );
+
+        for (const [key, value] of entries) {
+            if (!allowedKeys.has(key)) {
+                throw new Error(
+                    "Unknown backup storage key."
+                );
+            }
+
+            localStorage.setItem(key, value);
+        }
+
+        window.dispatchEvent(
+            new CustomEvent("zyrion:backup-restored")
+        );
+
+        return {
+            success: true,
+            restoredSections: entries.length,
+            message: "Данные резервной копии восстановлены. Перезагрузи страницу."
+        };
+
+    } catch (error) {
+        console.error(
+            "ZYRION backup restore error:",
+            error
+        );
+
+        return {
+            success: false,
+            message: "Не удалось восстановить резервную копию."
+        };
+    }
+}
+
+
+function zyrionBackupImportFile(file) {
+    return new Promise(resolve => {
+        if (!file) {
+            resolve({
+                success: false,
+                message: "Файл не выбран."
+            });
+
+            return;
+        }
+
+        if (
+            file.size >
+            ZYRION_BACKUP_CONFIG.maxImportSize
+        ) {
+            resolve({
+                success: false,
+                message: "Файл слишком большой."
+            });
+
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+            try {
+                const backup = JSON.parse(
+                    String(reader.result || "")
+                );
+
+                const result = zyrionBackupRestore(
+                    backup
+                );
+
+                resolve(result);
+
+            } catch (error) {
+                resolve({
+                    success: false,
+                    message: "Не удалось прочитать файл."
+                });
+            }
+        };
+
+        reader.onerror = () => {
+            resolve({
+                success: false,
+                message: "Ошибка чтения файла."
+            });
+        };
+
+        reader.readAsText(file);
+    });
+}
+
+
+/* =========================================================
+   STAGE 30 — SYSTEM DIAGNOSTICS
+========================================================= */
+
+function zyrionDiagnosticsCheckStorage() {
+    const testKey = "zyrion_diagnostics_test";
+
+    try {
+        localStorage.setItem(testKey, "ok");
+
+        const result = localStorage.getItem(testKey);
+
+        localStorage.removeItem(testKey);
+
+        return {
+            name: "LocalStorage",
+            success: result === "ok",
+            message: result === "ok"
+                ? "Хранилище работает."
+                : "Проверка хранилища не пройдена."
+        };
+
+    } catch (error) {
+        return {
+            name: "LocalStorage",
+            success: false,
+            message: "Хранилище недоступно."
+        };
+    }
+}
+
+
+function zyrionDiagnosticsCheckDOM() {
+    return {
+        name: "Interface",
+        success: Boolean(document.body),
+        message: document.body
+            ? "Документ загружен."
+            : "Документ не готов."
+    };
+}
+
+
+function zyrionDiagnosticsCheckAccount() {
+    const user = zyrionEconomyCurrentUser();
+
+    return {
+        name: "Account",
+        success: Boolean(user),
+        message: user
+            ? "Аккаунт найден."
+            : "Пользователь не авторизован."
+    };
+}
+
+
+function zyrionDiagnosticsCheckSnowflakes() {
+    const snowflakes = document.querySelectorAll(
+        ".snowflake, .snowflakes, [data-snowflake]"
+    );
+
+    return {
+        name: "Snowflakes",
+        success: snowflakes.length > 0,
+        message: snowflakes.length > 0
+            ? "Элементы снежинок обнаружены."
+            : "Элементы снежинок не найдены или создаются позднее."
+    };
+}
+
+
+function zyrionDiagnosticsCheckEconomy() {
+    const hasWalletFunction =
+        typeof zyrionWalletGetBalance === "function";
+
+    const hasInventoryFunction =
+        typeof zyrionInventoryGet === "function";
+
+    return {
+        name: "Economy",
+        success: hasWalletFunction && hasInventoryFunction,
+        message: hasWalletFunction && hasInventoryFunction
+            ? "Модуль экономики доступен."
+            : "Модуль экономики недоступен."
+    };
+}
+
+
+function zyrionDiagnosticsCheckNotifications() {
+    return {
+        name: "Notifications",
+        success:
+            typeof zyrionNotificationsGet === "function" &&
+            typeof zyrionNotificationsCreate === "function",
+        message: "Проверка модуля уведомлений завершена."
+    };
+}
+
+
+function zyrionDiagnosticsRun() {
+    const checks = [
+        zyrionDiagnosticsCheckStorage(),
+        zyrionDiagnosticsCheckDOM(),
+        zyrionDiagnosticsCheckAccount(),
+        zyrionDiagnosticsCheckSnowflakes(),
+        zyrionDiagnosticsCheckEconomy(),
+        zyrionDiagnosticsCheckNotifications()
+    ];
+
+    const passed = checks.filter(
+        check => check.success
+    ).length;
+
+    const failed = checks.length - passed;
+
+    return {
+        application: "ZYRION Messenger",
+        mode: "LOCAL",
+        timestamp: new Date().toISOString(),
+        total: checks.length,
+        passed: passed,
+        failed: failed,
+        status: failed === 0
+            ? "OK"
+            : "CHECK_REQUIRED",
+        checks: checks
+    };
+}
+
+
+function zyrionDiagnosticsPrint() {
+    const report = zyrionDiagnosticsRun();
+
+    console.group(
+        "ZYRION SYSTEM DIAGNOSTICS"
+    );
+
+    console.table(report.checks);
+
+    console.log(
+        "Passed:",
+        report.passed
+    );
+
+    console.log(
+        "Failed:",
+        report.failed
+    );
+
+    console.log(
+        "Status:",
+        report.status
+    );
+
+    console.groupEnd();
+
+    return report;
+}
+
+
+/* =========================================================
+   GLOBAL APPLICATION INFORMATION
+========================================================= */
+
+function zyrionGetApplicationInfo() {
+    return {
+        name: "ZYRION Messenger",
+        version: "0.30.0",
+        stagesCompleted: 30,
+        backend: "LOCAL",
+        supabaseConnected: false,
+        snowflakes: "Existing snowflake module",
+        economy: "Local fictional points",
+        collectibles: "Local digital collectibles",
+        backup: "JSON",
+        generatedAt: new Date().toISOString()
+    };
+}
+
+
+/* =========================================================
+   FINAL LOCAL MODULE INITIALIZATION
+========================================================= */
+
+function zyrionInitializeFinalModules() {
+    zyrionNotificationsBindEvents();
+
+    const accountId =
+        zyrionNotificationsCurrentAccountId();
+
+    if (accountId) {
+        zyrionSecurityRecordEvent(
+            "application_opened",
+            "Локальная версия ZYRION открыта."
+        );
+    }
+
+    console.log(
+        "ZYRION stages 26–30 initialized."
+    );
+
+    console.log(
+        "Application information:",
+        zyrionGetApplicationInfo()
+    );
+}
+
+
+/* =========================================================
+   FINAL STARTUP EVENT
+========================================================= */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function zyrionFinalStartup() {
+        zyrionInitializeFinalModules();
+
+        console.log(
+            "ZYRION LOCAL STAGES 1–30 LOADED."
+        );
+    }
+);
+
+
+/* =========================================================
+   END OF STAGES 26–30
+========================================================= */
 /* APPLICATION STARTUP */
 
 function initializeApplication() {

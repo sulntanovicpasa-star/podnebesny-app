@@ -10021,6 +10021,7620 @@ document.addEventListener('click', async event => {
 P.stage20 = true;
 console.log('NEXORA: Stage 20 loaded — Channels');
 
+/* =========================================================
+   NEXORA — STAGE 21
+   NOTIFICATIONS
+   ========================================================= */
+
+P.notifications = {
+  items: [],
+  unread: 0,
+  channel: null,
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  async load() {
+    const userId = this.userId();
+    if (!userId) return [];
+
+    this.loading = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('notifications')
+        .select('id,user_id,type,title,body,chat_id,actor_id,is_read,created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+
+      this.items = data || [];
+      this.unread = this.items.filter(item => !item.is_read).length;
+
+      this.renderBadge();
+      return this.items;
+    } catch (error) {
+      console.error('NEXORA notifications load:', error);
+      return [];
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  renderBadge() {
+    const buttons = document.querySelectorAll(
+      '[data-open-notifications], #nx-notifications-button'
+    );
+
+    buttons.forEach(button => {
+      let badge = button.querySelector('.nx-notification-badge');
+
+      if (this.unread > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'nx-notification-badge';
+          button.appendChild(badge);
+        }
+
+        badge.textContent = this.unread > 99 ? '99+' : String(this.unread);
+      } else {
+        badge?.remove();
+      }
+    });
+  },
+
+  async markRead(notificationId) {
+    try {
+      const { error } = await this.client()
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', notificationId)
+        .eq('user_id', this.userId());
+
+      if (error) throw error;
+
+      const item = this.items.find(
+        notification => String(notification.id) === String(notificationId)
+      );
+
+      if (item && !item.is_read) {
+        item.is_read = true;
+        this.unread = Math.max(0, this.unread - 1);
+      }
+
+      this.renderBadge();
+      this.renderList();
+    } catch (error) {
+      console.error('NEXORA notification read:', error);
+      P.ui?.toast?.('Не удалось обновить уведомление', 'error');
+    }
+  },
+
+  async markAllRead() {
+    try {
+      const { error } = await this.client()
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', this.userId())
+        .eq('is_read', false);
+
+      if (error) throw error;
+
+      this.items.forEach(item => {
+        item.is_read = true;
+      });
+
+      this.unread = 0;
+      this.renderBadge();
+      this.renderList();
+
+      P.ui?.toast?.('Все уведомления прочитаны', 'success');
+    } catch (error) {
+      console.error('NEXORA mark all read:', error);
+      P.ui?.toast?.('Не удалось обновить уведомления', 'error');
+    }
+  },
+
+  async openNotification(notificationId) {
+    const item = this.items.find(
+      notification => String(notification.id) === String(notificationId)
+    );
+
+    if (!item) return;
+
+    if (!item.is_read) {
+      await this.markRead(notificationId);
+    }
+
+    document.querySelector('.nx-notifications-page')?.remove();
+
+    if (item.chat_id) {
+      const group = P.groups?.items?.find(
+        chat => String(chat.id) === String(item.chat_id)
+      );
+
+      const channel = P.channels?.items?.find(
+        chat => String(chat.id) === String(item.chat_id)
+      );
+
+      if (group) {
+        await P.groups.open(item.chat_id);
+      } else if (channel) {
+        await P.channels.open(item.chat_id);
+      } else {
+        await P.messages.open(item.chat_id);
+      }
+    }
+  },
+
+  renderList() {
+    const container = document.querySelector('#nx-notifications-list');
+    if (!container) return;
+
+    if (!this.items.length) {
+      container.innerHTML = `
+        <div class="nx-notifications-empty">
+          <span>🔔</span>
+          <strong>Пока нет уведомлений</strong>
+          <small>Здесь появятся новые события</small>
+        </div>`;
+      return;
+    }
+
+    const icons = {
+      message: '💬',
+      mention: '@',
+      group: '👥',
+      channel: '📢',
+      system: '🔔',
+      premium: '⭐',
+      verified: '☑️'
+    };
+
+    container.innerHTML = this.items.map(item => {
+      const date = item.created_at
+        ? new Date(item.created_at).toLocaleString()
+        : '';
+
+      return `
+        <button type="button"
+                class="nx-notification-item ${item.is_read ? 'is-read' : 'is-unread'}"
+                data-open-notification="${this.escape(item.id)}">
+          <span class="nx-notification-icon">
+            ${icons[item.type] || '🔔'}
+          </span>
+          <span class="nx-notification-content">
+            <strong>${this.escape(item.title || 'Уведомление')}</strong>
+            <small>${this.escape(item.body || '')}</small>
+            <time>${this.escape(date)}</time>
+          </span>
+          ${item.is_read ? '' : '<span class="nx-notification-dot"></span>'}
+        </button>`;
+    }).join('');
+  },
+
+  async openPage() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    main.innerHTML = `
+      <section class="nx-notifications-page">
+        <header class="nx-notifications-heading">
+          <div>
+            <h2>Уведомления</h2>
+            <p id="nx-notifications-count">Загружаем…</p>
+          </div>
+          <button type="button" id="nx-mark-all-read">
+            Прочитать все
+          </button>
+        </header>
+        <div id="nx-notifications-list">
+          Загружаем уведомления…
+        </div>
+      </section>`;
+
+    await this.load();
+    this.renderList();
+
+    const count = document.querySelector('#nx-notifications-count');
+    if (count) {
+      count.textContent = `Непрочитанных: ${this.unread}`;
+    }
+
+    document.querySelector('#nx-mark-all-read')
+      ?.addEventListener('click', () => this.markAllRead());
+  },
+
+  subscribe() {
+    if (this.channel) return;
+
+    const userId = this.userId();
+    if (!userId) return;
+
+    this.channel = this.client()
+      .channel(`nexora-notifications-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`
+        },
+        payload => {
+          const item = payload.new;
+
+          this.items.unshift(item);
+
+          if (!item.is_read) {
+            this.unread++;
+          }
+
+          this.renderBadge();
+          this.renderList();
+
+          P.ui?.toast?.(
+            item.title || 'Новое уведомление',
+            'info'
+          );
+        }
+      )
+      .subscribe();
+  },
+
+  async unsubscribe() {
+    if (!this.channel) return;
+
+    await this.client().removeChannel(this.channel);
+    this.channel = null;
+  },
+
+  async initialize() {
+    await this.load();
+    this.subscribe();
+  }
+};
+
+/* Переход из уведомления */
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-open-notification]');
+  if (!button) return;
+
+  await P.notifications.openNotification(
+    button.dataset.openNotification
+  );
+});
+
+/* Открытие центра уведомлений */
+document.addEventListener('click', () => {
+  // Навигация обрабатывается отдельным обработчиком ниже.
+});
+
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-notifications], #nx-notifications-button'
+  );
+
+  if (button) {
+    P.notifications.openPage();
+  }
+});
+
+/* Стили этапа 21 */
+(function addStage21Styles() {
+  if (document.querySelector('#nexora-stage21-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage21-styles';
+
+  style.textContent = `
+    .nx-notifications-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-notifications-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .nx-notifications-heading h2 {
+      margin: 0;
+      font-size: 23px;
+    }
+
+    .nx-notifications-heading p {
+      color: #a99ab9;
+      font-size: 13px;
+    }
+
+    #nx-mark-all-read {
+      padding: 10px 12px;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 9px;
+      color: #e8d9ff;
+      background: #2b2039;
+      cursor: pointer;
+    }
+
+    .nx-notification-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      margin-bottom: 9px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 13px;
+      color: #eee5ff;
+      background: #211a2d;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nx-notification-item.is-unread {
+      border-color: rgba(166,106,232,.45);
+      background: #2a2039;
+    }
+
+    .nx-notification-icon {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #392650;
+      font-size: 19px;
+    }
+
+    .nx-notification-content {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-notification-content strong {
+      font-size: 13px;
+    }
+
+    .nx-notification-content small {
+      color: #b7a5ca;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-notification-content time {
+      color: #887a99;
+      font-size: 10px;
+    }
+
+    .nx-notification-dot {
+      width: 9px;
+      height: 9px;
+      flex: 0 0 9px;
+      border-radius: 50%;
+      background: #a66ae8;
+    }
+
+    .nx-notification-badge {
+      min-width: 17px;
+      height: 17px;
+      display: inline-grid;
+      place-items: center;
+      margin-left: 5px;
+      padding: 0 4px;
+      border-radius: 20px;
+      color: white;
+      background: #a64fe0;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .nx-notifications-empty {
+      padding: 55px 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: #a99ab9;
+      text-align: center;
+    }
+
+    .nx-notifications-empty span {
+      font-size: 38px;
+    }
+
+    .nx-notifications-empty strong {
+      color: #eee5ff;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+/* Инициализация при авторизации */
+document.addEventListener('auth:signed-in', () => {
+  P.notifications.initialize();
+});
+
+/* Если пользователь уже авторизован */
+if (P.auth?.user?.id) {
+  P.notifications.initialize();
+}
+
+P.stage21 = true;
+console.log('NEXORA: Stage 21 loaded — Notifications');
+
+/* =========================================================
+   NEXORA — STAGE 22
+   NX COINS WALLET
+   ========================================================= */
+
+P.wallet = {
+  balance: 0,
+  transactions: [],
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  format(value) {
+    return Number(value || 0).toLocaleString('ru-RU');
+  },
+
+  async load() {
+    const userId = this.userId();
+    if (!userId) return;
+
+    this.loading = true;
+
+    try {
+      const { data: wallet, error: walletError } = await this.client()
+        .from('coin_wallets')
+        .select('balance')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (walletError) throw walletError;
+
+      this.balance = Number(wallet?.balance || 0);
+
+      const { data: transactions, error: transactionsError } =
+        await this.client()
+          .from('coin_transactions')
+          .select('id,amount,operation,reason,created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+      if (transactionsError) throw transactionsError;
+
+      this.transactions = transactions || [];
+      this.renderBalance();
+    } catch (error) {
+      console.error('NEXORA wallet load:', error);
+      P.ui?.toast?.('Не удалось загрузить кошелёк', 'error');
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  renderBalance() {
+    document.querySelectorAll('[data-nx-coin-balance]')
+      .forEach(element => {
+        element.textContent = this.format(this.balance);
+      });
+  },
+
+  renderTransactions() {
+    const container = document.querySelector('#nx-wallet-history');
+    if (!container) return;
+
+    if (!this.transactions.length) {
+      container.innerHTML = `
+        <div class="nx-wallet-empty">
+          <span>🪙</span>
+          <strong>История пока пуста</strong>
+          <small>Здесь появятся операции с NX Coins</small>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = this.transactions.map(transaction => {
+      const added = transaction.operation === 'add';
+      const date = transaction.created_at
+        ? new Date(transaction.created_at).toLocaleString()
+        : '';
+
+      return `
+        <div class="nx-wallet-transaction">
+          <div class="nx-wallet-transaction-icon">
+            ${added ? '↗' : '↙'}
+          </div>
+          <div class="nx-wallet-transaction-info">
+            <strong>${this.escape(
+              transaction.reason || (added ? 'Начисление' : 'Списание')
+            )}</strong>
+            <small>${this.escape(date)}</small>
+          </div>
+          <strong class="${added ? 'nx-coin-positive' : 'nx-coin-negative'}">
+            ${added ? '+' : '−'}${this.format(transaction.amount)} NX
+          </strong>
+        </div>`;
+    }).join('');
+  },
+
+  async openPage() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    main.innerHTML = `
+      <section class="nx-wallet-page">
+        <header class="nx-wallet-heading">
+          <div>
+            <h2>NX Coins</h2>
+            <p>Твой цифровой кошелёк NEXORA</p>
+          </div>
+          <span class="nx-wallet-symbol">NX</span>
+        </header>
+
+        <div class="nx-wallet-card">
+          <span>ТВОЙ БАЛАНС</span>
+          <div class="nx-wallet-total">
+            <strong data-nx-coin-balance>0</strong>
+            <span>NX</span>
+          </div>
+          <small>NX Coins — внутренняя валюта NEXORA</small>
+        </div>
+
+        <div class="nx-wallet-history-heading">
+          <h3>История операций</h3>
+          <button type="button" id="nx-wallet-refresh">Обновить</button>
+        </div>
+
+        <div id="nx-wallet-history">
+          Загружаем историю…
+        </div>
+      </section>`;
+
+    await this.load();
+    this.renderTransactions();
+
+    document.querySelector('#nx-wallet-refresh')
+      ?.addEventListener('click', async () => {
+        await this.load();
+        this.renderTransactions();
+        P.ui?.toast?.('Кошелёк обновлён', 'success');
+      });
+  },
+
+  async refresh() {
+    await this.load();
+    this.renderTransactions();
+  }
+};
+
+/* Переход к кошельку */
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-wallet], #nx-wallet-button'
+  );
+
+  if (!button) return;
+
+  P.wallet.openPage();
+});
+
+/* Загружаем кошелёк после входа */
+document.addEventListener('auth:signed-in', () => {
+  P.wallet.load();
+});
+
+if (P.auth?.user?.id) {
+  P.wallet.load();
+}
+
+/* Стили этапа 22 */
+(function addStage22Styles() {
+  if (document.querySelector('#nexora-stage22-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage22-styles';
+
+  style.textContent = `
+    .nx-wallet-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-wallet-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .nx-wallet-heading h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .nx-wallet-heading p {
+      color: #a99ab9;
+      font-size: 13px;
+    }
+
+    .nx-wallet-symbol {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      color: #fff;
+      background: linear-gradient(145deg, #a66ae8, #5933a0);
+      font-weight: 900;
+      box-shadow: 0 0 25px rgba(166,106,232,.25);
+    }
+
+    .nx-wallet-card {
+      padding: 25px;
+      border: 1px solid rgba(210,170,255,.25);
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(166,106,232,.28), transparent 42%),
+        linear-gradient(135deg, #302044, #171020);
+      box-shadow: 0 12px 35px rgba(0,0,0,.2);
+    }
+
+    .nx-wallet-card > span {
+      color: #c8b3e3;
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+
+    .nx-wallet-total {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 17px 0 10px;
+    }
+
+    .nx-wallet-total strong {
+      font-size: clamp(35px, 8vw, 52px);
+      overflow-wrap: anywhere;
+    }
+
+    .nx-wallet-total span {
+      color: #d2aaff;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .nx-wallet-card small {
+      color: #b7a5ca;
+      font-size: 12px;
+    }
+
+    .nx-wallet-history-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 27px 0 14px;
+    }
+
+    .nx-wallet-history-heading h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    #nx-wallet-refresh {
+      padding: 8px 12px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 9px;
+      color: #e8d9ff;
+      background: #2b2039;
+      cursor: pointer;
+    }
+
+    .nx-wallet-transaction {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 13px;
+      margin-bottom: 9px;
+      border: 1px solid rgba(166,106,232,.13);
+      border-radius: 12px;
+      background: #211a2d;
+    }
+
+    .nx-wallet-transaction-icon {
+      width: 37px;
+      height: 37px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #392650;
+      font-size: 19px;
+    }
+
+    .nx-wallet-transaction-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-wallet-transaction-info strong {
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+
+    .nx-wallet-transaction-info small {
+      color: #9484a6;
+      font-size: 10px;
+    }
+
+    .nx-wallet-transaction > strong {
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .nx-coin-positive {
+      color: #76dfa9;
+    }
+
+    .nx-coin-negative {
+      color: #ff829b;
+    }
+
+    .nx-wallet-empty {
+      padding: 45px 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      color: #a99ab9;
+      text-align: center;
+    }
+
+    .nx-wallet-empty span {
+      font-size: 38px;
+    }
+
+    .nx-wallet-empty strong {
+      color: #eee5ff;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage22 = true;
+console.log('NEXORA: Stage 22 loaded — NX Coins Wallet');
+
+/* =========================================================
+   NEXORA — STAGE 23
+   NX COINS TRANSFERS
+   ========================================================= */
+
+P.coinTransfers = {
+  sending: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  normalizeHandle(value) {
+    return String(value || '')
+      .trim()
+      .replace(/^@/, '')
+      .toLowerCase();
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  async findRecipient(handle) {
+    const normalized = this.normalizeHandle(handle);
+
+    if (!/^[a-z0-9_]{3,24}$/.test(normalized)) {
+      throw new Error('Проверьте правильность @username');
+    }
+
+    const { data, error } = await this.client()
+      .from('profiles')
+      .select('id,username,username_handle,avatar_url')
+      .eq('username_handle', normalized)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error('Пользователь не найден');
+
+    if (data.id === this.userId()) {
+      throw new Error('Нельзя переводить монеты самому себе');
+    }
+
+    return data;
+  },
+
+  async send(handle, amount, reason = 'Перевод NX Coins') {
+    if (this.sending) {
+      throw new Error('Подождите завершения предыдущей операции');
+    }
+
+    const numericAmount = Number(amount);
+
+    if (!Number.isSafeInteger(numericAmount) || numericAmount <= 0) {
+      throw new Error('Введите целое положительное количество монет');
+    }
+
+    if (numericAmount > 1000000000) {
+      throw new Error('Слишком большая сумма перевода');
+    }
+
+    this.sending = true;
+
+    try {
+      const recipient = await this.findRecipient(handle);
+
+      const { data, error } = await this.client().rpc(
+        'nexora_transfer_coins',
+        {
+          p_recipient_username: this.normalizeHandle(handle),
+          p_amount: numericAmount,
+          p_reason: String(reason || 'Перевод NX Coins').slice(0, 120)
+        }
+      );
+
+      if (error) throw error;
+
+      await P.wallet.refresh();
+
+      P.ui?.toast?.(
+        `Перевод ${numericAmount.toLocaleString('ru-RU')} NX выполнен`,
+        'success'
+      );
+
+      return {
+        success: true,
+        recipient,
+        result: data
+      };
+    } catch (error) {
+      console.error('NEXORA coin transfer:', error);
+      P.ui?.toast?.(error.message || 'Ошибка перевода', 'error');
+      throw error;
+    } finally {
+      this.sending = false;
+    }
+  },
+
+  openDialog() {
+    if (!P.auth?.user?.id) {
+      P.ui?.toast?.('Сначала войдите в аккаунт', 'error');
+      return;
+    }
+
+    const existing = document.querySelector('#nx-coin-transfer-modal');
+    existing?.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'nx-coin-transfer-modal';
+    overlay.className = 'nx-transfer-overlay';
+
+    overlay.innerHTML = `
+      <div class="nx-transfer-dialog">
+        <button type="button" class="nx-transfer-close"
+                data-transfer-close>×</button>
+
+        <div class="nx-transfer-symbol">NX</div>
+        <h2>Перевод монет</h2>
+        <p class="nx-transfer-description">
+          Отправь NX Coins другому пользователю NEXORA
+        </p>
+
+        <label for="nx-transfer-recipient">Получатель</label>
+        <input id="nx-transfer-recipient"
+               maxlength="25"
+               placeholder="@username"
+               autocomplete="off">
+
+        <label for="nx-transfer-amount">Количество NX</label>
+        <input id="nx-transfer-amount"
+               type="number"
+               min="1"
+               max="1000000000"
+               step="1"
+               placeholder="Например, 100">
+
+        <label for="nx-transfer-reason">Комментарий</label>
+        <input id="nx-transfer-reason"
+               maxlength="120"
+               placeholder="Необязательно">
+
+        <div class="nx-transfer-error" id="nx-transfer-error"></div>
+
+        <button type="button" class="nx-transfer-submit"
+                id="nx-transfer-submit">
+          Продолжить
+        </button>
+      </div>`;
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', event => {
+      if (
+        event.target === overlay ||
+        event.target.closest('[data-transfer-close]')
+      ) {
+        overlay.remove();
+      }
+    });
+
+    overlay.querySelector('#nx-transfer-submit')
+      .addEventListener('click', async () => {
+        const handle = overlay.querySelector(
+          '#nx-transfer-recipient'
+        ).value;
+
+        const amount = Number(
+          overlay.querySelector('#nx-transfer-amount').value
+        );
+
+        const reason = overlay.querySelector(
+          '#nx-transfer-reason'
+        ).value;
+
+        const errorBox = overlay.querySelector('#nx-transfer-error');
+        const submit = overlay.querySelector('#nx-transfer-submit');
+
+        errorBox.textContent = '';
+
+        try {
+          const recipient = await this.findRecipient(handle);
+
+          if (!Number.isSafeInteger(amount) || amount <= 0) {
+            throw new Error('Введите корректную сумму');
+          }
+
+          const confirmed = await P.components.confirm({
+            title: 'Подтвердить перевод?',
+            message:
+              `Получатель: @${recipient.username_handle}\n` +
+              `Сумма: ${amount.toLocaleString('ru-RU')} NX`,
+            confirmText: 'Перевести',
+            cancelText: 'Отмена'
+          });
+
+          if (!confirmed) return;
+
+          submit.disabled = true;
+          submit.textContent = 'Переводим…';
+
+          await this.send(handle, amount, reason);
+
+          overlay.remove();
+        } catch (error) {
+          errorBox.textContent = error.message || 'Ошибка перевода';
+          submit.disabled = false;
+          submit.textContent = 'Продолжить';
+        }
+      });
+  }
+};
+
+/* Кнопка перевода в кошельке */
+(function addTransferButton() {
+  const oldOpenPage = P.wallet.openPage.bind(P.wallet);
+
+  P.wallet.openPage = async function() {
+    await oldOpenPage();
+
+    const heading = document.querySelector('.nx-wallet-history-heading');
+    if (!heading || document.querySelector('#nx-wallet-transfer')) return;
+
+    const button = document.createElement('button');
+    button.id = 'nx-wallet-transfer';
+    button.type = 'button';
+    button.textContent = '↗ Перевести NX';
+
+    heading.appendChild(button);
+
+    button.addEventListener('click', () => {
+      P.coinTransfers.openDialog();
+    });
+  };
+})();
+
+/* Стили этапа 23 */
+(function addStage23Styles() {
+  if (document.querySelector('#nexora-stage23-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage23-styles';
+
+  style.textContent = `
+    #nx-wallet-transfer {
+      padding: 9px 13px;
+      border: 1px solid rgba(210,170,255,.35);
+      border-radius: 9px;
+      color: #fff;
+      background: linear-gradient(135deg,#8750c9,#57318b);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .nx-transfer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(5,3,10,.78);
+      backdrop-filter: blur(9px);
+    }
+
+    .nx-transfer-dialog {
+      position: relative;
+      width: min(100%, 410px);
+      padding: 27px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 20px;
+      color: #f0e7ff;
+      background: #191322;
+      box-shadow: 0 20px 70px rgba(0,0,0,.5);
+    }
+
+    .nx-transfer-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      border: 0;
+      color: #bca9d0;
+      background: transparent;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .nx-transfer-symbol {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 15px;
+      border-radius: 15px;
+      color: white;
+      background: linear-gradient(135deg,#a66ae8,#57318b);
+      font-weight: 900;
+    }
+
+    .nx-transfer-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .nx-transfer-description {
+      margin: 0 0 20px;
+      color: #a99ab9;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .nx-transfer-dialog label {
+      display: block;
+      margin: 13px 0 7px;
+      color: #d6c6e8;
+      font-size: 12px;
+    }
+
+    .nx-transfer-dialog input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 10px;
+      outline: none;
+      color: white;
+      background: #100d18;
+      font: inherit;
+    }
+
+    .nx-transfer-dialog input:focus {
+      border-color: #a66ae8;
+    }
+
+    .nx-transfer-error {
+      min-height: 18px;
+      margin-top: 12px;
+      color: #ff829b;
+      font-size: 12px;
+    }
+
+    .nx-transfer-submit {
+      width: 100%;
+      padding: 13px;
+      margin-top: 10px;
+      border: 0;
+      border-radius: 11px;
+      color: white;
+      background: linear-gradient(135deg,#9259d1,#633a9b);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .nx-transfer-submit:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    @media(max-width:480px) {
+      .nx-transfer-dialog {
+        padding: 22px;
+      }
+
+      .nx-wallet-history-heading {
+        flex-wrap: wrap;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage23 = true;
+console.log('NEXORA: Stage 23 loaded — NX Coins Transfers');
+
+/* =========================================================
+   NEXORA — STAGE 24
+   NFT CATALOG
+   ========================================================= */
+
+P.nftCatalog = {
+  collections: [
+    {
+      id: 'astral_relic',
+      name: 'Astral Relic',
+      description: 'Артефакты из далёких уголков космоса',
+      icon: '🌌',
+      designs: [
+        'Звёздный кристалл',
+        'Космическое ядро',
+        'Лунный осколок',
+        'Галактический ключ',
+        'Пульсар',
+        'Туманность',
+        'Астральный компас',
+        'Сфера времени',
+        'Солнечный камень',
+        'Тёмная материя',
+        'Орбита',
+        'Небесный осколок',
+        'Квантовый куб',
+        'Последняя звезда'
+      ]
+    },
+    {
+      id: 'phantom_mask',
+      name: 'Phantom Mask',
+      description: 'Маски загадочных персонажей',
+      icon: '🎭',
+      designs: [
+        'Призрачная маска',
+        'Маска безмолвия',
+        'Теневой лик',
+        'Лунный страж',
+        'Красный фантом',
+        'Забытый дух',
+        'Маска бездны',
+        'Полуночный лик',
+        'Сломанный идол',
+        'Тёмный хранитель',
+        'Маска иллюзий',
+        'Холодный призрак',
+        'Последний фантом',
+        'Корона теней'
+      ]
+    },
+    {
+      id: 'nexora_frog',
+      name: 'NEXORA Frog',
+      description: 'Фирменная коллекция NEXORA',
+      icon: '🐸',
+      designs: [
+        'Классическая лягушка',
+        'Неоновая лягушка',
+        'Космическая лягушка',
+        'Королевская лягушка',
+        'Призрачная лягушка',
+        'Кибер-лягушка',
+        'Лягушка-хакер',
+        'Золотая лягушка',
+        'Ледяная лягушка',
+        'Тёмная лягушка',
+        'Лягушка-ниндзя',
+        'Лягушка-астронавт',
+        'Лягушка-фантом',
+        'NEXORA Legend'
+      ]
+    }
+  ],
+
+  backgrounds: [
+    { id: 'void', name: 'Void', color: '#171321' },
+    { id: 'nebula', name: 'Nebula', color: '#633b91' },
+    { id: 'ocean', name: 'Ocean', color: '#174d70' },
+    { id: 'ember', name: 'Ember', color: '#843b35' },
+    { id: 'forest', name: 'Forest', color: '#245b46' },
+    { id: 'gold', name: 'Gold', color: '#80632d' },
+    { id: 'ice', name: 'Ice', color: '#477c9b' }
+  ],
+
+  selectedCollection: 'astral_relic',
+  selectedBackground: 'void',
+  selectedDesign: 0,
+
+  prices: {
+    astral_relic: 500,
+    phantom_mask: 650,
+    nexora_frog: 750
+  },
+
+  getCollection(id) {
+    return this.collections.find(item => item.id === id);
+  },
+
+  getTotalCount() {
+    return this.collections.reduce(
+      (total, collection) => total + collection.designs.length,
+      0
+    ) * this.backgrounds.length;
+  },
+
+  getArtwork(collectionId, designIndex, backgroundId) {
+    const collection = this.getCollection(collectionId);
+    if (!collection) return null;
+
+    const background = this.backgrounds.find(
+      item => item.id === backgroundId
+    );
+
+    return {
+      collection,
+      background,
+      design: collection.designs[designIndex],
+      index: designIndex
+    };
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  renderCard(collection, design, index) {
+    const background = this.backgrounds.find(
+      item => item.id === this.selectedBackground
+    );
+
+    const symbols = {
+      astral_relic: ['💎','🔮','🌙','🗝️','☄️','🌌','🧭'],
+      phantom_mask: ['🎭','👻','🌑','🦇','🔴','💀','🕯️'],
+      nexora_frog: ['🐸','🐸','🐸','🐸','🐸','🐸','🐸']
+    };
+
+    const symbol = symbols[collection.id][index % 7];
+    const price = this.prices[collection.id];
+
+    return `
+      <button type="button"
+              class="nx-nft-card"
+              data-nft-design="${index}"
+              data-nft-collection="${collection.id}">
+        <div class="nx-nft-art"
+             style="--nft-bg:${background.color}">
+          <span class="nx-nft-art-symbol">${symbol}</span>
+          <span class="nx-nft-art-number">
+            #${String(index + 1).padStart(2, '0')}
+          </span>
+        </div>
+        <div class="nx-nft-card-info">
+          <strong>${this.escape(design)}</strong>
+          <small>${this.escape(collection.name)}</small>
+          <span>${price.toLocaleString('ru-RU')} NX</span>
+        </div>
+      </button>`;
+  },
+
+  render() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    const collection = this.getCollection(this.selectedCollection);
+    if (!collection) return;
+
+    main.innerHTML = `
+      <section class="nx-nft-page">
+        <header class="nx-nft-heading">
+          <div>
+            <h2>NEXORA NFT</h2>
+            <p>Цифровые коллекции и уникальные предметы</p>
+          </div>
+          <div class="nx-nft-count">
+            ${this.getTotalCount()} вариантов
+          </div>
+        </header>
+
+        <div class="nx-nft-collections">
+          ${this.collections.map(item => `
+            <button type="button"
+                    class="nx-nft-collection-tab
+                    ${item.id === this.selectedCollection ? 'active' : ''}"
+                    data-nft-tab="${item.id}">
+              <span>${item.icon}</span>
+              ${this.escape(item.name)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="nx-nft-collection-description">
+          <div>
+            <h3>${this.escape(collection.name)}</h3>
+            <p>${this.escape(collection.description)}</p>
+          </div>
+          <span>${collection.designs.length} дизайнов</span>
+        </div>
+
+        <div class="nx-nft-backgrounds">
+          <span>Фон карточек:</span>
+          ${this.backgrounds.map(background => `
+            <button type="button"
+                    title="${this.escape(background.name)}"
+                    aria-label="${this.escape(background.name)}"
+                    class="nx-nft-background
+                    ${background.id === this.selectedBackground ? 'active' : ''}"
+                    data-nft-background="${background.id}"
+                    style="--nft-bg:${background.color}">
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="nx-nft-grid">
+          ${collection.designs.map((design, index) =>
+            this.renderCard(collection, design, index)
+          ).join('')}
+        </div>
+      </section>`;
+
+    this.bindEvents();
+  },
+
+  bindEvents() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    main.querySelectorAll('[data-nft-tab]').forEach(button => {
+      button.addEventListener('click', () => {
+        this.selectedCollection = button.dataset.nftTab;
+        this.render();
+      });
+    });
+
+    main.querySelectorAll('[data-nft-background]').forEach(button => {
+      button.addEventListener('click', () => {
+        this.selectedBackground = button.dataset.nftBackground;
+        this.render();
+      });
+    });
+
+    main.querySelectorAll('[data-nft-design]').forEach(button => {
+      button.addEventListener('click', () => {
+        this.openDetails(
+          button.dataset.nftCollection,
+          Number(button.dataset.nftDesign)
+        );
+      });
+    });
+  },
+
+  openDetails(collectionId, designIndex) {
+    const artwork = this.getArtwork(
+      collectionId,
+      designIndex,
+      this.selectedBackground
+    );
+
+    if (!artwork) return;
+
+    const { collection, background, design } = artwork;
+    const symbols = {
+      astral_relic: ['💎','🔮','🌙','🗝️','☄️','🌌','🧭'],
+      phantom_mask: ['🎭','👻','🌑','🦇','🔴','💀','🕯️'],
+      nexora_frog: ['🐸','🐸','🐸','🐸','🐸','🐸','🐸']
+    };
+
+    const symbol = symbols[collectionId][designIndex % 7];
+    const price = this.prices[collectionId];
+
+    document.querySelector('#nx-nft-details')?.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'nx-nft-details';
+    overlay.className = 'nx-nft-details-overlay';
+
+    overlay.innerHTML = `
+      <div class="nx-nft-details-card">
+        <button type="button" class="nx-nft-details-close">×</button>
+
+        <div class="nx-nft-details-art"
+             style="--nft-bg:${background.color}">
+          <span>${symbol}</span>
+        </div>
+
+        <h2>${this.escape(design)}</h2>
+        <p>${this.escape(collection.name)}</p>
+
+        <div class="nx-nft-details-background">
+          Фон: ${this.escape(background.name)}
+        </div>
+
+        <div class="nx-nft-details-price">
+          ${price.toLocaleString('ru-RU')} NX
+        </div>
+
+        <button type="button" class="nx-nft-details-buy" disabled>
+          Покупка появится на следующем этапе
+        </button>
+      </div>`;
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', event => {
+      if (
+        event.target === overlay ||
+        event.target.closest('.nx-nft-details-close')
+      ) {
+        overlay.remove();
+      }
+    });
+  },
+
+  openPage() {
+    this.render();
+  }
+};
+
+/* Переход к NFT-каталогу */
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-nft], #nx-nft-button'
+  );
+
+  if (!button) return;
+
+  P.nftCatalog.openPage();
+});
+
+/* Стили этапа 24 */
+(function addStage24Styles() {
+  if (document.querySelector('#nexora-stage24-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage24-styles';
+
+  style.textContent = `
+    .nx-nft-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 23px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-nft-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .nx-nft-heading h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .nx-nft-heading p {
+      color: #a99ab9;
+      font-size: 13px;
+    }
+
+    .nx-nft-count {
+      padding: 9px 12px;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 10px;
+      color: #d2aaff;
+      background: #241a30;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .nx-nft-collections {
+      display: flex;
+      gap: 9px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    .nx-nft-collection-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+      padding: 11px 14px;
+      border: 1px solid rgba(166,106,232,.18);
+      border-radius: 11px;
+      color: #c6b5d8;
+      background: #211a2d;
+      cursor: pointer;
+    }
+
+    .nx-nft-collection-tab.active {
+      border-color: #a66ae8;
+      color: white;
+      background: #392650;
+    }
+
+    .nx-nft-collection-description {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .nx-nft-collection-description h3 {
+      margin: 0 0 5px;
+      font-size: 17px;
+    }
+
+    .nx-nft-collection-description p {
+      margin: 0;
+      color: #a99ab9;
+      font-size: 12px;
+    }
+
+    .nx-nft-collection-description > span {
+      color: #bda2db;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .nx-nft-backgrounds {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 17px 0;
+      color: #bca9d0;
+      font-size: 12px;
+    }
+
+    .nx-nft-background {
+      width: 25px;
+      height: 25px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-radius: 50%;
+      background: var(--nft-bg);
+      cursor: pointer;
+    }
+
+    .nx-nft-background.active {
+      outline: 2px solid #d2aaff;
+      outline-offset: 3px;
+    }
+
+    .nx-nft-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(145px,1fr));
+      gap: 13px;
+    }
+
+    .nx-nft-card {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid rgba(166,106,232,.16);
+      border-radius: 14px;
+      color: #f0e7ff;
+      background: #211a2d;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .18s,border-color .18s;
+    }
+
+    .nx-nft-card:hover {
+      transform: translateY(-3px);
+      border-color: #a66ae8;
+    }
+
+    .nx-nft-art {
+      position: relative;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at center,rgba(255,255,255,.14),transparent 58%),
+        var(--nft-bg);
+    }
+
+    .nx-nft-art-symbol {
+      font-size: clamp(42px,8vw,66px);
+      filter: drop-shadow(0 5px 12px rgba(0,0,0,.4));
+    }
+
+    .nx-nft-art-number {
+      position: absolute;
+      right: 8px;
+      bottom: 7px;
+      color: rgba(255,255,255,.65);
+      font-size: 10px;
+    }
+
+    .nx-nft-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 3px 4px;
+    }
+
+    .nx-nft-card-info strong {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-nft-card-info small {
+      color: #9f8caf;
+      font-size: 10px;
+    }
+
+    .nx-nft-card-info > span {
+      color: #d2aaff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .nx-nft-details-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10040;
+      display: grid;
+      place-items: center;
+      padding: 15px;
+      background: rgba(5,3,10,.8);
+      backdrop-filter: blur(8px);
+    }
+
+    .nx-nft-details-card {
+      position: relative;
+      width: min(100%,360px);
+      padding: 22px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 19px;
+      color: #f0e7ff;
+      background: #191322;
+      text-align: center;
+    }
+
+    .nx-nft-details-close {
+      position: absolute;
+      top: 9px;
+      right: 13px;
+      border: 0;
+      color: #bca9d0;
+      background: transparent;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .nx-nft-details-art {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle,rgba(255,255,255,.15),transparent 60%),
+        var(--nft-bg);
+    }
+
+    .nx-nft-details-art span {
+      font-size: 100px;
+    }
+
+    .nx-nft-details-card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .nx-nft-details-card p {
+      color: #aa99bc;
+      font-size: 12px;
+    }
+
+    .nx-nft-details-background {
+      margin: 14px 0;
+      color: #bca9d0;
+      font-size: 12px;
+    }
+
+    .nx-nft-details-price {
+      margin: 12px;
+      color: #d2aaff;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .nx-nft-details-buy {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: #49365e;
+      opacity: .7;
+    }
+
+    @media(max-width:480px) {
+      .nx-nft-page {
+        padding: 15px;
+      }
+
+      .nx-nft-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 9px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage24 = true;
+console.log('NEXORA: Stage 24 loaded — NFT Catalog');
+
+/* =========================================================
+   NEXORA — STAGE 25
+   NFT INVENTORY
+   ========================================================= */
+
+P.nftInventory = {
+  items: [],
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  getCollection(id) {
+    return P.nftCatalog.getCollection(id);
+  },
+
+  getDesign(item) {
+    const collection = this.getCollection(item.collection_id);
+    return collection?.designs?.[Number(item.design_index)] || 'NFT';
+  },
+
+  getBackground(item) {
+    return P.nftCatalog.backgrounds.find(
+      background => background.id === item.background_id
+    ) || P.nftCatalog.backgrounds[0];
+  },
+
+  getSymbol(item) {
+    const symbols = {
+      astral_relic: ['💎','🔮','🌙','🗝️','☄️','🌌','🧭'],
+      phantom_mask: ['🎭','👻','🌑','🦇','🔴','💀','🕯️'],
+      nexora_frog: ['🐸','🐸','🐸','🐸','🐸','🐸','🐸']
+    };
+
+    return symbols[item.collection_id]?.[
+      Number(item.design_index) % 7
+    ] || '✨';
+  },
+
+  async load() {
+    const userId = this.userId();
+    if (!userId) {
+      this.items = [];
+      return [];
+    }
+
+    this.loading = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('nft_inventory')
+        .select(
+          'id,user_id,collection_id,design_index,background_id,created_at'
+        )
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      this.items = data || [];
+      return this.items;
+    } catch (error) {
+      console.error('NEXORA NFT inventory:', error);
+      P.ui?.toast?.('Не удалось загрузить NFT-инвентарь', 'error');
+      return [];
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  renderCard(item) {
+    const collection = this.getCollection(item.collection_id);
+    const background = this.getBackground(item);
+    const design = this.getDesign(item);
+    const symbol = this.getSymbol(item);
+
+    return `
+      <button type="button"
+              class="nx-inventory-card"
+              data-inventory-id="${this.escape(item.id)}">
+        <div class="nx-inventory-art"
+             style="--nft-bg:${background.color}">
+          <span>${symbol}</span>
+        </div>
+        <div class="nx-inventory-info">
+          <strong>${this.escape(design)}</strong>
+          <small>${this.escape(collection?.name || 'NEXORA NFT')}</small>
+        </div>
+      </button>`;
+  },
+
+  render() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    main.innerHTML = `
+      <section class="nx-inventory-page">
+        <header class="nx-inventory-heading">
+          <div>
+            <h2>Мои NFT</h2>
+            <p>Твоя цифровая коллекция NEXORA</p>
+          </div>
+          <div class="nx-inventory-count">
+            ${this.items.length} предметов
+          </div>
+        </header>
+
+        <div class="nx-inventory-grid">
+          ${this.items.length
+            ? this.items.map(item => this.renderCard(item)).join('')
+            : `
+              <div class="nx-inventory-empty">
+                <span>🖼️</span>
+                <strong>Инвентарь пока пуст</strong>
+                <small>Приобретённые NFT появятся здесь</small>
+                <button type="button" data-inventory-catalog>
+                  Открыть NFT-каталог
+                </button>
+              </div>
+            `}
+        </div>
+      </section>`;
+
+    this.bindEvents();
+  },
+
+  bindEvents() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    main.querySelectorAll('[data-inventory-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        this.openDetails(button.dataset.inventoryId);
+      });
+    });
+
+    main.querySelector('[data-inventory-catalog]')
+      ?.addEventListener('click', () => {
+        P.nftCatalog.openPage();
+      });
+  },
+
+  openDetails(id) {
+    const item = this.items.find(
+      entry => String(entry.id) === String(id)
+    );
+
+    if (!item) return;
+
+    const collection = this.getCollection(item.collection_id);
+    const background = this.getBackground(item);
+    const design = this.getDesign(item);
+    const symbol = this.getSymbol(item);
+
+    document.querySelector('#nx-inventory-details')?.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'nx-inventory-details';
+    overlay.className = 'nx-inventory-details-overlay';
+
+    overlay.innerHTML = `
+      <div class="nx-inventory-details-card">
+        <button type="button" class="nx-inventory-close">×</button>
+
+        <div class="nx-inventory-details-art"
+             style="--nft-bg:${background.color}">
+          <span>${symbol}</span>
+        </div>
+
+        <h2>${this.escape(design)}</h2>
+        <p>${this.escape(collection?.name || 'NEXORA NFT')}</p>
+
+        <div class="nx-inventory-details-meta">
+          <span>Фон: ${this.escape(background.name)}</span>
+          <span>ID: ${this.escape(item.id)}</span>
+        </div>
+
+        <div class="nx-inventory-owned">✓ В твоём инвентаре</div>
+      </div>`;
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', event => {
+      if (
+        event.target === overlay ||
+        event.target.closest('.nx-inventory-close')
+      ) {
+        overlay.remove();
+      }
+    });
+  },
+
+  async openPage() {
+    await this.load();
+    this.render();
+  }
+};
+
+/* Переход к инвентарю */
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-nft-inventory], #nx-nft-inventory-button'
+  );
+
+  if (!button) return;
+
+  P.nftInventory.openPage();
+});
+
+/* Стили этапа 25 */
+(function addStage25Styles() {
+  if (document.querySelector('#nexora-stage25-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage25-styles';
+
+  style.textContent = `
+    .nx-inventory-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 23px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-inventory-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .nx-inventory-heading h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .nx-inventory-heading p {
+      color: #a99ab9;
+      font-size: 13px;
+    }
+
+    .nx-inventory-count {
+      padding: 9px 12px;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 10px;
+      color: #d2aaff;
+      background: #241a30;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .nx-inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(145px,1fr));
+      gap: 13px;
+    }
+
+    .nx-inventory-card {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid rgba(166,106,232,.17);
+      border-radius: 14px;
+      color: #f0e7ff;
+      background: #211a2d;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nx-inventory-card:hover {
+      border-color: #a66ae8;
+    }
+
+    .nx-inventory-art {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle,rgba(255,255,255,.15),transparent 60%),
+        var(--nft-bg);
+    }
+
+    .nx-inventory-art span {
+      font-size: 62px;
+      filter: drop-shadow(0 5px 12px rgba(0,0,0,.4));
+    }
+
+    .nx-inventory-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 3px 4px;
+    }
+
+    .nx-inventory-info strong {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-inventory-info small {
+      color: #a99ab9;
+      font-size: 10px;
+    }
+
+    .nx-inventory-empty {
+      grid-column: 1 / -1;
+      min-height: 270px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      color: #a99ab9;
+      text-align: center;
+    }
+
+    .nx-inventory-empty > span {
+      font-size: 48px;
+    }
+
+    .nx-inventory-empty strong {
+      color: #f0e7ff;
+      font-size: 17px;
+    }
+
+    .nx-inventory-empty small {
+      font-size: 12px;
+    }
+
+    .nx-inventory-empty button {
+      margin-top: 8px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: #7545a8;
+      cursor: pointer;
+    }
+
+    .nx-inventory-details-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10045;
+      display: grid;
+      place-items: center;
+      padding: 15px;
+      background: rgba(5,3,10,.82);
+      backdrop-filter: blur(8px);
+    }
+
+    .nx-inventory-details-card {
+      position: relative;
+      width: min(100%,360px);
+      padding: 22px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 19px;
+      color: #f0e7ff;
+      background: #191322;
+      text-align: center;
+    }
+
+    .nx-inventory-close {
+      position: absolute;
+      top: 9px;
+      right: 13px;
+      border: 0;
+      color: #bca9d0;
+      background: transparent;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .nx-inventory-details-art {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle,rgba(255,255,255,.15),transparent 60%),
+        var(--nft-bg);
+    }
+
+    .nx-inventory-details-art span {
+      font-size: 100px;
+    }
+
+    .nx-inventory-details-card h2 {
+      margin: 0 0 7px;
+      font-size: 20px;
+    }
+
+    .nx-inventory-details-card p {
+      color: #aa99bc;
+      font-size: 12px;
+    }
+
+    .nx-inventory-details-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin: 17px 0;
+      color: #bca9d0;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-inventory-owned {
+      padding: 12px;
+      border-radius: 10px;
+      color: #8de0b0;
+      background: rgba(73,165,112,.12);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    @media(max-width:480px) {
+      .nx-inventory-page {
+        padding: 15px;
+      }
+
+      .nx-inventory-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 9px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage25 = true;
+console.log('NEXORA: Stage 25 loaded — NFT Inventory');
+
+/* =========================================================
+   NEXORA — STAGE 26
+   NFT PROFILE SHOWCASE
+   ========================================================= */
+
+P.nftShowcase = {
+  items: [],
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  escape(value) {
+    return P.messages.escape(String(value ?? ''));
+  },
+
+  getCollection(id) {
+    return P.nftCatalog.getCollection(id);
+  },
+
+  getBackground(item) {
+    return P.nftCatalog.backgrounds.find(
+      background => background.id === item.background_id
+    ) || P.nftCatalog.backgrounds[0];
+  },
+
+  getDesign(item) {
+    const collection = this.getCollection(item.collection_id);
+    return collection?.designs?.[Number(item.design_index)] || 'NFT';
+  },
+
+  getSymbol(item) {
+    const symbols = {
+      astral_relic: ['💎','🔮','🌙','🗝️','☄️','🌌','🧭'],
+      phantom_mask: ['🎭','👻','🌑','🦇','🔴','💀','🕯️'],
+      nexora_frog: ['🐸','🐸','🐸','🐸','🐸','🐸','🐸']
+    };
+
+    return symbols[item.collection_id]?.[
+      Number(item.design_index) % 7
+    ] || '✨';
+  },
+
+  async load(userId = this.userId()) {
+    if (!userId) return [];
+
+    this.loading = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('nft_showcase')
+        .select(`
+          id,
+          user_id,
+          nft_id,
+          position,
+          nft_inventory (
+            id,
+            collection_id,
+            design_index,
+            background_id
+          )
+        `)
+        .eq('user_id', userId)
+        .order('position', { ascending: true })
+        .limit(12);
+
+      if (error) throw error;
+
+      this.items = (data || [])
+        .filter(item => item.nft_inventory)
+        .map(item => ({
+          ...item,
+          nft: item.nft_inventory
+        }));
+
+      return this.items;
+    } catch (error) {
+      console.error('NEXORA NFT showcase:', error);
+      this.items = [];
+      return [];
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  renderCard(entry, editable = false) {
+    const item = entry.nft || entry;
+    const collection = this.getCollection(item.collection_id);
+    const background = this.getBackground(item);
+
+    return `
+      <div class="nx-showcase-card">
+        <div class="nx-showcase-art"
+             style="--nft-bg:${background.color}">
+          <span>${this.getSymbol(item)}</span>
+        </div>
+        <div class="nx-showcase-info">
+          <strong>${this.escape(this.getDesign(item))}</strong>
+          <small>${this.escape(collection?.name || 'NEXORA NFT')}</small>
+        </div>
+        ${editable ? `
+          <button type="button"
+                  class="nx-showcase-remove"
+                  data-showcase-remove="${this.escape(entry.id)}">
+            Убрать
+          </button>
+        ` : ''}
+      </div>`;
+  },
+
+  async add(nftId) {
+    const userId = this.userId();
+    if (!userId) throw new Error('Войдите в аккаунт');
+
+    if (this.items.length >= 12) {
+      throw new Error('В витрине может быть максимум 12 NFT');
+    }
+
+    const { data: owned, error: ownedError } = await this.client()
+      .from('nft_inventory')
+      .select('id')
+      .eq('id', nftId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (ownedError) throw ownedError;
+    if (!owned) throw new Error('Этот NFT не принадлежит вашему аккаунту');
+
+    const alreadyAdded = this.items.some(
+      item => String(item.nft_id) === String(nftId)
+    );
+
+    if (alreadyAdded) {
+      throw new Error('Этот NFT уже находится на витрине');
+    }
+
+    const { error } = await this.client()
+      .from('nft_showcase')
+      .insert({
+        user_id: userId,
+        nft_id: nftId,
+        position: this.items.length
+      });
+
+    if (error) throw error;
+
+    await this.load(userId);
+    P.ui?.toast?.('NFT добавлен на витрину', 'success');
+  },
+
+  async remove(showcaseId) {
+    const userId = this.userId();
+
+    const { error } = await this.client()
+      .from('nft_showcase')
+      .delete()
+      .eq('id', showcaseId)
+      .eq('user_id', userId);
+
+    if (error) {
+      P.ui?.toast?.('Не удалось убрать NFT', 'error');
+      throw error;
+    }
+
+    await this.load(userId);
+    this.renderEditor();
+    P.ui?.toast?.('NFT убран с витрины', 'success');
+  },
+
+  async renderProfile(userId, container) {
+    if (!container) return;
+
+    const items = await this.load(userId);
+
+    const section = document.createElement('section');
+    section.className = 'nx-profile-showcase';
+
+    section.innerHTML = `
+      <div class="nx-profile-showcase-heading">
+        <h3>NFT-витрина</h3>
+        <span>${items.length}/12</span>
+      </div>
+
+      <div class="nx-showcase-grid">
+        ${items.length
+          ? items.map(item => this.renderCard(item)).join('')
+          : `
+            <div class="nx-showcase-empty">
+              <span>🖼️</span>
+              <strong>Витрина пока пуста</strong>
+            </div>
+          `}
+      </div>`;
+
+    container.appendChild(section);
+  },
+
+  async openEditor() {
+    await this.load();
+
+    const inventory = await P.nftInventory.load();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'nx-showcase-editor-overlay';
+
+    overlay.innerHTML = `
+      <div class="nx-showcase-editor">
+        <button type="button" class="nx-showcase-editor-close">×</button>
+
+        <h2>Настройка витрины</h2>
+        <p>Выбери до 12 NFT из своего инвентаря</p>
+
+        <div class="nx-showcase-current">
+          <h3>На витрине (${this.items.length}/12)</h3>
+          <div class="nx-showcase-grid">
+            ${this.items.length
+              ? this.items.map(item => this.renderCard(item, true)).join('')
+              : '<div class="nx-showcase-empty">Витрина пуста</div>'}
+          </div>
+        </div>
+
+        <div class="nx-showcase-available">
+          <h3>Твой инвентарь</h3>
+          <div class="nx-showcase-inventory-grid">
+            ${inventory.length
+              ? inventory.map(item => {
+                  const alreadyAdded = this.items.some(
+                    entry => String(entry.nft_id) === String(item.id)
+                  );
+
+                  return `
+                    <button type="button"
+                            class="nx-showcase-add-card"
+                            data-showcase-add="${this.escape(item.id)}"
+                            ${alreadyAdded ? 'disabled' : ''}>
+                      <span>${this.getSymbol(item)}</span>
+                      <strong>${this.escape(this.getDesign(item))}</strong>
+                      <small>${alreadyAdded ? 'Уже на витрине' : '+ Добавить'}</small>
+                    </button>`;
+                }).join('')
+              : '<div class="nx-showcase-empty">У тебя пока нет NFT</div>'}
+          </div>
+        </div>
+      </div>`;
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', async event => {
+      if (
+        event.target === overlay ||
+        event.target.closest('.nx-showcase-editor-close')
+      ) {
+        overlay.remove();
+        return;
+      }
+
+      const removeButton = event.target.closest('[data-showcase-remove]');
+      if (removeButton) {
+        try {
+          await this.remove(removeButton.dataset.showcaseRemove);
+          overlay.remove();
+          await this.openEditor();
+        } catch (error) {
+          console.error(error);
+        }
+        return;
+      }
+
+      const addButton = event.target.closest('[data-showcase-add]');
+      if (addButton && !addButton.disabled) {
+        try {
+          await this.add(addButton.dataset.showcaseAdd);
+          overlay.remove();
+          await this.openEditor();
+        } catch (error) {
+          P.ui?.toast?.(error.message || 'Ошибка добавления', 'error');
+        }
+      }
+    });
+  },
+
+  async renderEditor() {
+    await this.openEditor();
+  }
+};
+
+/* Кнопка управления витриной в своём профиле */
+(function addShowcaseProfileButton() {
+  const originalOpenEditor = P.profiles.openEditor?.bind(P.profiles);
+
+  if (!originalOpenEditor || P.profiles.showcaseButtonAdded) return;
+
+  P.profiles.openEditor = async function(...args) {
+    const result = await originalOpenEditor(...args);
+
+    const modal = document.querySelector(
+      '.nx-profile-editor, .nx-profile-modal, [data-profile-editor]'
+    );
+
+    if (modal && !modal.querySelector('#nx-edit-showcase')) {
+      const button = document.createElement('button');
+      button.id = 'nx-edit-showcase';
+      button.type = 'button';
+      button.textContent = '🖼️ Настроить NFT-витрину';
+
+      modal.appendChild(button);
+
+      button.addEventListener('click', () => {
+        P.nftShowcase.openEditor();
+      });
+    }
+
+    return result;
+  };
+
+  P.profiles.showcaseButtonAdded = true;
+})();
+
+/* Стили этапа 26 */
+(function addStage26Styles() {
+  if (document.querySelector('#nexora-stage26-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage26-styles';
+
+  style.textContent = `
+    .nx-profile-showcase {
+      margin-top: 20px;
+      padding-top: 17px;
+      border-top: 1px solid rgba(166,106,232,.17);
+    }
+
+    .nx-profile-showcase-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 13px;
+    }
+
+    .nx-profile-showcase-heading h3 {
+      margin: 0;
+      color: #f0e7ff;
+      font-size: 16px;
+    }
+
+    .nx-profile-showcase-heading span {
+      color: #bda2db;
+      font-size: 11px;
+    }
+
+    .nx-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(115px,1fr));
+      gap: 10px;
+    }
+
+    .nx-showcase-card {
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid rgba(166,106,232,.17);
+      border-radius: 12px;
+      color: #f0e7ff;
+      background: #211a2d;
+    }
+
+    .nx-showcase-art {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background:
+        radial-gradient(circle,rgba(255,255,255,.15),transparent 60%),
+        var(--nft-bg);
+    }
+
+    .nx-showcase-art span {
+      font-size: 48px;
+    }
+
+    .nx-showcase-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 2px;
+    }
+
+    .nx-showcase-info strong {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-showcase-info small {
+      color: #a99ab9;
+      font-size: 9px;
+    }
+
+    .nx-showcase-empty {
+      grid-column: 1 / -1;
+      padding: 25px 10px;
+      color: #a99ab9;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .nx-showcase-empty span {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 32px;
+    }
+
+    .nx-showcase-editor-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10060;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: rgba(5,3,10,.84);
+      backdrop-filter: blur(9px);
+    }
+
+    .nx-showcase-editor {
+      position: relative;
+      width: min(100%,650px);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 23px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 18px;
+      color: #f0e7ff;
+      background: #191322;
+    }
+
+    .nx-showcase-editor-close {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      border: 0;
+      color: #bca9d0;
+      background: transparent;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .nx-showcase-editor h2 {
+      margin: 0 0 7px;
+      font-size: 21px;
+    }
+
+    .nx-showcase-editor > p {
+      color: #a99ab9;
+      font-size: 12px;
+    }
+
+    .nx-showcase-editor h3 {
+      margin: 20px 0 12px;
+      font-size: 14px;
+    }
+
+    .nx-showcase-remove {
+      width: 100%;
+      padding: 7px;
+      border: 1px solid rgba(255,130,155,.25);
+      border-radius: 8px;
+      color: #ff9aaf;
+      background: rgba(255,100,130,.08);
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .nx-showcase-inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(105px,1fr));
+      gap: 9px;
+    }
+
+    .nx-showcase-add-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 7px;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 11px;
+      color: #f0e7ff;
+      background: #241b30;
+      cursor: pointer;
+    }
+
+    .nx-showcase-add-card span {
+      font-size: 35px;
+    }
+
+    .nx-showcase-add-card strong {
+      font-size: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-showcase-add-card small {
+      color: #d2aaff;
+      font-size: 10px;
+    }
+
+    .nx-showcase-add-card:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    @media(max-width:480px) {
+      .nx-showcase-editor {
+        padding: 18px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage26 = true;
+console.log('NEXORA: Stage 26 loaded — NFT Profile Showcase');
+
+/* =========================================================
+   NEXORA — STAGE 27
+   PREMIUM SYSTEM
+   ========================================================= */
+
+P.premium = {
+  status: false,
+  expiresAt: null,
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId();
+  },
+
+  isActive(profile) {
+    if (!profile || !profile.is_premium) return false;
+
+    if (!profile.premium_until) return true;
+
+    return new Date(profile.premium_until).getTime() > Date.now();
+  },
+
+  getBadge() {
+    return `
+      <span class="nx-premium-badge"
+            title="NEXORA Premium"
+            aria-label="Premium">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z"/>
+          <path d="M6 16h12"/>
+        </svg>
+      </span>`;
+  },
+
+  renderBadges(profile) {
+    const badges = [];
+
+    if (this.isActive(profile)) {
+      badges.push(this.getBadge());
+    }
+
+    if (profile?.is_verified) {
+      badges.push(
+        P.profiles.getBadges(profile).includes('verified')
+          ? '<span class="nx-verified-badge" title="Verified">✓</span>'
+          : ''
+      );
+    }
+
+    return badges.join('');
+  },
+
+  async load() {
+    const userId = this.userId();
+    if (!userId) return null;
+
+    this.loading = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('profiles')
+        .select('is_premium,premium_until')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      this.status = this.isActive(data);
+      this.expiresAt = data?.premium_until || null;
+
+      return data;
+    } catch (error) {
+      console.error('NEXORA Premium:', error);
+      return null;
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  renderStatus(profile) {
+    if (!this.isActive(profile)) {
+      return `
+        <div class="nx-premium-status inactive">
+          <span class="nx-premium-status-icon">✦</span>
+          <div>
+            <strong>Premium не активен</strong>
+            <small>Особый статус NEXORA</small>
+          </div>
+        </div>`;
+    }
+
+    const expires = profile.premium_until
+      ? new Date(profile.premium_until).toLocaleDateString('ru-RU')
+      : 'Без ограничения срока';
+
+    return `
+      <div class="nx-premium-status active">
+        <span class="nx-premium-status-icon">✦</span>
+        <div>
+          <strong>NEXORA Premium активен</strong>
+          <small>Действует до: ${P.messages.escape(expires)}</small>
+        </div>
+      </div>`;
+  },
+
+  async openPage() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    const profile = await this.load();
+
+    main.innerHTML = `
+      <section class="nx-premium-page">
+        <div class="nx-premium-hero">
+          <div class="nx-premium-hero-icon">✦</div>
+          <h2>NEXORA Premium</h2>
+          <p>Особый статус внутри цифровой вселенной NEXORA</p>
+        </div>
+
+        ${this.renderStatus({
+          is_premium: this.status,
+          premium_until: this.expiresAt
+        })}
+
+        <div class="nx-premium-benefits">
+          <h3>Преимущества Premium</h3>
+
+          <div class="nx-premium-benefit">
+            <span>✦</span>
+            <div>
+              <strong>Особый значок</strong>
+              <small>Premium возле имени профиля</small>
+            </div>
+          </div>
+
+          <div class="nx-premium-benefit">
+            <span>🎨</span>
+            <div>
+              <strong>Особое оформление</strong>
+              <small>Отдельное визуальное выделение статуса</small>
+            </div>
+          </div>
+
+          <div class="nx-premium-benefit">
+            <span>👑</span>
+            <div>
+              <strong>Статус участника</strong>
+              <small>Premium отображается в профиле и чатах</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="nx-premium-note">
+          Выдача и продление Premium выполняются администрацией NEXORA.
+          Premium и Verified являются разными статусами.
+        </div>
+      </section>`;
+
+    return profile;
+  },
+
+  async refresh() {
+    await this.load();
+    return this.status;
+  }
+};
+
+/* Отображение Premium в профилях */
+(function integratePremiumProfiles() {
+  const originalGetBadges = P.profiles.getBadges.bind(P.profiles);
+
+  P.profiles.getBadges = function(profile) {
+    const badges = originalGetBadges(profile) || [];
+
+    if (P.premium.isActive(profile) && !badges.includes('premium')) {
+      badges.push('premium');
+    }
+
+    return badges;
+  };
+
+  const originalRender = P.profiles.render?.bind(P.profiles);
+
+  if (originalRender) {
+    P.profiles.render = function(profile, ...args) {
+      const result = originalRender(profile, ...args);
+
+      const root = document.querySelector(
+        '.nx-profile-modal, .nx-profile-card, [data-profile-view]'
+      );
+
+      if (root && !root.querySelector('.nx-premium-profile-status')) {
+        const name = root.querySelector(
+          '.nx-profile-name, [data-profile-name], h2'
+        );
+
+        if (name && P.premium.isActive(profile)) {
+          const badge = document.createElement('span');
+          badge.className = 'nx-premium-profile-status';
+          badge.innerHTML = P.premium.getBadge();
+          name.appendChild(badge);
+        }
+      }
+
+      return result;
+    };
+  }
+})();
+
+/* Переход на страницу Premium */
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-premium], #nx-premium-button'
+  );
+
+  if (!button) return;
+
+  P.premium.openPage();
+});
+
+/* Обновление после входа */
+document.addEventListener('auth:signed-in', () => {
+  P.premium.load();
+});
+
+if (P.auth?.user?.id) {
+  P.premium.load();
+}
+
+/* Стили этапа 27 */
+(function addStage27Styles() {
+  if (document.querySelector('#nexora-stage27-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage27-styles';
+
+  style.textContent = `
+    .nx-premium-badge {
+      display: inline-flex;
+      width: 18px;
+      height: 18px;
+      align-items: center;
+      justify-content: center;
+      margin-left: 5px;
+      vertical-align: middle;
+      border-radius: 50%;
+      color: #fff0b0;
+      background: linear-gradient(135deg,#d9a83d,#8051c2);
+      box-shadow: 0 0 9px rgba(217,168,61,.28);
+    }
+
+    .nx-premium-badge svg {
+      width: 13px;
+      height: 13px;
+      fill: currentColor;
+      stroke: currentColor;
+      stroke-width: .5;
+    }
+
+    .nx-premium-profile-status {
+      display: inline-flex;
+      vertical-align: middle;
+    }
+
+    .nx-premium-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-premium-hero {
+      padding: 30px 20px;
+      border: 1px solid rgba(217,168,61,.25);
+      border-radius: 19px;
+      background:
+        radial-gradient(circle at 50% 0%,rgba(166,106,232,.28),transparent 65%),
+        linear-gradient(135deg,#302044,#171020);
+      text-align: center;
+    }
+
+    .nx-premium-hero-icon {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      border-radius: 20px;
+      color: #fff0b0;
+      background: linear-gradient(135deg,#d9a83d,#8051c2);
+      font-size: 34px;
+      box-shadow: 0 0 25px rgba(217,168,61,.2);
+    }
+
+    .nx-premium-hero h2 {
+      margin: 0 0 9px;
+      font-size: 25px;
+    }
+
+    .nx-premium-hero p {
+      max-width: 380px;
+      margin: auto;
+      color: #c1afd3;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .nx-premium-status {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 17px;
+      margin: 18px 0;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 13px;
+      background: #211a2d;
+    }
+
+    .nx-premium-status.active {
+      border-color: rgba(217,168,61,.35);
+    }
+
+    .nx-premium-status-icon {
+      font-size: 25px;
+      color: #e5bd63;
+    }
+
+    .nx-premium-status div,
+    .nx-premium-benefit div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-premium-status strong,
+    .nx-premium-benefit strong {
+      font-size: 13px;
+    }
+
+    .nx-premium-status small,
+    .nx-premium-benefit small {
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-premium-benefits {
+      padding: 19px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 14px;
+      background: #1b1525;
+    }
+
+    .nx-premium-benefits h3 {
+      margin: 0 0 17px;
+      font-size: 16px;
+    }
+
+    .nx-premium-benefit {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(166,106,232,.1);
+    }
+
+    .nx-premium-benefit > span {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: #e5bd63;
+      background: #382a3c;
+      font-size: 17px;
+    }
+
+    .nx-premium-note {
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 11px;
+      color: #b7a5ca;
+      background: #1b1525;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage27 = true;
+console.log('NEXORA: Stage 27 loaded — Premium');
+
+/* =========================================================
+   NEXORA — STAGE 28
+   VERIFIED SYSTEM
+   ========================================================= */
+
+P.verified = {
+  loading: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  isVerified(profile) {
+    return profile?.is_verified === true;
+  },
+
+  getBadge() {
+    return `
+      <span class="nx-verified-badge"
+            title="Подтверждённый аккаунт NEXORA"
+            aria-label="Verified">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5l2.4 1.4 2.8-.1 1.1 2.6 2.2 1.7-.6 2.8.6 2.8-2.2 1.7-1.1 2.6-2.8-.1L12 21.3l-2.4-1.4-2.8.1-1.1-2.6-2.2-1.7.6-2.8-.6-2.8 2.2-1.7 1.1-2.6 2.8.1L12 2.5z"/>
+          <path d="M8 12.2l2.5 2.5 5.5-5.5"/>
+        </svg>
+      </span>`;
+  },
+
+  render(profile) {
+    if (!this.isVerified(profile)) return '';
+    return this.getBadge();
+  },
+
+  renderInfo(profile) {
+    if (!this.isVerified(profile)) {
+      return `
+        <div class="nx-verified-info inactive">
+          <span class="nx-verified-info-icon">○</span>
+          <div>
+            <strong>Аккаунт не подтверждён</strong>
+            <small>У этого аккаунта пока нет отметки Verified</small>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="nx-verified-info active">
+        <span class="nx-verified-info-icon">✓</span>
+        <div>
+          <strong>Подтверждённый аккаунт</strong>
+          <small>Этот аккаунт прошёл проверку NEXORA</small>
+        </div>
+      </div>`;
+  },
+
+  async load(userId) {
+    if (!userId) return null;
+
+    this.loading = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('profiles')
+        .select('id,username,username_handle,is_verified,verified_at')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error('NEXORA Verified:', error);
+      return null;
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  async openPage() {
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return;
+
+    const userId = P.auth?.user?.id || P.messages.getCurrentUserId();
+    const profile = await this.load(userId);
+
+    main.innerHTML = `
+      <section class="nx-verified-page">
+        <div class="nx-verified-hero">
+          <div class="nx-verified-hero-icon">
+            ${this.getBadge()}
+          </div>
+          <h2>NEXORA Verified</h2>
+          <p>Подтверждение подлинности аккаунтов в NEXORA</p>
+        </div>
+
+        ${this.renderInfo(profile || {})}
+
+        <div class="nx-verified-description">
+          <h3>Что означает Verified?</h3>
+          <p>
+            Синяя отметка показывает, что аккаунт был проверен
+            администрацией NEXORA.
+          </p>
+          <p>
+            Verified не является Premium-подпиской и не покупается
+            за NX Coins.
+          </p>
+        </div>
+
+        <div class="nx-verified-rules">
+          <h3>Правила верификации</h3>
+          <div>✓ Решение принимает администрация</div>
+          <div>✓ Статус привязан к аккаунту</div>
+          <div>✓ Отметка может быть снята администрацией</div>
+          <div>✓ Premium и Verified независимы</div>
+        </div>
+      </section>`;
+  }
+};
+
+/* Добавляем Verified к существующим значкам профиля */
+(function integrateVerifiedBadges() {
+  const original = P.profiles.getBadges.bind(P.profiles);
+
+  P.profiles.getBadges = function(profile) {
+    const badges = original(profile) || [];
+
+    if (P.verified.isVerified(profile) &&
+        !badges.includes('verified')) {
+      badges.push('verified');
+    }
+
+    return badges;
+  };
+
+  const originalRender = P.profiles.render?.bind(P.profiles);
+
+  if (originalRender) {
+    P.profiles.render = function(profile, ...args) {
+      const result = originalRender(profile, ...args);
+
+      const root = document.querySelector(
+        '.nx-profile-modal, .nx-profile-card, [data-profile-view]'
+      );
+
+      if (root && P.verified.isVerified(profile) &&
+          !root.querySelector('.nx-verified-profile-status')) {
+        const name = root.querySelector(
+          '.nx-profile-name, [data-profile-name], h2'
+        );
+
+        if (name) {
+          const badge = document.createElement('span');
+          badge.className = 'nx-verified-profile-status';
+          badge.innerHTML = P.verified.getBadge();
+          name.appendChild(badge);
+        }
+      }
+
+      return result;
+    };
+  }
+})();
+
+/* Переход на страницу Verified */
+document.addEventListener('click', event => {
+  const button = event.target.closest(
+    '[data-open-verified], #nx-verified-button'
+  );
+
+  if (!button) return;
+
+  P.verified.openPage();
+});
+
+/* Стили этапа 28 */
+(function addStage28Styles() {
+  if (document.querySelector('#nexora-stage28-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage28-styles';
+
+  style.textContent = `
+    .nx-verified-badge {
+      display: inline-flex;
+      width: 18px;
+      height: 18px;
+      align-items: center;
+      justify-content: center;
+      margin-left: 5px;
+      vertical-align: middle;
+      border-radius: 50%;
+      color: white;
+      background: #2687ed;
+      box-shadow: 0 0 9px rgba(38,135,237,.25);
+    }
+
+    .nx-verified-badge svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+      stroke: white;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nx-verified-profile-status {
+      display: inline-flex;
+      vertical-align: middle;
+    }
+
+    .nx-verified-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-verified-hero {
+      padding: 30px 20px;
+      border: 1px solid rgba(38,135,237,.25);
+      border-radius: 19px;
+      background:
+        radial-gradient(circle at 50% 0%,rgba(38,135,237,.22),transparent 65%),
+        linear-gradient(135deg,#182b45,#171020);
+      text-align: center;
+    }
+
+    .nx-verified-hero-icon {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+
+    .nx-verified-hero-icon .nx-verified-badge {
+      width: 58px;
+      height: 58px;
+      margin: 0;
+    }
+
+    .nx-verified-hero-icon .nx-verified-badge svg {
+      width: 43px;
+      height: 43px;
+    }
+
+    .nx-verified-hero h2 {
+      margin: 0 0 9px;
+      font-size: 25px;
+    }
+
+    .nx-verified-hero p {
+      color: #b6c8df;
+      font-size: 13px;
+    }
+
+    .nx-verified-info {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 17px;
+      margin: 18px 0;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 13px;
+      background: #211a2d;
+    }
+
+    .nx-verified-info.active {
+      border-color: rgba(38,135,237,.35);
+    }
+
+    .nx-verified-info-icon {
+      font-size: 25px;
+      color: #3296ff;
+    }
+
+    .nx-verified-info div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-verified-info strong {
+      font-size: 13px;
+    }
+
+    .nx-verified-info small {
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-verified-description,
+    .nx-verified-rules {
+      padding: 19px;
+      margin-top: 15px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 14px;
+      background: #1b1525;
+    }
+
+    .nx-verified-description h3,
+    .nx-verified-rules h3 {
+      margin: 0 0 14px;
+      font-size: 16px;
+    }
+
+    .nx-verified-description p,
+    .nx-verified-rules div {
+      color: #b7a5ca;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .nx-verified-rules div {
+      padding: 9px 0;
+      border-top: 1px solid rgba(166,106,232,.1);
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage28 = true;
+console.log('NEXORA: Stage 28 loaded — Verified');
+
+/* =========================================================
+   NEXORA — STAGE 29
+   ADMIN ACCESS SECURITY
+   ========================================================= */
+
+P.adminSecurity = {
+  checked: false,
+  authorized: false,
+  checking: false,
+  lastCheck: 0,
+  cacheDuration: 30000,
+
+  client() {
+    return P.backend.client;
+  },
+
+  userId() {
+    return P.auth?.user?.id || P.messages.getCurrentUserId() || null;
+  },
+
+  reset() {
+    this.checked = false;
+    this.authorized = false;
+    this.checking = false;
+    this.lastCheck = 0;
+  },
+
+  async verify(force = false) {
+    const userId = this.userId();
+
+    if (!userId) {
+      this.reset();
+      return false;
+    }
+
+    const now = Date.now();
+
+    if (
+      !force &&
+      this.checked &&
+      now - this.lastCheck < this.cacheDuration
+    ) {
+      return this.authorized;
+    }
+
+    if (this.checking) return false;
+
+    this.checking = true;
+
+    try {
+      const { data, error } = await this.client()
+        .from('nexora_admins')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      this.authorized = Boolean(data?.user_id);
+      this.checked = true;
+      this.lastCheck = Date.now();
+
+      return this.authorized;
+    } catch (error) {
+      console.error('NEXORA Admin Security:', error);
+      this.authorized = false;
+      this.checked = false;
+      return false;
+    } finally {
+      this.checking = false;
+    }
+  },
+
+  async requireAdmin() {
+    const allowed = await this.verify(true);
+
+    if (!allowed) {
+      P.ui?.toast?.('Доступ запрещён: недостаточно прав', 'error');
+      return false;
+    }
+
+    return true;
+  },
+
+  async openDenied() {
+    if (P.components?.modal) {
+      P.components.modal({
+        title: 'Доступ запрещён',
+        content: `
+          <div class="nx-admin-denied">
+            <div class="nx-admin-denied-icon">🔒</div>
+            <strong>Недостаточно прав</strong>
+            <p>Эта функция доступна только администрации NEXORA.</p>
+          </div>`
+      });
+    } else {
+      P.ui?.toast?.('Эта функция доступна только администрации', 'error');
+    }
+  },
+
+  async guard(callback) {
+    const allowed = await this.requireAdmin();
+
+    if (!allowed) {
+      await this.openDenied();
+      return false;
+    }
+
+    if (typeof callback === 'function') {
+      return await callback();
+    }
+
+    return true;
+  }
+};
+
+/* Сброс проверки при выходе */
+document.addEventListener('auth:signed-out', () => {
+  P.adminSecurity.reset();
+});
+
+document.addEventListener('auth:signed-in', () => {
+  P.adminSecurity.reset();
+  P.adminSecurity.verify(true);
+});
+
+/* Первичная проверка текущей сессии */
+(async function initializeAdminSecurity() {
+  try {
+    if (P.auth?.user?.id || P.messages.getCurrentUserId()) {
+      await P.adminSecurity.verify(true);
+    }
+  } catch (error) {
+    console.error('NEXORA Admin initialization:', error);
+  }
+})();
+
+/* Стили */
+(function addStage29Styles() {
+  if (document.querySelector('#nexora-stage29-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage29-styles';
+
+  style.textContent = `
+    .nx-admin-denied {
+      text-align: center;
+      padding: 18px;
+      color: #eee5fa;
+    }
+
+    .nx-admin-denied-icon {
+      font-size: 38px;
+      margin-bottom: 12px;
+    }
+
+    .nx-admin-denied strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .nx-admin-denied p {
+      color: #a99ab9;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.stage29 = true;
+console.log('NEXORA: Stage 29 loaded — Admin Security');
+
+/* =========================================================
+   NEXORA — STAGE 30
+   ADMIN PANEL
+   ========================================================= */
+
+P.adminPanel = {
+  currentUser: null,
+  logs: [],
+  busy: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  escape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    })[char]);
+  },
+
+  toast(message, type = 'info') {
+    if (P.ui?.toast) {
+      P.ui.toast(message, type);
+    } else {
+      console.log(message);
+    }
+  },
+
+  async authorized() {
+    return await P.adminSecurity.requireAdmin();
+  },
+
+  async open() {
+    if (!(await this.authorized())) {
+      await P.adminSecurity.openDenied();
+      return false;
+    }
+
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) {
+      this.toast('Не найден основной контейнер приложения', 'error');
+      return false;
+    }
+
+    main.innerHTML = `
+      <section class="nx-admin-page">
+        <header class="nx-admin-header">
+          <div>
+            <div class="nx-admin-eyebrow">NEXORA CONTROL CENTER</div>
+            <h2>Админ-панель</h2>
+            <p>Управление пользователями и системой</p>
+          </div>
+          <div class="nx-admin-shield">♜</div>
+        </header>
+
+        <div class="nx-admin-stats">
+          <div class="nx-admin-stat">
+            <span>🛡️</span>
+            <strong>Защищённый доступ</strong>
+            <small>Проверка через Supabase</small>
+          </div>
+          <div class="nx-admin-stat">
+            <span>⚙️</span>
+            <strong>Управление</strong>
+            <small>Пользователи и NX Coins</small>
+          </div>
+        </div>
+
+        <div class="nx-admin-section">
+          <h3>Поиск пользователя</h3>
+          <form id="nx-admin-search-form" class="nx-admin-search">
+            <input
+              id="nx-admin-search-input"
+              type="text"
+              placeholder="@username"
+              autocomplete="off"
+              maxlength="32"
+            >
+            <button type="submit">Найти</button>
+          </form>
+          <div id="nx-admin-user-result"></div>
+        </div>
+
+        <div class="nx-admin-section">
+          <div class="nx-admin-section-heading">
+            <h3>Журнал действий</h3>
+            <button type="button" data-admin-refresh-logs>
+              Обновить
+            </button>
+          </div>
+          <div id="nx-admin-logs">
+            <div class="nx-admin-loading">Загрузка журнала...</div>
+          </div>
+        </div>
+      </section>`;
+
+    this.bind();
+    await this.loadLogs();
+
+    return true;
+  },
+
+  bind() {
+    const form = document.querySelector('#nx-admin-search-form');
+
+    if (form && !form.dataset.bound) {
+      form.dataset.bound = '1';
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+
+        const input = document.querySelector(
+          '#nx-admin-search-input'
+        );
+
+        this.search(input?.value || '');
+      });
+    }
+  },
+
+  async search(value) {
+    if (!(await this.authorized())) return;
+
+    const handle = String(value || '')
+      .trim()
+      .replace(/^@/, '')
+      .toLowerCase();
+
+    const output = document.querySelector('#nx-admin-user-result');
+
+    if (!output) return;
+
+    if (!/^[a-z0-9_]{3,24}$/.test(handle)) {
+      output.innerHTML = `
+        <div class="nx-admin-message error">
+          Введи корректный username: от 3 до 24 символов
+        </div>`;
+      return;
+    }
+
+    output.innerHTML = `
+      <div class="nx-admin-loading">Поиск пользователя...</div>`;
+
+    try {
+      const { data, error } = await this.client().rpc(
+        'nexora_admin_search_user',
+        { p_username_handle: handle }
+      );
+
+      if (error) throw error;
+
+      const user = Array.isArray(data) ? data[0] : data;
+
+      if (!user) {
+        this.currentUser = null;
+        output.innerHTML = `
+          <div class="nx-admin-message">
+            Пользователь @${this.escape(handle)} не найден
+          </div>`;
+        return;
+      }
+
+      this.currentUser = user;
+      this.renderUser(user);
+    } catch (error) {
+      console.error('NEXORA admin search:', error);
+
+      output.innerHTML = `
+        <div class="nx-admin-message error">
+          Ошибка поиска. Проверь подключение и права доступа.
+          <small>${this.escape(error.message)}</small>
+        </div>`;
+    }
+  },
+
+  renderUser(user) {
+    const output = document.querySelector('#nx-admin-user-result');
+    if (!output) return;
+
+    const premium = Boolean(
+      user.is_premium &&
+      (!user.premium_until ||
+       new Date(user.premium_until).getTime() > Date.now())
+    );
+
+    const verified = Boolean(user.is_verified);
+
+    const expiry = user.premium_until
+      ? new Date(user.premium_until).toLocaleDateString('ru-RU')
+      : 'Без ограничения срока';
+
+    output.innerHTML = `
+      <div class="nx-admin-user-card">
+        <div class="nx-admin-user-top">
+          <div class="nx-admin-avatar">
+            ${(this.escape(user.username_handle || '?')[0] || '?')
+              .toUpperCase()}
+          </div>
+          <div class="nx-admin-user-identity">
+            <strong>@${this.escape(user.username_handle)}</strong>
+            <small>${this.escape(user.username || 'Пользователь')}</small>
+          </div>
+        </div>
+
+        <div class="nx-admin-statuses">
+          <div class="nx-admin-status">
+            <span>Premium</span>
+            <strong class="${premium ? 'active' : ''}">
+              ${premium ? 'Активен' : 'Не активен'}
+            </strong>
+            <small>${premium ? this.escape(expiry) : 'Нет подписки'}</small>
+          </div>
+
+          <div class="nx-admin-status">
+            <span>Verified</span>
+            <strong class="${verified ? 'active blue' : ''}">
+              ${verified ? 'Подтверждён' : 'Не подтверждён'}
+            </strong>
+          </div>
+        </div>
+
+        <div class="nx-admin-actions">
+          <h4>Premium</h4>
+          <div class="nx-admin-action-row">
+            <input
+              id="nx-admin-premium-days"
+              type="number"
+              min="1"
+              max="3650"
+              value="30"
+              placeholder="Дней"
+            >
+            <button
+              type="button"
+              data-admin-action="premium-on"
+              ${premium ? 'disabled' : ''}
+            >Выдать</button>
+            <button
+              type="button"
+              class="secondary"
+              data-admin-action="premium-off"
+              ${!user.is_premium ? 'disabled' : ''}
+            >Снять</button>
+          </div>
+
+          <h4>Verified</h4>
+          <div class="nx-admin-action-row">
+            <button
+              type="button"
+              data-admin-action="verified-on"
+              ${verified ? 'disabled' : ''}
+            >Выдать галочку</button>
+            <button
+              type="button"
+              class="secondary"
+              data-admin-action="verified-off"
+              ${!verified ? 'disabled' : ''}
+            >Снять галочку</button>
+          </div>
+
+          <h4>NX Coins</h4>
+          <input
+            id="nx-admin-coins-amount"
+            type="number"
+            min="1"
+            max="1000000000"
+            placeholder="Количество NX Coins"
+          >
+          <input
+            id="nx-admin-coins-reason"
+            type="text"
+            maxlength="120"
+            placeholder="Причина операции"
+          >
+          <div class="nx-admin-action-row">
+            <button
+              type="button"
+              data-admin-action="coins-add"
+            >Начислить</button>
+            <button
+              type="button"
+              class="danger"
+              data-admin-action="coins-subtract"
+            >Списать</button>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  async runAction(action) {
+    if (!(await this.authorized())) return;
+
+    const user = this.currentUser;
+
+    if (!user?.username_handle) {
+      this.toast('Сначала найди пользователя', 'error');
+      return;
+    }
+
+    if (this.busy) return;
+
+    this.busy = true;
+
+    try {
+      let result;
+
+      if (action === 'premium-on' || action === 'premium-off') {
+        const enabled = action === 'premium-on';
+
+        let days = null;
+
+        if (enabled) {
+          days = Number(
+            document.querySelector('#nx-admin-premium-days')?.value
+          );
+
+          if (!Number.isInteger(days) || days < 1 || days > 3650) {
+            this.toast('Укажи срок Premium от 1 до 3650 дней', 'error');
+            return;
+          }
+        }
+
+        result = await this.client().rpc('nexora_set_premium', {
+          p_username_handle: user.username_handle,
+          p_enabled: enabled,
+          p_days: days
+        });
+
+      } else if (
+        action === 'verified-on' ||
+        action === 'verified-off'
+      ) {
+        result = await this.client().rpc('nexora_set_verified', {
+          p_username_handle: user.username_handle,
+          p_enabled: action === 'verified-on'
+        });
+
+      } else if (
+        action === 'coins-add' ||
+        action === 'coins-subtract'
+      ) {
+        const amount = Number(
+          document.querySelector('#nx-admin-coins-amount')?.value
+        );
+
+        const reason = (
+          document.querySelector('#nx-admin-coins-reason')?.value || ''
+        ).trim();
+
+        if (
+          !Number.isSafeInteger(amount) ||
+          amount < 1 ||
+          amount > 1000000000
+        ) {
+          this.toast('Укажи корректное количество NX Coins', 'error');
+          return;
+        }
+
+        if (!reason) {
+          this.toast('Укажи причину операции', 'error');
+          return;
+        }
+
+        result = await this.client().rpc(
+          'nexora_admin_manage_coins',
+          {
+            p_username_handle: user.username_handle,
+            p_amount: amount,
+            p_operation: action === 'coins-add' ? 'add' : 'subtract',
+            p_reason: reason
+          }
+        );
+
+      } else {
+        return;
+      }
+
+      if (result?.error) throw result.error;
+
+      this.toast('Операция выполнена', 'success');
+
+      await this.search(user.username_handle);
+      await this.loadLogs();
+
+    } catch (error) {
+      console.error('NEXORA admin action:', error);
+
+      this.toast(
+        'Операция не выполнена: ' + (error.message || 'ошибка'),
+        'error'
+      );
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  async loadLogs() {
+    const output = document.querySelector('#nx-admin-logs');
+    if (!output) return;
+
+    if (!(await this.authorized())) {
+      output.innerHTML = `
+        <div class="nx-admin-message error">
+          Нет доступа к журналу
+        </div>`;
+      return;
+    }
+
+    output.innerHTML = `
+      <div class="nx-admin-loading">Загрузка журнала...</div>`;
+
+    try {
+      const { data, error } = await this.client().rpc(
+        'nexora_admin_get_logs',
+        { p_limit: 50 }
+      );
+
+      if (error) throw error;
+
+      this.logs = Array.isArray(data) ? data : [];
+
+      if (!this.logs.length) {
+        output.innerHTML = `
+          <div class="nx-admin-message">
+            Записей пока нет
+          </div>`;
+        return;
+      }
+
+      output.innerHTML = `
+        <div class="nx-admin-log-list">
+          ${this.logs.map(log => `
+            <div class="nx-admin-log-item">
+              <div class="nx-admin-log-icon">◈</div>
+              <div class="nx-admin-log-content">
+                <strong>${this.escape(log.action || 'Действие')}</strong>
+                <span>
+                  ${this.escape(log.target_username || log.target_user_id || 'Пользователь')}
+                </span>
+                <small>
+                  ${this.escape(log.details || '')}
+                </small>
+                <time>
+                  ${log.created_at
+                    ? this.escape(new Date(log.created_at).toLocaleString('ru-RU'))
+                    : ''}
+                </time>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+
+    } catch (error) {
+      console.error('NEXORA admin logs:', error);
+
+      output.innerHTML = `
+        <div class="nx-admin-message error">
+          Не удалось загрузить журнал
+          <small>${this.escape(error.message)}</small>
+        </div>`;
+    }
+  },
+
+  bindGlobal() {
+    if (document.documentElement.dataset.nxAdmin30Bound) return;
+
+    document.documentElement.dataset.nxAdmin30Bound = '1';
+
+    document.addEventListener('click', event => {
+      const actionButton = event.target.closest('[data-admin-action]');
+
+      if (actionButton) {
+        event.preventDefault();
+        this.runAction(actionButton.dataset.adminAction);
+        return;
+      }
+
+      const refresh = event.target.closest('[data-admin-refresh-logs]');
+
+      if (refresh) {
+        event.preventDefault();
+        this.loadLogs();
+      }
+
+      const openButton = event.target.closest(
+        '[data-open-admin], #nx-admin-button'
+      );
+
+      if (openButton) {
+        event.preventDefault();
+        this.open();
+      }
+    });
+  }
+};
+
+/* Стили административной панели */
+(function addStage30Styles() {
+  if (document.querySelector('#nexora-stage30-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage30-styles';
+
+  style.textContent = `
+    .nx-admin-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 22px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 23px;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 17px;
+      background: linear-gradient(135deg,#302044,#171020);
+    }
+
+    .nx-admin-eyebrow {
+      color: #b98aff;
+      font-size: 10px;
+      letter-spacing: 2px;
+      font-weight: 800;
+    }
+
+    .nx-admin-header h2 {
+      margin: 9px 0 5px;
+      font-size: 23px;
+    }
+
+    .nx-admin-header p {
+      margin: 0;
+      color: #aa9bbd;
+      font-size: 12px;
+    }
+
+    .nx-admin-shield {
+      font-size: 39px;
+      color: #c59aff;
+    }
+
+    .nx-admin-stats {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .nx-admin-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 15px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 13px;
+      background: #1b1525;
+    }
+
+    .nx-admin-stat > span {
+      font-size: 21px;
+    }
+
+    .nx-admin-stat strong {
+      font-size: 12px;
+    }
+
+    .nx-admin-stat small {
+      color: #a99ab9;
+      font-size: 10px;
+    }
+
+    .nx-admin-section {
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 14px;
+      background: #1b1525;
+    }
+
+    .nx-admin-section h3 {
+      margin: 0 0 15px;
+      font-size: 16px;
+    }
+
+    .nx-admin-search {
+      display: flex;
+      gap: 9px;
+    }
+
+    .nx-admin-page input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #443453;
+      border-radius: 9px;
+      outline: none;
+      color: #fff;
+      background: #120e1a;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    .nx-admin-page input:focus {
+      border-color: #a66ae8;
+    }
+
+    .nx-admin-page button {
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: #7545b2;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nx-admin-page button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .nx-admin-page button.secondary {
+      background: #443453;
+    }
+
+    .nx-admin-page button.danger {
+      background: #9c3d57;
+    }
+
+    .nx-admin-user-card {
+      margin-top: 15px;
+      padding: 15px;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 12px;
+      background: #15101e;
+    }
+
+    .nx-admin-user-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nx-admin-avatar {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(135deg,#7545b2,#34204c);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .nx-admin-user-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-admin-user-identity strong {
+      font-size: 14px;
+    }
+
+    .nx-admin-user-identity small {
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-admin-statuses {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .nx-admin-status {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 11px;
+      border-radius: 9px;
+      background: #211a2d;
+    }
+
+    .nx-admin-status span {
+      color: #a99ab9;
+      font-size: 10px;
+    }
+
+    .nx-admin-status strong {
+      font-size: 12px;
+    }
+
+    .nx-admin-status strong.active {
+      color: #e6bd67;
+    }
+
+    .nx-admin-status strong.blue {
+      color: #55aaff;
+    }
+
+    .nx-admin-status small {
+      color: #9586a5;
+      font-size: 10px;
+    }
+
+    .nx-admin-actions h4 {
+      margin: 17px 0 9px;
+      color: #c4a0ed;
+      font-size: 12px;
+    }
+
+    .nx-admin-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .nx-admin-action-row input {
+      flex: 1 1 75px;
+      width: 75px;
+    }
+
+    .nx-admin-action-row button {
+      flex: 1 1 auto;
+    }
+
+    .nx-admin-actions > input {
+      margin-top: 9px;
+    }
+
+    .nx-admin-section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nx-admin-section-heading h3 {
+      margin-bottom: 0;
+    }
+
+    .nx-admin-log-list {
+      margin-top: 14px;
+    }
+
+    .nx-admin-log-item {
+      display: flex;
+      gap: 11px;
+      padding: 13px 0;
+      border-top: 1px solid rgba(166,106,232,.12);
+    }
+
+    .nx-admin-log-icon {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 10px;
+      color: #c49aff;
+      background: #302044;
+    }
+
+    .nx-admin-log-content {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nx-admin-log-content strong {
+      font-size: 12px;
+    }
+
+    .nx-admin-log-content span,
+    .nx-admin-log-content small,
+    .nx-admin-log-content time {
+      overflow-wrap: anywhere;
+      color: #a99ab9;
+      font-size: 10px;
+    }
+
+    .nx-admin-message,
+    .nx-admin-loading {
+      padding: 15px;
+      margin-top: 12px;
+      border-radius: 10px;
+      color: #b7a5ca;
+      background: #211a2d;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .nx-admin-message.error {
+      color: #ff9aab;
+    }
+
+    .nx-admin-message small {
+      display: block;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    @media(max-width:500px) {
+      .nx-admin-page {
+        padding: 13px;
+      }
+
+      .nx-admin-section {
+        padding: 13px;
+      }
+
+      .nx-admin-header {
+        padding: 17px;
+      }
+
+      .nx-admin-action-row button {
+        min-width: 90px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.adminPanel.bindGlobal();
+P.stage30 = true;
+
+console.log('NEXORA: Stage 30 loaded — Admin Panel');
+
+/* =========================================================
+   NEXORA — STAGE 31
+   PREMIUM & VERIFIED MANAGEMENT
+   ========================================================= */
+
+P.statusManagement = {
+  busy: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  escape(value) {
+    return P.adminPanel.escape(value);
+  },
+
+  async authorize() {
+    const allowed = await P.adminSecurity.requireAdmin();
+
+    if (!allowed) {
+      await P.adminSecurity.openDenied();
+      return false;
+    }
+
+    return true;
+  },
+
+  async setPremium(usernameHandle, enabled, days = null) {
+    if (!(await this.authorize())) return false;
+
+    const handle = String(usernameHandle || '')
+      .trim()
+      .replace(/^@/, '')
+      .toLowerCase();
+
+    if (!/^[a-z0-9_]{3,24}$/.test(handle)) {
+      P.ui?.toast?.('Некорректный username', 'error');
+      return false;
+    }
+
+    if (enabled) {
+      days = Number(days);
+
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        P.ui?.toast?.('Срок должен быть от 1 до 3650 дней', 'error');
+        return false;
+      }
+    } else {
+      days = null;
+    }
+
+    const { error } = await this.client().rpc(
+      'nexora_set_premium',
+      {
+        p_username_handle: handle,
+        p_enabled: Boolean(enabled),
+        p_days: days
+      }
+    );
+
+    if (error) {
+      console.error(error);
+      P.ui?.toast?.('Не удалось изменить Premium', 'error');
+      return false;
+    }
+
+    P.ui?.toast?.(
+      enabled ? 'Premium выдан' : 'Premium снят',
+      'success'
+    );
+
+    await P.adminPanel.search(handle);
+    await P.adminPanel.loadLogs();
+
+    return true;
+  },
+
+  async setVerified(usernameHandle, enabled) {
+    if (!(await this.authorize())) return false;
+
+    const handle = String(usernameHandle || '')
+      .trim()
+      .replace(/^@/, '')
+      .toLowerCase();
+
+    if (!/^[a-z0-9_]{3,24}$/.test(handle)) {
+      P.ui?.toast?.('Некорректный username', 'error');
+      return false;
+    }
+
+    const { error } = await this.client().rpc(
+      'nexora_set_verified',
+      {
+        p_username_handle: handle,
+        p_enabled: Boolean(enabled)
+      }
+    );
+
+    if (error) {
+      console.error(error);
+      P.ui?.toast?.('Не удалось изменить Verified', 'error');
+      return false;
+    }
+
+    P.ui?.toast?.(
+      enabled ? 'Verified выдан' : 'Verified снят',
+      'success'
+    );
+
+    await P.adminPanel.search(handle);
+    await P.adminPanel.loadLogs();
+
+    return true;
+  },
+
+  async refreshUser() {
+    const handle = P.adminPanel.currentUser?.username_handle;
+    if (!handle) return null;
+
+    await P.adminPanel.search(handle);
+
+    return P.adminPanel.currentUser;
+  },
+
+  async openManager() {
+    if (!(await this.authorize())) return false;
+
+    const user = P.adminPanel.currentUser;
+
+    if (!user?.username_handle) {
+      P.ui?.toast?.('Сначала найди пользователя в админ-панели', 'error');
+      return false;
+    }
+
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return false;
+
+    const premiumActive = Boolean(
+      user.is_premium &&
+      (!user.premium_until ||
+       new Date(user.premium_until).getTime() > Date.now())
+    );
+
+    const expiry = user.premium_until
+      ? new Date(user.premium_until).toLocaleString('ru-RU')
+      : 'Без ограничения срока';
+
+    main.innerHTML = `
+      <section class="nx-status-manager">
+        <button type="button" class="nx-status-back"
+          data-status-back>
+          ← Назад к админ-панели
+        </button>
+
+        <div class="nx-status-manager-header">
+          <div class="nx-status-manager-icon">✦</div>
+          <h2>Управление статусами</h2>
+          <p>@${this.escape(user.username_handle)}</p>
+        </div>
+
+        <div class="nx-status-manager-card">
+          <h3>✦ Premium</h3>
+
+          <div class="nx-status-current">
+            <span>Текущий статус</span>
+            <strong class="${premiumActive ? 'active' : ''}">
+              ${premiumActive ? 'Активен' : 'Не активен'}
+            </strong>
+            <small>
+              ${premiumActive ? this.escape(expiry) : 'Подписка отсутствует'}
+            </small>
+          </div>
+
+          <label for="nx-status-premium-days">
+            Срок действия в днях
+          </label>
+          <input
+            id="nx-status-premium-days"
+            type="number"
+            min="1"
+            max="3650"
+            value="30"
+          >
+
+          <div class="nx-status-buttons">
+            <button type="button" data-status-action="premium-on">
+              Выдать Premium
+            </button>
+            <button type="button" class="secondary"
+              data-status-action="premium-off">
+              Снять Premium
+            </button>
+          </div>
+        </div>
+
+        <div class="nx-status-manager-card">
+          <h3>✓ Verified</h3>
+
+          <div class="nx-status-current">
+            <span>Текущий статус</span>
+            <strong class="${user.is_verified ? 'verified' : ''}">
+              ${user.is_verified ? 'Подтверждён' : 'Не подтверждён'}
+            </strong>
+          </div>
+
+          <div class="nx-status-buttons">
+            <button type="button"
+              data-status-action="verified-on">
+              Выдать Verified
+            </button>
+            <button type="button" class="secondary"
+              data-status-action="verified-off">
+              Снять Verified
+            </button>
+          </div>
+        </div>
+
+        <div class="nx-status-manager-note">
+          Premium и Verified независимы друг от друга.
+          Все изменения записываются в журнал администрации.
+        </div>
+      </section>`;
+
+    return true;
+  },
+
+  async run(action) {
+    if (this.busy) return;
+
+    const handle = P.adminPanel.currentUser?.username_handle;
+    if (!handle) return;
+
+    this.busy = true;
+
+    try {
+      if (action === 'premium-on') {
+        const days = Number(
+          document.querySelector('#nx-status-premium-days')?.value
+        );
+
+        await this.setPremium(handle, true, days);
+
+      } else if (action === 'premium-off') {
+        await this.setPremium(handle, false);
+
+      } else if (action === 'verified-on') {
+        await this.setVerified(handle, true);
+
+      } else if (action === 'verified-off') {
+        await this.setVerified(handle, false);
+      }
+
+    } catch (error) {
+      console.error('NEXORA Status Manager:', error);
+      P.ui?.toast?.('Ошибка изменения статуса', 'error');
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  bind() {
+    if (document.documentElement.dataset.nxStatus31Bound) return;
+
+    document.documentElement.dataset.nxStatus31Bound = '1';
+
+    document.addEventListener('click', event => {
+      const manager = event.target.closest('[data-open-status-manager]');
+
+      if (manager) {
+        event.preventDefault();
+        this.openManager();
+        return;
+      }
+
+      const action = event.target.closest('[data-status-action]');
+
+      if (action) {
+        event.preventDefault();
+        this.run(action.dataset.statusAction);
+        return;
+      }
+
+      const back = event.target.closest('[data-status-back]');
+
+      if (back) {
+        event.preventDefault();
+        P.adminPanel.open();
+      }
+    });
+  }
+};
+
+/* Кнопка расширенного управления в карточке пользователя */
+(function addStatusManagerButton() {
+  const original = P.adminPanel.renderUser.bind(P.adminPanel);
+
+  P.adminPanel.renderUser = function(user) {
+    original(user);
+
+    const card = document.querySelector('.nx-admin-user-card');
+    if (!card || card.querySelector('[data-open-status-manager]')) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.openStatusManager = '1';
+    button.className = 'nx-status-manager-open';
+    button.textContent = 'Расширенное управление статусами';
+
+    const actions = card.querySelector('.nx-admin-actions');
+    if (actions) {
+      actions.appendChild(button);
+    } else {
+      card.appendChild(button);
+    }
+  };
+})();
+
+/* Стили */
+(function addStage31Styles() {
+  if (document.querySelector('#nexora-stage31-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage31-styles';
+
+  style.textContent = `
+    .nx-status-manager {
+      height: 100%;
+      overflow-y: auto;
+      padding: 22px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-status-back {
+      padding: 10px 13px;
+      border: 1px solid #49345f;
+      border-radius: 9px;
+      color: #d7baff;
+      background: #211a2d;
+      cursor: pointer;
+    }
+
+    .nx-status-manager-header {
+      padding: 23px 15px;
+      margin: 15px 0;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 15px;
+      background: linear-gradient(135deg,#302044,#171020);
+      text-align: center;
+    }
+
+    .nx-status-manager-icon {
+      color: #e6bd67;
+      font-size: 34px;
+    }
+
+    .nx-status-manager-header h2 {
+      margin: 8px 0;
+      font-size: 21px;
+    }
+
+    .nx-status-manager-header p {
+      color: #b7a5ca;
+      font-size: 12px;
+    }
+
+    .nx-status-manager-card {
+      padding: 18px;
+      margin: 13px 0;
+      border: 1px solid rgba(166,106,232,.18);
+      border-radius: 13px;
+      background: #1b1525;
+    }
+
+    .nx-status-manager-card h3 {
+      margin: 0 0 16px;
+      font-size: 16px;
+    }
+
+    .nx-status-current {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 13px;
+      margin-bottom: 15px;
+      border-radius: 10px;
+      background: #120e1a;
+    }
+
+    .nx-status-current span,
+    .nx-status-current small {
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-status-current strong {
+      font-size: 14px;
+    }
+
+    .nx-status-current strong.active {
+      color: #e6bd67;
+    }
+
+    .nx-status-current strong.verified {
+      color: #55aaff;
+    }
+
+    .nx-status-manager-card label {
+      display: block;
+      margin-bottom: 8px;
+      color: #b7a5ca;
+      font-size: 11px;
+    }
+
+    .nx-status-manager-card input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #443453;
+      border-radius: 9px;
+      color: white;
+      background: #120e1a;
+    }
+
+    .nx-status-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .nx-status-buttons button,
+    .nx-status-manager-open {
+      flex: 1 1 130px;
+      padding: 12px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: #7545b2;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nx-status-buttons button.secondary {
+      background: #443453;
+    }
+
+    .nx-status-manager-open {
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .nx-status-manager-note {
+      padding: 14px;
+      margin-top: 14px;
+      border-radius: 10px;
+      color: #b7a5ca;
+      background: #211a2d;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.statusManagement.bind();
+P.stage31 = true;
+
+console.log('NEXORA: Stage 31 loaded — Status Management');
+
+/* =========================================================
+   NEXORA — STAGE 32
+   NX COINS ADMIN MANAGEMENT
+   ========================================================= */
+
+P.coinAdmin = {
+  busy: false,
+
+  client() {
+    return P.backend.client;
+  },
+
+  escape(value) {
+    return P.adminPanel.escape(value);
+  },
+
+  async authorize() {
+    const allowed = await P.adminSecurity.requireAdmin();
+
+    if (!allowed) {
+      await P.adminSecurity.openDenied();
+      return false;
+    }
+
+    return true;
+  },
+
+  async open() {
+    if (!(await this.authorize())) return false;
+
+    const user = P.adminPanel.currentUser;
+
+    if (!user?.username_handle) {
+      P.ui?.toast?.('Сначала найди пользователя', 'error');
+      return false;
+    }
+
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return false;
+
+    main.innerHTML = `
+      <section class="nx-coin-admin">
+        <button type="button" class="nx-coin-back" data-coin-admin-back>
+          ← Назад к админ-панели
+        </button>
+
+        <header class="nx-coin-admin-header">
+          <div class="nx-coin-admin-icon">◈</div>
+          <h2>NX Coins</h2>
+          <p>Управление балансом пользователя</p>
+        </header>
+
+        <div class="nx-coin-target">
+          <span>Выбранный пользователь</span>
+          <strong>@${this.escape(user.username_handle)}</strong>
+          <small>${this.escape(user.username || 'Пользователь')}</small>
+        </div>
+
+        <div class="nx-coin-admin-card">
+          <h3>Начисление NX Coins</h3>
+          <p>Добавить указанное количество монет на баланс.</p>
+
+          <label for="nx-coin-add-amount">Количество монет</label>
+          <input
+            id="nx-coin-add-amount"
+            type="number"
+            min="1"
+            max="1000000000"
+            placeholder="Например, 500"
+          >
+
+          <label for="nx-coin-add-reason">Причина начисления</label>
+          <input
+            id="nx-coin-add-reason"
+            type="text"
+            maxlength="120"
+            placeholder="Например, награда за участие"
+          >
+
+          <button type="button" data-coin-admin-action="add">
+            Начислить NX Coins
+          </button>
+        </div>
+
+        <div class="nx-coin-admin-card">
+          <h3>Списание NX Coins</h3>
+          <p>Списать указанное количество монет с баланса.</p>
+
+          <label for="nx-coin-subtract-amount">Количество монет</label>
+          <input
+            id="nx-coin-subtract-amount"
+            type="number"
+            min="1"
+            max="1000000000"
+            placeholder="Например, 100"
+          >
+
+          <label for="nx-coin-subtract-reason">Причина списания</label>
+          <input
+            id="nx-coin-subtract-reason"
+            type="text"
+            maxlength="120"
+            placeholder="Укажи причину операции"
+          >
+
+          <button type="button" class="danger"
+            data-coin-admin-action="subtract">
+            Списать NX Coins
+          </button>
+        </div>
+
+        <div class="nx-coin-admin-warning">
+          Все операции выполняются через защищённую функцию Supabase
+          и записываются в журнал действий администрации.
+          Баланс не изменяется через браузер напрямую.
+        </div>
+      </section>`;
+
+    return true;
+  },
+
+  async adjust(operation) {
+    if (!(await this.authorize())) return;
+
+    if (this.busy) return;
+
+    const user = P.adminPanel.currentUser;
+
+    if (!user?.username_handle) {
+      P.ui?.toast?.('Пользователь не выбран', 'error');
+      return;
+    }
+
+    const amountInput = document.querySelector(
+      operation === 'add'
+        ? '#nx-coin-add-amount'
+        : '#nx-coin-subtract-amount'
+    );
+
+    const reasonInput = document.querySelector(
+      operation === 'add'
+        ? '#nx-coin-add-reason'
+        : '#nx-coin-subtract-reason'
+    );
+
+    const amount = Number(amountInput?.value);
+    const reason = String(reasonInput?.value || '').trim();
+
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount < 1 ||
+      amount > 1000000000
+    ) {
+      P.ui?.toast?.('Введи корректную сумму от 1 до 1 000 000 000', 'error');
+      return;
+    }
+
+    if (!reason || reason.length < 3) {
+      P.ui?.toast?.('Укажи причину операции', 'error');
+      return;
+    }
+
+    const operationName = operation === 'add'
+      ? 'начислить'
+      : 'списать';
+
+    if (!window.confirm(
+      `Подтвердить действие: ${operationName} ${amount} NX Coins пользователю @${user.username_handle}?`
+    )) {
+      return;
+    }
+
+    this.busy = true;
+
+    try {
+      const { error } = await this.client().rpc(
+        'nexora_admin_manage_coins',
+        {
+          p_username_handle: user.username_handle,
+          p_amount: amount,
+          p_operation: operation,
+          p_reason: reason
+        }
+      );
+
+      if (error) throw error;
+
+      P.ui?.toast?.(
+        operation === 'add'
+          ? 'NX Coins успешно начислены'
+          : 'NX Coins успешно списаны',
+        'success'
+      );
+
+      if (amountInput) amountInput.value = '';
+      if (reasonInput) reasonInput.value = '';
+
+      await P.adminPanel.search(user.username_handle);
+      await P.adminPanel.loadLogs();
+
+    } catch (error) {
+      console.error('NEXORA NX Coins Admin:', error);
+
+      P.ui?.toast?.(
+        'Операция не выполнена: ' + (error.message || 'ошибка'),
+        'error'
+      );
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  bind() {
+    if (document.documentElement.dataset.nxCoin32Bound) return;
+
+    document.documentElement.dataset.nxCoin32Bound = '1';
+
+    document.addEventListener('click', event => {
+      const openButton = event.target.closest(
+        '[data-open-coin-admin]'
+      );
+
+      if (openButton) {
+        event.preventDefault();
+        this.open();
+        return;
+      }
+
+      const actionButton = event.target.closest(
+        '[data-coin-admin-action]'
+      );
+
+      if (actionButton) {
+        event.preventDefault();
+        this.adjust(actionButton.dataset.coinAdminAction);
+        return;
+      }
+
+      const backButton = event.target.closest(
+        '[data-coin-admin-back]'
+      );
+
+      if (backButton) {
+        event.preventDefault();
+        P.adminPanel.open();
+      }
+    });
+  }
+};
+
+/* Кнопка NX Coins в карточке пользователя */
+(function integrateCoinAdminButton() {
+  const original = P.adminPanel.renderUser.bind(P.adminPanel);
+
+  P.adminPanel.renderUser = function(user) {
+    original(user);
+
+    const card = document.querySelector('.nx-admin-user-card');
+
+    if (!card || card.querySelector('[data-open-coin-admin]')) return;
+
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.dataset.openCoinAdmin = '1';
+    button.className = 'nx-coin-admin-open';
+    button.textContent = '◈ Управление NX Coins';
+
+    const actions = card.querySelector('.nx-admin-actions');
+
+    if (actions) {
+      actions.appendChild(button);
+    } else {
+      card.appendChild(button);
+    }
+  };
+})();
+
+/* Стили */
+(function addStage32Styles() {
+  if (document.querySelector('#nexora-stage32-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage32-styles';
+
+  style.textContent = `
+    .nx-coin-admin {
+      height: 100%;
+      overflow-y: auto;
+      padding: 22px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-coin-back {
+      padding: 10px 13px;
+      border: 1px solid #49345f;
+      border-radius: 9px;
+      color: #d7baff;
+      background: #211a2d;
+    }
+
+    .nx-coin-admin-header {
+      padding: 24px 15px;
+      margin: 15px 0;
+      border: 1px solid rgba(166,106,232,.25);
+      border-radius: 15px;
+      background: linear-gradient(135deg,#302044,#171020);
+      text-align: center;
+    }
+
+    .nx-coin-admin-icon {
+      color: #d7b0ff;
+      font-size: 39px;
+    }
+
+    .nx-coin-admin-header h2 {
+      margin: 8px 0;
+      font-size: 22px;
+    }
+
+    .nx-coin-admin-header p {
+      color: #b7a5ca;
+      font-size: 12px;
+    }
+
+    .nx-coin-target {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 16px;
+      margin-bottom: 15px;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 12px;
+      background: #211a2d;
+    }
+
+    .nx-coin-target span,
+    .nx-coin-target small {
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-coin-target strong {
+      font-size: 15px;
+    }
+
+    .nx-coin-admin-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px;
+      margin: 13px 0;
+      border: 1px solid rgba(166,106,232,.18);
+      border-radius: 13px;
+      background: #1b1525;
+    }
+
+    .nx-coin-admin-card h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .nx-coin-admin-card p {
+      margin: 0 0 5px;
+      color: #a99ab9;
+      font-size: 11px;
+    }
+
+    .nx-coin-admin-card label {
+      color: #c4a0ed;
+      font-size: 11px;
+    }
+
+    .nx-coin-admin-card input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #443453;
+      border-radius: 9px;
+      outline: none;
+      color: white;
+      background: #120e1a;
+      font-size: 12px;
+    }
+
+    .nx-coin-admin-card input:focus {
+      border-color: #a66ae8;
+    }
+
+    .nx-coin-admin-card button,
+    .nx-coin-admin-open {
+      padding: 12px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: #7545b2;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nx-coin-admin-card button.danger {
+      background: #9c3d57;
+    }
+
+    .nx-coin-admin-warning {
+      padding: 14px;
+      margin-top: 14px;
+      border-radius: 10px;
+      color: #b7a5ca;
+      background: #211a2d;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .nx-coin-admin-open {
+      width: 100%;
+      margin-top: 9px;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.coinAdmin.bind();
+P.stage32 = true;
+
+console.log('NEXORA: Stage 32 loaded — NX Coins Admin');
+
+/* =========================================================
+   NEXORA — STAGE 33
+   ADMIN ACTION LOG
+   ========================================================= */
+
+P.adminLogs = {
+  entries: [],
+  loading: false,
+  filter: 'all',
+  searchText: '',
+  limit: 100,
+
+  client() {
+    return P.backend.client;
+  },
+
+  escape(value) {
+    return P.adminPanel.escape(value);
+  },
+
+  async authorize() {
+    const allowed = await P.adminSecurity.requireAdmin();
+
+    if (!allowed) {
+      await P.adminSecurity.openDenied();
+      return false;
+    }
+
+    return true;
+  },
+
+  async load() {
+    if (!(await this.authorize())) return false;
+    if (this.loading) return false;
+
+    this.loading = true;
+
+    const output = document.querySelector('#nx-admin-full-logs');
+
+    if (output) {
+      output.innerHTML = `
+        <div class="nx-admin-log-loading">
+          Загружаем историю действий...
+        </div>`;
+    }
+
+    try {
+      const { data, error } = await this.client().rpc(
+        'nexora_admin_get_logs',
+        { p_limit: this.limit }
+      );
+
+      if (error) throw error;
+
+      this.entries = Array.isArray(data) ? data : [];
+
+      this.render();
+      return true;
+
+    } catch (error) {
+      console.error('NEXORA Admin Logs:', error);
+
+      if (output) {
+        output.innerHTML = `
+          <div class="nx-admin-log-error">
+            Не удалось загрузить журнал.
+            <small>${this.escape(error.message)}</small>
+          </div>`;
+      }
+
+      return false;
+
+    } finally {
+      this.loading = false;
+    }
+  },
+
+  classify(action, details) {
+    const value = (
+      String(action || '') + ' ' + String(details || '')
+    ).toLowerCase();
+
+    if (value.includes('premium')) return 'premium';
+    if (value.includes('verified')) return 'verified';
+    if (
+      value.includes('coin') ||
+      value.includes('balance') ||
+      value.includes('wallet')
+    ) return 'coins';
+
+    return 'other';
+  },
+
+  filtered() {
+    return this.entries.filter(entry => {
+      const category = this.classify(entry.action, entry.details);
+
+      if (this.filter !== 'all' && category !== this.filter) {
+        return false;
+      }
+
+      const query = this.searchText.trim().toLowerCase();
+
+      if (!query) return true;
+
+      const searchable = [
+        entry.action,
+        entry.target_username,
+        entry.target_user_id,
+        entry.admin_id,
+        entry.details
+      ].join(' ').toLowerCase();
+
+      return searchable.includes(query);
+    });
+  },
+
+  render() {
+    const output = document.querySelector('#nx-admin-full-logs');
+    if (!output) return;
+
+    const entries = this.filtered();
+
+    if (!entries.length) {
+      output.innerHTML = `
+        <div class="nx-admin-log-empty">
+          <div>◈</div>
+          <strong>Записей не найдено</strong>
+          <small>Попробуй изменить фильтр или поисковый запрос</small>
+        </div>`;
+      return;
+    }
+
+    output.innerHTML = `
+      <div class="nx-admin-log-results">
+        ${entries.map(entry => {
+          const category = this.classify(
+            entry.action,
+            entry.details
+          );
+
+          const labels = {
+            premium: 'PREMIUM',
+            verified: 'VERIFIED',
+            coins: 'NX COINS',
+            other: 'SYSTEM'
+          };
+
+          const dates = entry.created_at
+            ? new Date(entry.created_at).toLocaleString('ru-RU')
+            : 'Дата неизвестна';
+
+          return `
+            <article class="nx-admin-log-record">
+              <div class="nx-admin-log-record-top">
+                <span class="nx-admin-log-tag ${category}">
+                  ${labels[category]}
+                </span>
+                <time>${this.escape(dates)}</time>
+              </div>
+
+              <strong class="nx-admin-log-action">
+                ${this.escape(entry.action || 'Действие')}
+              </strong>
+
+              <div class="nx-admin-log-target">
+                Пользователь:
+                <b>${this.escape(
+                  entry.target_username ||
+                  entry.target_user_id ||
+                  'Не указан'
+                )}</b>
+              </div>
+
+              <div class="nx-admin-log-details">
+                ${this.escape(entry.details || 'Подробности отсутствуют')}
+              </div>
+
+              <div class="nx-admin-log-admin">
+                Администратор:
+                ${this.escape(entry.admin_id || 'Не указан')}
+              </div>
+            </article>`;
+        }).join('')}
+      </div>
+
+      <div class="nx-admin-log-count">
+        Показано записей: ${entries.length}
+      </div>`;
+  },
+
+  setFilter(filter) {
+    const allowed = ['all', 'premium', 'verified', 'coins', 'other'];
+
+    if (!allowed.includes(filter)) return;
+
+    this.filter = filter;
+
+    document.querySelectorAll('[data-admin-log-filter]')
+      .forEach(button => {
+        button.classList.toggle(
+          'active',
+          button.dataset.adminLogFilter === filter
+        );
+      });
+
+    this.render();
+  },
+
+  setSearch(value) {
+    this.searchText = String(value || '');
+    this.render();
+  },
+
+  async openPage() {
+    if (!(await this.authorize())) return false;
+
+    const main = document.querySelector(
+      '#main-panel, #main-content, [data-main-content]'
+    );
+
+    if (!main) return false;
+
+    main.innerHTML = `
+      <section class="nx-admin-full-logs-page">
+        <header class="nx-admin-full-logs-header">
+          <button type="button" data-admin-log-back>
+            ← Назад
+          </button>
+
+          <div>
+            <div class="nx-admin-log-eyebrow">
+              NEXORA SECURITY
+            </div>
+            <h2>Журнал действий</h2>
+            <p>История административных операций</p>
+          </div>
+        </header>
+
+        <div class="nx-admin-log-tools">
+          <input
+            id="nx-admin-log-search"
+            type="search"
+            placeholder="Поиск по нику, действию или ID..."
+            autocomplete="off"
+          >
+
+          <div class="nx-admin-log-filters">
+            <button type="button"
+              class="active"
+              data-admin-log-filter="all">Все</button>
+
+            <button type="button"
+              data-admin-log-filter="premium">Premium</button>
+
+            <button type="button"
+              data-admin-log-filter="verified">Verified</button>
+
+            <button type="button"
+              data-admin-log-filter="coins">NX Coins</button>
+
+            <button type="button"
+              data-admin-log-filter="other">Другое</button>
+          </div>
+
+          <button type="button"
+            class="nx-admin-log-refresh"
+            data-admin-log-refresh>
+            ↻ Обновить журнал
+          </button>
+        </div>
+
+        <div id="nx-admin-full-logs">
+          <div class="nx-admin-log-loading">
+            Загружаем историю действий...
+          </div>
+        </div>
+      </section>`;
+
+    this.filter = 'all';
+    this.searchText = '';
+
+    this.bind();
+    await this.load();
+
+    return true;
+  },
+
+  bind() {
+    if (document.documentElement.dataset.nxAdmin33Bound) return;
+
+    document.documentElement.dataset.nxAdmin33Bound = '1';
+
+    document.addEventListener('click', event => {
+      const filterButton = event.target.closest(
+        '[data-admin-log-filter]'
+      );
+
+      if (filterButton) {
+        event.preventDefault();
+        this.setFilter(filterButton.dataset.adminLogFilter);
+        return;
+      }
+
+      const refreshButton = event.target.closest(
+        '[data-admin-log-refresh]'
+      );
+
+      if (refreshButton) {
+        event.preventDefault();
+        this.load();
+        return;
+      }
+
+      const backButton = event.target.closest(
+        '[data-admin-log-back]'
+      );
+
+      if (backButton) {
+        event.preventDefault();
+        P.adminPanel.open();
+      }
+
+      const openButton = event.target.closest(
+        '[data-open-admin-logs]'
+      );
+
+      if (openButton) {
+        event.preventDefault();
+        this.openPage();
+      }
+    });
+
+    document.addEventListener('input', event => {
+      if (event.target.id === 'nx-admin-log-search') {
+        this.setSearch(event.target.value);
+      }
+    });
+  }
+};
+
+/* Добавляем переход из основной админ-панели */
+(function integrateAdminLogButton() {
+  const originalOpen = P.adminPanel.open.bind(P.adminPanel);
+
+  P.adminPanel.open = async function(...args) {
+    const result = await originalOpen(...args);
+
+    if (!result) return result;
+
+    const section = document.querySelector('.nx-admin-page');
+
+    if (
+      section &&
+      !section.querySelector('[data-open-admin-logs]')
+    ) {
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.dataset.openAdminLogs = '1';
+      button.className = 'nx-admin-log-open';
+      button.textContent = '◈ Открыть полный журнал действий';
+
+      const header = section.querySelector('.nx-admin-header');
+
+      if (header) {
+        header.after(button);
+      } else {
+        section.prepend(button);
+      }
+    }
+
+    return result;
+  };
+})();
+
+/* Стили */
+(function addStage33Styles() {
+  if (document.querySelector('#nexora-stage33-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'nexora-stage33-styles';
+
+  style.textContent = `
+    .nx-admin-log-open {
+      width: 100%;
+      padding: 14px;
+      margin-top: 13px;
+      border: 1px solid rgba(166,106,232,.3);
+      border-radius: 11px;
+      color: #e4ceff;
+      background: #251a35;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nx-admin-full-logs-page {
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px;
+      color: #f0e7ff;
+      background: #100d18;
+    }
+
+    .nx-admin-full-logs-header {
+      padding: 20px;
+      border: 1px solid rgba(166,106,232,.2);
+      border-radius: 15px;
+      background: linear-gradient(135deg,#302044,#171020);
+    }
+
+    .nx-admin-full-logs-header > button {
+      padding: 9px 12px;
+      margin-bottom: 15px;
+      border: 1px solid #49345f;
+      border-radius: 8px;
+      color: #d7baff;
+      background: #211a2d;
+      cursor: pointer;
+    }
+
+    .nx-admin-log-eyebrow {
+      color: #b98aff;
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    .nx-admin-full-logs-header h2 {
+      margin: 8px 0;
+      font-size: 23px;
+    }
+
+    .nx-admin-full-logs-header p {
+      color: #a99ab9;
+      font-size: 12px;
+    }
+
+    .nx-admin-log-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 15px;
+      margin: 15px 0;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 12px;
+      background: #1b1525;
+    }
+
+    .nx-admin-log-tools input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #443453;
+      border-radius: 9px;
+      color: white;
+      background: #120e1a;
+      font-size: 12px;
+    }
+
+    .nx-admin-log-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .nx-admin-log-filters button,
+    .nx-admin-log-refresh {
+      padding: 9px 11px;
+      border: 1px solid #49345f;
+      border-radius: 8px;
+      color: #c5b2d8;
+      background: #211a2d;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .nx-admin-log-filters button.active {
+      border-color: #a66ae8;
+      color: white;
+      background: #56377a;
+    }
+
+    .nx-admin-log-refresh {
+      color: white;
+      background: #7545b2;
+    }
+
+    .nx-admin-log-record {
+      padding: 15px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(166,106,232,.15);
+      border-radius: 12px;
+      background: #1b1525;
+    }
+
+    .nx-admin-log-record-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .nx-admin-log-tag {
+      padding: 5px 8px;
+      border-radius: 6px;
+      color: #e2caff;
+      background: #38244f;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+
+    .nx-admin-log-tag.verified {
+      color: #83c2ff;
+      background: #173c60;
+    }
+
+    .nx-admin-log-tag.premium {
+      color: #f0d18a;
+      background: #514020;
+    }
+
+    .nx-admin-log-tag.coins {
+      color: #9ee2bd;
+      background: #1e4935;
+    }
+
+    .nx-admin-log-record time {
+      color: #9586a5;
+      font-size: 10px;
+    }
+
+    .nx-admin-log-action {
+      display: block;
+      margin-bottom: 9px;
+      font-size: 13px;
+    }
+
+    .nx-admin-log-target,
+    .nx-admin-log-details,
+    .nx-admin-log-admin {
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+      color: #b7a5ca;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .nx-admin-log-target b {
+      color: #e4d4f7;
+    }
+
+    .nx-admin-log-admin {
+      padding-top: 9px;
+      border-top: 1px solid rgba(166,106,232,.1);
+    }
+
+    .nx-admin-log-loading,
+    .nx-admin-log-error,
+    .nx-admin-log-empty {
+      padding: 22px;
+      border-radius: 12px;
+      color: #b7a5ca;
+      background: #211a2d;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .nx-admin-log-error {
+      color: #ff9aab;
+    }
+
+    .nx-admin-log-error small {
+      display: block;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .nx-admin-log-empty > div {
+      margin-bottom: 10px;
+      color: #c49aff;
+      font-size: 27px;
+    }
+
+    .nx-admin-log-empty strong,
+    .nx-admin-log-empty small {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .nx-admin-log-empty small {
+      color: #9586a5;
+    }
+
+    .nx-admin-log-count {
+      padding: 12px;
+      color: #9586a5;
+      text-align: center;
+      font-size: 10px;
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
+
+P.adminLogs.bind();
+P.stage33 = true;
+
+console.log('NEXORA: Stage 33 loaded — Admin Action Log');
+
+/* =========================================================
+   NEXORA — STAGE 34
+   INTEGRATION CORE
+   Связь модулей, навигация и исправления совместимости
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  if (P.stage34) {
+    console.warn('NEXORA Stage 34 already initialized');
+    return;
+  }
+
+  P.integration = {
+    version: '34.0',
+    initialized: false,
+    errors: [],
+
+    log(name, error) {
+      this.errors.push({
+        module: name,
+        message: String(error?.message || error || 'Unknown error'),
+        time: new Date().toISOString()
+      });
+
+      console.error('[NEXORA Integration]', name, error);
+    },
+
+    safe(name, callback) {
+      try {
+        return callback();
+      } catch (error) {
+        this.log(name, error);
+        return null;
+      }
+    },
+
+    async safeAsync(name, callback) {
+      try {
+        return await callback();
+      } catch (error) {
+        this.log(name, error);
+        return null;
+      }
+    },
+
+    getMain() {
+      return document.querySelector(
+        '#main-panel, #main-content, [data-main-content]'
+      );
+    },
+
+    currentUserId() {
+      return (
+        P.auth?.user?.id ||
+        P.messages?.getCurrentUserId?.() ||
+        null
+      );
+    },
+
+    isReady() {
+      return Boolean(
+        P.backend &&
+        P.backend.ready &&
+        P.backend.client
+      );
+    }
+  };
+
+  const I = P.integration;
+
+  /* ---------------------------------------------------------
+     1. BACKEND COMPATIBILITY
+     --------------------------------------------------------- */
+
+  I.safe('backend compatibility', () => {
+    const originalGetClient = P.messages?.getClient;
+
+    if (
+      P.messages &&
+      typeof originalGetClient === 'function' &&
+      !P.messages.__stage34ClientFixed
+    ) {
+      P.messages.getClient = function () {
+        const original = originalGetClient.call(this);
+
+        if (!original) return P.backend.client;
+
+        const actualClient = P.backend.client;
+
+        if (!actualClient) return original;
+
+        return {
+          ...original,
+          from: (...args) => actualClient.from(...args),
+          rpc: (...args) => actualClient.rpc(...args),
+          channel: (...args) => actualClient.channel(...args),
+          removeChannel: (...args) =>
+            actualClient.removeChannel(...args),
+          storage: actualClient.storage,
+          auth: actualClient.auth
+        };
+      };
+
+      P.messages.__stage34ClientFixed = true;
+    }
+  });
+
+  /* ---------------------------------------------------------
+     2. PROFILE BADGES
+     --------------------------------------------------------- */
+
+  I.safe('profile badges', () => {
+    if (
+      P.profiles &&
+      typeof P.profiles.getBadges === 'function' &&
+      !P.profiles.__stage34Badges
+    ) {
+      const previous = P.profiles.getBadges.bind(P.profiles);
+
+      P.profiles.getBadges = function (profile) {
+        const result = previous(profile);
+        const badges = Array.isArray(result) ? [...result] : [];
+
+        const premium = Boolean(
+          profile?.is_premium &&
+          (
+            !profile?.premium_until ||
+            new Date(profile.premium_until).getTime() > Date.now()
+          )
+        );
+
+        const verified = Boolean(profile?.is_verified);
+
+        if (
+          premium &&
+          !badges.some(item =>
+            String(item?.type || item).toLowerCase().includes('premium')
+          )
+        ) {
+          badges.push('premium');
+        }
+
+        if (
+          verified &&
+          !badges.some(item =>
+            String(item?.type || item).toLowerCase().includes('verified')
+          )
+        ) {
+          badges.push('verified');
+        }
+
+        return badges;
+      };
+
+      P.profiles.__stage34Badges = true;
+    }
+  });
+
+  /* ---------------------------------------------------------
+     3. PROFILE SHOWCASE
+     --------------------------------------------------------- */
+
+  I.safe('profile showcase', () => {
+    if (
+      P.profiles &&
+      typeof P.profiles.render === 'function' &&
+      P.nftShowcase &&
+      !P.profiles.__stage34Showcase
+    ) {
+      const previous = P.profiles.render.bind(P.profiles);
+
+      P.profiles.render = async function (...args) {
+        const result = await previous(...args);
+
+        try {
+          const profile =
+            args.find(item =>
+              item && typeof item === 'object' && item.id
+            ) ||
+            P.profiles.currentProfile ||
+            null;
+
+          const userId = profile?.id;
+
+          if (userId) {
+            const containers = document.querySelectorAll(
+              '[data-profile-showcase], .nx-profile-showcase'
+            );
+
+            if (containers.length) {
+              await Promise.all(
+                [...containers].map(container =>
+                  P.nftShowcase.renderProfile(userId, container)
+                )
+              );
+            }
+          }
+        } catch (error) {
+          I.log('profile showcase rendering', error);
+        }
+
+        return result;
+      };
+
+      P.profiles.__stage34Showcase = true;
+    }
+  });
+
+  /* ---------------------------------------------------------
+     4. PROFILE NAVIGATION
+     --------------------------------------------------------- */
+
+  I.safe('profile navigation', () => {
+    if (document.documentElement.dataset.nxProfile34Bound) return;
+
+    document.documentElement.dataset.nxProfile34Bound = '1';
+
+    document.addEventListener('click', event => {
+      const target = event.target.closest(
+        '[data-user-id], [data-username], [data-profile-user], [data-open-profile]'
+      );
+
+      if (!target) return;
+
+      if (
+        target.closest(
+          'button:not([data-open-profile]), input, textarea, select, a'
+        )
+      ) return;
+
+      const userId =
+        target.dataset.userId ||
+        target.dataset.profileUser ||
+        '';
+
+      const username =
+        target.dataset.username ||
+        target.dataset.openProfile ||
+        '';
+
+      if (!userId && !username) return;
+
+      event.preventDefault();
+
+      if (userId) {
+        I.safeAsync('open profile by id', async () => {
+          const profile = await P.profiles.get(userId);
+
+          if (profile) {
+            return P.profiles.open(profile);
+          }
+
+          if (username) {
+            return P.profiles.openByUsername(username);
+          }
+        });
+      } else {
+        I.safeAsync('open profile by username', () =>
+          P.profiles.openByUsername(username)
+        );
+      }
+    });
+  });
+
+  /* ---------------------------------------------------------
+     5. CHAT HEADER PROFILE BUTTONS
+     --------------------------------------------------------- */
+
+  I.safe('chat header profile', () => {
+    if (document.documentElement.dataset.nxChatProfile34Bound) return;
+
+    document.documentElement.dataset.nxChatProfile34Bound = '1';
+
+    document.addEventListener('click', event => {
+      const header = event.target.closest(
+        '[data-chat-header-user], [data-chat-profile], .nx-chat-header-user'
+      );
+
+      if (!header) return;
+
+      const userId = header.dataset.userId;
+      const username = header.dataset.username;
+
+      if (!userId && !username) return;
+
+      event.preventDefault();
+
+      if (userId) {
+        I.safeAsync('chat header profile', async () => {
+          const profile = await P.profiles.get(userId);
+          if (profile) return P.profiles.open(profile);
+
+          if (username) {
+            return P.profiles.openByUsername(username);
+          }
+        });
+      } else {
+        P.profiles.openByUsername(username);
+      }
+    });
+  });
+
+  /* ---------------------------------------------------------
+     6. CONTACTS AND QUICK CHAT
+     --------------------------------------------------------- */
+
+  I.safe('contacts integration', () => {
+    if (!P.contacts) return;
+
+    P.contacts.openUserProfile = function (username) {
+      return P.profiles.openByUsername(username);
+    };
+
+    P.contacts.openChat = async function (username) {
+      if (!P.privateChats?.openWithUsername) {
+        throw new Error('Модуль личных чатов ещё не готов');
+      }
+
+      return P.privateChats.openWithUsername(username);
+    };
+  });
+
+  /* ---------------------------------------------------------
+     7. GROUP SETTINGS HANDLER
+     Удаляем старый обработчик Stage 18,
+     чтобы не показывалось старое сообщение.
+     --------------------------------------------------------- */
+
+  I.safe('group settings integration', () => {
+    if (!P.groupManagement) return;
+
+    P.groups.openSettings = function (groupId) {
+      return P.groupManagement.openSettings(groupId);
+    };
+  });
+
+  /* ---------------------------------------------------------
+     8. MESSAGE ATTACHMENT STORAGE
+     --------------------------------------------------------- */
+
+  I.safe('message storage integration', () => {
+    if (!P.messageExtras) return;
+
+    P.messageExtras.getStorage = function () {
+      const client = P.backend.client;
+
+      if (!client?.storage) {
+        throw new Error('Supabase Storage недоступен');
+      }
+
+      return client.storage;
+    };
+  });
+
+  /* ---------------------------------------------------------
+     9. AUTH EVENT BRIDGE
+     --------------------------------------------------------- */
+
+  I.safe('auth event bridge', () => {
+    if (P.auth.__stage34Events) return;
+
+    P.auth.__stage34Events = true;
+
+    const dispatch = (name, detail = {}) => {
+      document.dispatchEvent(
+        new CustomEvent(name, { detail })
+      );
+    };
+
+    P.auth.onIntegrationSignedIn = function (user) {
+      dispatch('auth:signed-in', { user });
+      dispatch('nexora:auth-ready', { user });
+    };
+
+    P.auth.onIntegrationSignedOut = function () {
+      dispatch('auth:signed-out');
+    };
+  });
+
+  /* ---------------------------------------------------------
+     10. PREMIUM AND VERIFIED STATUS
+     --------------------------------------------------------- */
+
+  I.safe('status integration', () => {
+    if (P.premium) {
+      P.premium.isActive = function (profile) {
+        if (!profile?.is_premium) return false;
+
+        if (!profile.premium_until) return true;
+
+        return (
+          new Date(profile.premium_until).getTime() > Date.now()
+        );
+      };
+    }
+
+    if (P.verified) {
+      P.verified.isActive = function (profile) {
+        return Boolean(profile?.is_verified);
+      };
+    }
+  });
+
+  /* ---------------------------------------------------------
+     11. ADMIN LOGS AND ADMIN PANEL
+     --------------------------------------------------------- */
+
+  I.safe('admin integration', () => {
+    if (!P.adminPanel || !P.adminLogs) return;
+
+    P.adminPanel.openFullLogs = function () {
+      return P.adminLogs.openPage();
+    };
+
+    P.adminPanel.refreshLogs = function () {
+      return P.adminLogs.load();
+    };
+  });
+
+  /* ---------------------------------------------------------
+     12. WALLET AND COIN TRANSFERS
+     --------------------------------------------------------- */
+
+  I.safe('wallet integration', () => {
+    if (!P.wallet || !P.coinTransfers) return;
+
+    P.wallet.openTransfer = function () {
+      return P.coinTransfers.openDialog();
+    };
+  });
+
+  /* ---------------------------------------------------------
+     13. NFT INTEGRATION
+     --------------------------------------------------------- */
+
+  I.safe('NFT integration', () => {
+    if (!P.nftCatalog || !P.nftInventory) return;
+
+    P.nftCatalog.openInventory = function () {
+      return P.nftInventory.openPage();
+    };
+
+    if (P.nftShowcase) {
+      P.nftCatalog.openShowcase = function () {
+        return P.nftShowcase.openEditor();
+      };
+    }
+  });
+
+  /* ---------------------------------------------------------
+     14. NAVIGATION ROUTER
+     --------------------------------------------------------- */
+
+  I.safe('navigation router', () => {
+    if (document.documentElement.dataset.nxNavigation34Bound) return;
+
+    document.documentElement.dataset.nxNavigation34Bound = '1';
+
+    const routes = {
+      shop: () => P.nftCatalog?.openPage?.(),
+      favorites: () => P.nftInventory?.openPage?.(),
+      chats: () => P.privateChats?.openPage?.(),
+      contacts: () => P.contacts?.openPage?.(),
+      wallet: () => P.wallet?.openPage?.(),
+      coins: () => P.wallet?.openPage?.(),
+      nft: () => P.nftCatalog?.openPage?.(),
+      inventory: () => P.nftInventory?.openPage?.(),
+      showcase: () => P.nftShowcase?.openEditor?.(),
+      notifications: () => P.notifications?.openPage?.(),
+      groups: () => P.groups?.openPage?.(),
+      channels: () => P.channels?.openPage?.(),
+      premium: () => P.premium?.openPage?.(),
+      verified: () => P.verified?.openPage?.(),
+      admin: () => P.adminPanel?.open?.(),
+      profile: () => P.profiles?.openEditor?.()
+    };
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest(
+        '[data-page], [data-navigate]'
+      );
+
+      if (!button) return;
+
+      const route =
+        button.dataset.page ||
+        button.dataset.navigate;
+
+      if (!routes[route]) return;
+
+      event.preventDefault();
+
+      I.safeAsync('navigation ' + route, async () => {
+        await routes[route]();
+      });
+    });
+  });
+
+  /* ---------------------------------------------------------
+     15. GLOBAL MODULE STATUS
+     --------------------------------------------------------- */
+
+  P.integration.getStatus = function () {
+    const modules = [
+      'backend',
+      'auth',
+      'profiles',
+      'userSearch',
+      'privateChats',
+      'messages',
+      'messageActions',
+      'messageExtras',
+      'messageManagement',
+      'contacts',
+      'blocking',
+      'groups',
+      'groupManagement',
+      'channels',
+      'notifications',
+      'wallet',
+      'coinTransfers',
+      'nftCatalog',
+      'nftInventory',
+      'nftShowcase',
+      'premium',
+      'verified',
+      'adminSecurity',
+      'adminPanel',
+      'statusManagement',
+      'coinAdmin',
+      'adminLogs'
+    ];
+
+    return modules.map(name => ({
+      module: name,
+      available: Boolean(P[name])
+    }));
+  };
+
+  P.integration.runDiagnostics = function () {
+    const modules = this.getStatus();
+
+    console.table(modules);
+
+    return {
+      total: modules.length,
+      available: modules.filter(item => item.available).length,
+      missing: modules.filter(item => !item.available),
+      errors: [...this.errors]
+    };
+  };
+
+  /* ---------------------------------------------------------
+     16. SAFE INITIALIZATION
+     --------------------------------------------------------- */
+
+  P.integration.initialize = async function () {
+    if (this.initialized) return true;
+
+    const initializers = [
+      ['auth', () => P.auth?.initialize?.()],
+      ['notifications', () => P.notifications?.initialize?.()],
+      ['wallet', () => P.wallet?.refresh?.()],
+      ['premium', () => P.premium?.load?.()],
+      ['verified', () => P.verified?.load?.()]
+    ];
+
+    for (const [name, initialize] of initializers) {
+      try {
+        if (typeof initialize === 'function') {
+          await initialize();
+        }
+      } catch (error) {
+        this.log(name + ' initialization', error);
+      }
+    }
+
+    this.initialized = true;
+
+    document.dispatchEvent(
+      new CustomEvent('nexora:integration-ready')
+    );
+
+    return true;
+  };
+
+  /* ---------------------------------------------------------
+     17. INTEGRATION CSS
+     --------------------------------------------------------- */
+
+  I.safe('integration styles', () => {
+    if (document.querySelector('#nexora-stage34-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'nexora-stage34-styles';
+
+    style.textContent = `
+      [data-user-id],
+      [data-username],
+      [data-profile-user],
+      [data-open-profile],
+      [data-chat-header-user],
+      [data-chat-profile] {
+        cursor: pointer;
+      }
+
+      .nx-profile-showcase {
+        margin-top: 16px;
+      }
+
+      .nx-profile-showcase:empty {
+        display: none;
+      }
+
+      .nx-integration-error {
+        padding: 12px;
+        margin: 10px 0;
+        border: 1px solid rgba(255,100,120,.25);
+        border-radius: 9px;
+        color: #ffabb7;
+        background: rgba(100,20,35,.15);
+        font-size: 11px;
+      }
+
+      .nx-integration-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #a99ab9;
+        font-size: 11px;
+      }
+
+      .nx-integration-status::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #a66ae8;
+        box-shadow: 0 0 8px #a66ae8;
+      }
+    `;
+
+    document.head.appendChild(style);
+  });
+
+  /* ---------------------------------------------------------
+     18. FINALIZE
+     --------------------------------------------------------- */
+
+  P.integration.initialized = false;
+  P.stage34 = true;
+
+  console.log('NEXORA Stage 34 loaded');
+
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => P.integration.initialize(),
+      { once: true }
+    );
+  } else {
+    P.integration.initialize();
+  }
+
+})();
+
+/* =========================================================
+   NEXORA — STAGE 35
+   FINAL AUDIT
+   Диагностика, проверка модулей и готовности к запуску
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  if (P.stage35) {
+    console.warn('NEXORA Stage 35 already initialized');
+    return;
+  }
+
+  P.finalAudit = {
+    running: false,
+    completed: false,
+    results: [],
+    startedAt: null,
+    finishedAt: null,
+
+    requiredModules: [
+      'backend',
+      'auth',
+      'profiles',
+      'userSearch',
+      'privateChats',
+      'messages',
+      'messageActions',
+      'messageExtras',
+      'messageManagement',
+      'contacts',
+      'blocking',
+      'groups',
+      'groupManagement',
+      'channels',
+      'notifications',
+      'wallet',
+      'coinTransfers',
+      'nftCatalog',
+      'nftInventory',
+      'nftShowcase',
+      'premium',
+      'verified',
+      'adminSecurity',
+      'adminPanel',
+      'statusManagement',
+      'coinAdmin',
+      'adminLogs',
+      'integration'
+    ],
+
+    requiredTables: [
+      'profiles',
+      'chats',
+      'chat_members',
+      'messages',
+      'message_reactions',
+      'pinned_messages',
+      'user_blocks',
+      'group_roles',
+      'group_settings',
+      'channel_settings',
+      'notifications',
+      'coin_wallets',
+      'coin_transactions',
+      'nft_inventory',
+      'nft_showcase',
+      'nexora_admins',
+      'nexora_admin_logs'
+    ],
+
+    escape(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    },
+
+    add(name, status, details) {
+      this.results.push({
+        name,
+        status,
+        details: details || ''
+      });
+    },
+
+    async checkModules() {
+      let missing = [];
+
+      for (const name of this.requiredModules) {
+        if (!P[name]) {
+          missing.push(name);
+        }
+      }
+
+      if (missing.length) {
+        this.add(
+          'Модули NEXORA',
+          'warning',
+          'Не найдены: ' + missing.join(', ')
+        );
+      } else {
+        this.add(
+          'Модули NEXORA',
+          'success',
+          'Все ' + this.requiredModules.length + ' модулей обнаружены'
+        );
+      }
+    },
+
+    async checkBackend() {
+      const backend = P.backend;
+      const client = backend?.client;
+
+      if (!client) {
+        this.add(
+          'Supabase',
+          'error',
+          'Клиент Supabase не создан'
+        );
+        return;
+      }
+
+      this.add(
+        'Supabase SDK',
+        'success',
+        'Клиент Supabase доступен'
+      );
+
+      try {
+        const { data, error } = await client.auth.getSession();
+
+        if (error) throw error;
+
+        if (data?.session) {
+          this.add(
+            'Авторизация',
+            'success',
+            'Активная сессия обнаружена'
+          );
+        } else {
+          this.add(
+            'Авторизация',
+            'warning',
+            'Активная сессия отсутствует. Это нормально до входа'
+          );
+        }
+      } catch (error) {
+        this.add(
+          'Авторизация',
+          'error',
+          error.message
+        );
+      }
+
+      try {
+        const { error } = await client
+          .from('profiles')
+          .select('*', { head: true, count: 'exact' })
+          .limit(0);
+
+        if (error) throw error;
+
+        this.add(
+          'Связь с базой',
+          'success',
+          'Supabase отвечает на запросы'
+        );
+      } catch (error) {
+        this.add(
+          'Связь с базой',
+          'error',
+          error.message
+        );
+      }
+    },
+
+    async checkTables() {
+      const client = P.backend?.client;
+
+      if (!client) {
+        this.add(
+          'Таблицы базы данных',
+          'error',
+          'Нет подключения к Supabase'
+        );
+        return;
+      }
+
+      let available = 0;
+      const missing = [];
+      const denied = [];
+
+      for (const table of this.requiredTables) {
+        try {
+          const { error } = await client
+            .from(table)
+            .select('*', { head: true, count: 'exact' })
+            .limit(0);
+
+          if (!error) {
+            available++;
+          } else {
+            const message = String(error.message || '').toLowerCase();
+
+            if (
+              message.includes('permission') ||
+              message.includes('policy') ||
+              message.includes('not allowed') ||
+              message.includes('rls')
+            ) {
+              denied.push(table);
+            } else {
+              missing.push(table);
+            }
+          }
+        } catch (error) {
+          missing.push(table);
+        }
+      }
+
+      this.add(
+        'Проверка таблиц',
+        missing.length || denied.length ? 'warning' : 'success',
+        `Доступно: ${available}/${this.requiredTables.length}`
+      );
+
+      if (missing.length) {
+        this.add(
+          'Отсутствующие или недоступные таблицы',
+          'error',
+          missing.join(', ')
+        );
+      }
+
+      if (denied.length) {
+        this.add(
+          'Проверка RLS',
+          'warning',
+          'Доступ ограничен для: ' + denied.join(', ') +
+          '. Это может быть следствием политик безопасности'
+        );
+      }
+    },
+
+    async checkStorage() {
+      const storage = P.backend?.client?.storage;
+
+      if (!storage) {
+        this.add(
+          'Supabase Storage',
+          'error',
+          'Storage SDK недоступен'
+        );
+        return;
+      }
+
+      try {
+        const { data, error } = await storage.listBuckets();
+
+        if (error) throw error;
+
+        const buckets = (data || []).map(bucket => bucket.name);
+
+        const required = [
+          'avatars',
+          'message-attachments'
+        ];
+
+        const missing = required.filter(
+          name => !buckets.includes(name)
+        );
+
+        if (missing.length) {
+          this.add(
+            'Storage',
+            'warning',
+            'Не найдены или не видны хранилища: ' +
+            missing.join(', ')
+          );
+        } else {
+          this.add(
+            'Storage',
+            'success',
+            'Оба необходимых хранилища доступны'
+          );
+        }
+      } catch (error) {
+        this.add(
+          'Storage',
+          'warning',
+          'Не удалось проверить хранилища: ' + error.message
+        );
+      }
+    },
+
+    checkIntegration() {
+      if (!P.integration) {
+        this.add(
+          'Интеграция',
+          'error',
+          'Модуль интеграции не найден'
+        );
+        return;
+      }
+
+      const errors = P.integration.errors || [];
+
+      if (errors.length) {
+        this.add(
+          'Ошибки интеграции',
+          'warning',
+          'Зафиксировано ошибок: ' + errors.length
+        );
+
+        errors.forEach(item => {
+          this.add(
+            'Ошибка: ' + item.module,
+            'warning',
+            item.message
+          );
+        });
+      } else {
+        this.add(
+          'Ошибки интеграции',
+          'success',
+          'Журнал интеграции пуст'
+        );
+      }
+    },
+
+    checkFrontend() {
+      const checks = [
+        ['Основной интерфейс', '#nexora-app'],
+        ['Основная область', '#main-panel, #main-content, [data-main-content]']
+      ];
+
+      for (const [name, selector] of checks) {
+        const found = document.querySelector(selector);
+
+        this.add(
+          name,
+          found ? 'success' : 'warning',
+          found ? 'Элемент найден' : 'Элемент не найден по ожидаемому селектору'
+        );
+      }
+
+      this.add(
+        'Этапы сборки',
+        P.stage34 && P.stage35 ? 'success' : 'warning',
+        `Stage 34: ${Boolean(P.stage34)}; Stage 35: ${Boolean(P.stage35)}`
+      );
+    },
+
+    async run() {
+      if (this.running) return this.results;
+
+      this.running = true;
+      this.completed = false;
+      this.results = [];
+      this.startedAt = new Date();
+
+      try {
+        await this.checkModules();
+        await this.checkBackend();
+        await this.checkTables();
+        await this.checkStorage();
+
+        this.checkIntegration();
+        this.checkFrontend();
+
+      } catch (error) {
+        this.add(
+          'Общая диагностика',
+          'error',
+          error.message
+        );
+      }
+
+      this.finishedAt = new Date();
+      this.completed = true;
+      this.running = false;
+
+      console.log(
+        'NEXORA FINAL AUDIT',
+        this.getSummary(),
+        this.results
+      );
+
+      this.render();
+
+      return this.results;
+    },
+
+    getSummary() {
+      const success = this.results.filter(
+        item => item.status === 'success'
+      ).length;
+
+      const warning = this.results.filter(
+        item => item.status === 'warning'
+      ).length;
+
+      const error = this.results.filter(
+        item => item.status === 'error'
+      ).length;
+
+      return {
+        success,
+        warning,
+        error,
+        total: this.results.length,
+        completed: this.completed
+      };
+    },
+
+    render() {
+      const output = document.querySelector('#nx-final-audit-results');
+
+      if (!output) return;
+
+      const summary = this.getSummary();
+
+      const statusLabels = {
+        success: 'ГОТОВО',
+        warning: 'ПРОВЕРИТЬ',
+        error: 'ОШИБКА'
+      };
+
+      output.innerHTML = `
+        <div class="nx-audit-summary">
+          <div class="nx-audit-summary-item">
+            <strong>${summary.success}</strong>
+            <span>Успешно</span>
+          </div>
+
+          <div class="nx-audit-summary-item">
+            <strong>${summary.warning}</strong>
+            <span>Предупреждения</span>
+          </div>
+
+          <div class="nx-audit-summary-item">
+            <strong>${summary.error}</strong>
+            <span>Ошибки</span>
+          </div>
+        </div>
+
+        <div class="nx-audit-records">
+          ${this.results.map(item => `
+            <article class="nx-audit-record ${item.status}">
+              <div class="nx-audit-record-heading">
+                <strong>${this.escape(item.name)}</strong>
+                <span>${statusLabels[item.status]}</span>
+              </div>
+
+              <p>${this.escape(item.details)}</p>
+            </article>
+          `).join('')}
+        </div>
+
+        <div class="nx-audit-time">
+          Проверка завершена:
+          ${this.finishedAt
+            ? this.finishedAt.toLocaleString('ru-RU')
+            : '—'}
+        </div>
+      `;
+    },
+
+    async openPage() {
+      const allowed = await P.adminSecurity.requireAdmin();
+
+      if (!allowed) {
+        await P.adminSecurity.openDenied();
+        return false;
+      }
+
+      const main = P.integration.getMain();
+
+      if (!main) {
+        console.error('NEXORA: main container not found');
+        return false;
+      }
+
+      main.innerHTML = `
+        <section class="nx-final-audit-page">
+          <header class="nx-final-audit-header">
+            <button type="button" data-final-audit-back>
+              ← Назад в админ-панель
+            </button>
+
+            <div class="nx-audit-eyebrow">
+              NEXORA SYSTEM CONTROL
+            </div>
+
+            <h2>Финальная диагностика</h2>
+
+            <p>
+              Проверка модулей, Supabase, таблиц и хранилищ
+            </p>
+          </header>
+
+          <div class="nx-audit-notice">
+            <strong>Важно</strong>
+            <p>
+              Диагностика не изменяет данные и не удаляет таблицы.
+              Предупреждения могут означать, что SQL-настройки
+              ещё не завершены.
+            </p>
+          </div>
+
+          <button type="button"
+            class="nx-audit-run"
+            data-final-audit-run>
+            ↻ Запустить диагностику
+          </button>
+
+          <div id="nx-final-audit-results">
+            <div class="nx-audit-placeholder">
+              Нажми «Запустить диагностику»
+            </div>
+          </div>
+        </section>`;
+
+      return true;
+    },
+
+    async copyReport() {
+      const report = {
+        project: 'NEXORA',
+        version: '35',
+        date: new Date().toISOString(),
+        summary: this.getSummary(),
+        results: this.results
+      };
+
+      const content = JSON.stringify(report, null, 2);
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content);
+        return true;
+      }
+
+      const area = document.createElement('textarea');
+      area.value = content;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+
+      document.body.appendChild(area);
+      area.select();
+
+      const copied = document.execCommand('copy');
+      area.remove();
+
+      return copied;
+    }
+  };
+
+  /* ---------------------------------------------------------
+     ADMIN PANEL BUTTON
+     --------------------------------------------------------- */
+
+  if (
+    P.adminPanel &&
+    typeof P.adminPanel.open === 'function' &&
+    !P.adminPanel.__stage35AuditButton
+  ) {
+    const originalOpen = P.adminPanel.open.bind(P.adminPanel);
+
+    P.adminPanel.open = async function (...args) {
+      const result = await originalOpen(...args);
+
+      const section = document.querySelector('.nx-admin-page');
+
+      if (
+        section &&
+        !section.querySelector('[data-open-final-audit]')
+      ) {
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.dataset.openFinalAudit = '1';
+        button.className = 'nx-final-audit-open';
+        button.textContent = '◈ Финальная диагностика NEXORA';
+
+        const header = section.querySelector('.nx-admin-header');
+
+        if (header) {
+          header.after(button);
+        } else {
+          section.appendChild(button);
+        }
+      }
+
+      return result;
+    };
+
+    P.adminPanel.__stage35AuditButton = true;
+  }
+
+  /* ---------------------------------------------------------
+     EVENT HANDLERS
+     --------------------------------------------------------- */
+
+  if (!document.documentElement.dataset.nxStage35Bound) {
+    document.documentElement.dataset.nxStage35Bound = '1';
+
+    document.addEventListener('click', event => {
+      const openButton = event.target.closest(
+        '[data-open-final-audit]'
+      );
+
+      if (openButton) {
+        event.preventDefault();
+        P.finalAudit.openPage();
+        return;
+      }
+
+      const runButton = event.target.closest(
+        '[data-final-audit-run]'
+      );
+
+      if (runButton) {
+        event.preventDefault();
+        runButton.disabled = true;
+        runButton.textContent = 'Проверяем...';
+
+        P.finalAudit.run().finally(() => {
+          runButton.disabled = false;
+          runButton.textContent = '↻ Повторить диагностику';
+        });
+
+        return;
+      }
+
+      const backButton = event.target.closest(
+        '[data-final-audit-back]'
+      );
+
+      if (backButton) {
+        event.preventDefault();
+        P.adminPanel.open();
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------
+     STYLES
+     --------------------------------------------------------- */
+
+  if (!document.querySelector('#nexora-stage35-styles')) {
+    const style = document.createElement('style');
+
+    style.id = 'nexora-stage35-styles';
+
+    style.textContent = `
+      .nx-final-audit-open {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        margin-top: 12px;
+        border: 1px solid rgba(166,106,232,.4);
+        border-radius: 11px;
+        color: #ead9ff;
+        background: #302044;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .nx-final-audit-page {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 100%;
+        padding: 18px;
+        overflow-y: auto;
+        color: #f0e7ff;
+        background: #100d18;
+      }
+
+      .nx-final-audit-header {
+        padding: 20px;
+        border: 1px solid rgba(166,106,232,.25);
+        border-radius: 15px;
+        background: linear-gradient(135deg,#302044,#171020);
+      }
+
+      .nx-final-audit-header > button {
+        padding: 9px 12px;
+        margin-bottom: 16px;
+        border: 1px solid #49345f;
+        border-radius: 8px;
+        color: #e2caff;
+        background: #211a2d;
+        cursor: pointer;
+      }
+
+      .nx-audit-eyebrow {
+        color: #b98aff;
+        font-size: 10px;
+        letter-spacing: 2px;
+      }
+
+      .nx-final-audit-header h2 {
+        margin: 9px 0;
+        font-size: 23px;
+      }
+
+      .nx-final-audit-header p {
+        color: #a99ab9;
+        font-size: 12px;
+      }
+
+      .nx-audit-notice {
+        padding: 14px;
+        margin: 14px 0;
+        border: 1px solid rgba(166,106,232,.2);
+        border-radius: 11px;
+        background: #211a2d;
+      }
+
+      .nx-audit-notice strong {
+        color: #d7baff;
+        font-size: 12px;
+      }
+
+      .nx-audit-notice p {
+        margin-bottom: 0;
+        color: #b7a5ca;
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .nx-audit-run {
+        width: 100%;
+        padding: 14px;
+        margin-bottom: 15px;
+        border: 0;
+        border-radius: 10px;
+        color: white;
+        background: #7545b2;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .nx-audit-run:disabled {
+        opacity: .6;
+        cursor: wait;
+      }
+
+      .nx-audit-summary {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .nx-audit-summary-item {
+        padding: 13px 5px;
+        border: 1px solid rgba(166,106,232,.15);
+        border-radius: 10px;
+        background: #1b1525;
+        text-align: center;
+      }
+
+      .nx-audit-summary-item strong {
+        display: block;
+        font-size: 22px;
+      }
+
+      .nx-audit-summary-item span {
+        color: #a99ab9;
+        font-size: 10px;
+      }
+
+      .nx-audit-record {
+        padding: 13px;
+        margin-bottom: 9px;
+        border: 1px solid rgba(166,106,232,.15);
+        border-radius: 10px;
+        background: #1b1525;
+      }
+
+      .nx-audit-record-heading {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .nx-audit-record-heading strong {
+        font-size: 12px;
+      }
+
+      .nx-audit-record-heading span {
+        font-size: 9px;
+        font-weight: 800;
+      }
+
+      .nx-audit-record.success .nx-audit-record-heading span {
+        color: #8de0b0;
+      }
+
+      .nx-audit-record.warning .nx-audit-record-heading span {
+        color: #f0ca7b;
+      }
+
+      .nx-audit-record.error .nx-audit-record-heading span {
+        color: #ff91a2;
+      }
+
+      .nx-audit-record p {
+        margin: 8px 0 0;
+        overflow-wrap: anywhere;
+        color: #a99ab9;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .nx-audit-placeholder {
+        padding: 22px;
+        border-radius: 10px;
+        color: #a99ab9;
+        background: #1b1525;
+        text-align: center;
+        font-size: 12px;
+      }
+
+      .nx-audit-time {
+        padding: 12px;
+        color: #82738f;
+        text-align: center;
+        font-size: 10px;
+      }
+
+      @media(max-width:480px) {
+        .nx-final-audit-page {
+          padding: 12px;
+        }
+
+        .nx-audit-summary-item strong {
+          font-size: 19px;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  P.stage35 = true;
+
+  console.log('NEXORA Stage 35 loaded — Final Audit');
+  console.log('Run P.finalAudit.run() to start diagnostics.');
+
+})();
+
 </script>
 </body>
 </html>

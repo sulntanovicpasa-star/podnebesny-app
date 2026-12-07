@@ -5,58 +5,62 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09080e">
-<title>ZYRION Messenger</title>
+<title>ZYRION — Messenger</title>
 <style>
-:root {
+:root{
     --bg:#09080e;
     --panel:#111018;
     --panel2:#171521;
     --panel3:#211c2c;
     --purple:#a66ae8;
-    --purple-light:#c9a4ff;
+    --purple2:#70449e;
+    --light:#d2aaff;
     --silver:#dedbe7;
     --muted:#898393;
-    --border:rgba(207,190,235,.13);
+    --border:rgba(207,190,235,.14);
     --success:#70d7a0;
     --danger:#e56b83;
-    --safe-bottom:env(safe-area-inset-bottom,0px);
+    --safe:env(safe-area-inset-bottom,0px);
 }
-* {
+*{
     box-sizing:border-box;
     margin:0;
     padding:0;
 }
-html,body {
+html,body{
     width:100%;
     height:100%;
     overflow:hidden;
 }
-body {
+body{
+    font-family:Inter,Arial,sans-serif;
     color:#f2eff8;
     background:
-        radial-gradient(ellipse at 15% 0%,rgba(116,65,167,.15),transparent 40%),
-        radial-gradient(ellipse at 90% 100%,rgba(72,58,112,.11),transparent 40%),
+        radial-gradient(ellipse at 12% 0%,rgba(116,65,167,.17),transparent 40%),
+        radial-gradient(ellipse at 95% 100%,rgba(72,58,112,.13),transparent 40%),
         var(--bg);
-    font-family:Inter,Arial,sans-serif;
 }
-button,input,textarea {
+button,input,textarea{
     font:inherit;
 }
-button {
+button{
     cursor:pointer;
 }
-button:focus-visible,input:focus-visible,textarea:focus-visible {
-    outline:2px solid var(--purple-light);
+button:focus-visible,input:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--light);
     outline-offset:2px;
 }
-#snowLayer {
+[hidden]{
+    display:none!important;
+}
+#snowLayer{
     position:fixed;
     inset:0;
     overflow:hidden;
     pointer-events:none;
-    z-index:30;
+    z-index:40;
 }
-.snowflake {
+.snowflake{
     position:absolute;
     top:-25px;
     color:#e7ddff;
@@ -64,12 +68,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     animation:snowfall linear infinite;
     text-shadow:0 0 8px rgba(193,157,255,.55);
 }
-@keyframes snowfall {
-    to {
+@keyframes snowfall{
+    to{
         transform:translate3d(35px,110vh,0) rotate(360deg);
     }
 }
-.app {
+.app{
     width:100%;
     height:100vh;
     height:100dvh;
@@ -77,79 +81,82 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     overflow:hidden;
     position:relative;
 }
-.sidebar {
-    width:78px;
-    min-width:78px;
+.sidebar{
+    width:76px;
+    min-width:76px;
     background:rgba(12,11,18,.97);
     border-right:1px solid var(--border);
     display:flex;
     flex-direction:column;
     align-items:center;
-    padding:18px 9px;
-    gap:18px;
-    z-index:5;
+    padding:15px 8px;
+    gap:15px;
+    z-index:10;
 }
-.brand-mark {
-    width:46px;
-    height:46px;
+.brand-mark{
+    width:47px;
+    height:47px;
     border-radius:15px;
     display:grid;
     place-items:center;
     background:linear-gradient(145deg,#292431,#111018);
     border:1px solid rgba(208,183,255,.35);
     color:#eee7fa;
-    font-size:25px;
+    font-size:26px;
     font-weight:900;
     text-shadow:0 0 14px var(--purple);
     box-shadow:0 0 24px rgba(166,106,232,.15);
 }
-.nav-list {
+.nav-list{
     display:flex;
     flex-direction:column;
-    gap:11px;
+    gap:7px;
     width:100%;
     align-items:center;
 }
-.nav-btn {
+.nav-btn{
     width:48px;
-    height:48px;
+    height:43px;
     border:1px solid transparent;
-    border-radius:15px;
+    border-radius:13px;
     background:transparent;
     color:#8f899c;
-    font-size:20px;
+    font-size:19px;
     transition:.2s;
 }
-.nav-btn:hover,.nav-btn.active {
+.nav-btn:hover,.nav-btn.active{
     color:#e6d6ff;
     background:rgba(166,106,232,.15);
     border-color:rgba(166,106,232,.25);
 }
-.sidebar-bottom {
+.sidebar-bottom{
     margin-top:auto;
+    color:#77717f;
+    font-size:9px;
+    letter-spacing:2px;
 }
-.workspace {
+.workspace{
     flex:1;
     min-width:0;
     min-height:0;
     display:flex;
     position:relative;
 }
-.chat-list {
-    width:340px;
-    min-width:290px;
+.chat-list{
+    width:330px;
+    min-width:285px;
     background:rgba(17,16,24,.97);
     border-right:1px solid var(--border);
     display:flex;
     flex-direction:column;
     min-height:0;
-    z-index:4;
+    z-index:5;
 }
-.list-header {
-    padding:22px 19px 15px;
+.list-header{
+    padding:21px 18px 14px;
 }
-.brand-title {
-    font-size:24px;
+.brand-title{
+    font-size:25px;
     font-weight:900;
     letter-spacing:3px;
     background:linear-gradient(110deg,#fff,#b7a4d5 60%,#8d70b2);
@@ -157,38 +164,38 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     background-clip:text;
     color:transparent;
 }
-.brand-subtitle {
+.brand-subtitle{
     margin-top:5px;
     color:var(--muted);
     font-size:10px;
     letter-spacing:2px;
     text-transform:uppercase;
 }
-.list-heading {
+.list-heading{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    margin-top:24px;
+    margin-top:22px;
     margin-bottom:13px;
 }
-.list-heading h2 {
+.list-heading h2{
     font-size:18px;
 }
-.new-chat {
+.new-chat{
     border:1px solid rgba(166,106,232,.35);
     background:rgba(166,106,232,.12);
     color:#d9bdff;
     border-radius:10px;
-    width:36px;
-    height:36px;
+    width:37px;
+    height:37px;
     font-size:22px;
 }
-.search-wrap {
-    padding:0 17px 14px;
+.search-wrap{
+    padding:0 16px 13px;
 }
-.search-box {
+.search-box,.page-search{
     width:100%;
-    height:43px;
+    height:44px;
     border:1px solid var(--border);
     background:#0c0b12;
     border-radius:12px;
@@ -196,18 +203,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     outline:none;
     padding:0 13px;
 }
-.search-box:focus {
+.search-box:focus,.page-search:focus{
     border-color:rgba(166,106,232,.6);
 }
-.search-box::placeholder {
+.search-box::placeholder,.page-search::placeholder{
     color:#77717f;
 }
-.chat-items {
+.chat-items{
     flex:1;
     overflow-y:auto;
     padding:0 9px 14px;
 }
-.chat-item {
+.chat-item{
     width:100%;
     display:flex;
     align-items:center;
@@ -221,17 +228,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     margin-bottom:4px;
     transition:.18s;
 }
-.chat-item:hover {
+.chat-item:hover{
     background:rgba(255,255,255,.035);
 }
-.chat-item.active {
+.chat-item.active{
     background:linear-gradient(110deg,rgba(166,106,232,.17),rgba(166,106,232,.055));
     border-color:rgba(166,106,232,.2);
 }
-.avatar {
-    width:47px;
-    height:47px;
-    min-width:47px;
+.avatar,.header-avatar{
+    width:46px;
+    height:46px;
+    min-width:46px;
     border-radius:15px;
     display:grid;
     place-items:center;
@@ -241,62 +248,58 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     font-weight:800;
     font-size:16px;
 }
-.chat-info {
+.chat-info{
     min-width:0;
     flex:1;
 }
-.chat-topline {
+.chat-topline,.chat-preview-row{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:5px;
 }
-.chat-name {
+.chat-name{
     font-size:13px;
     font-weight:700;
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
 }
-.chat-time {
+.chat-time{
     font-size:10px;
     color:#85808d;
     white-space:nowrap;
 }
-.chat-preview-row {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:5px;
+.chat-preview-row{
     margin-top:6px;
 }
-.chat-preview {
+.chat-preview{
     color:#918b9a;
     font-size:11px;
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
 }
-.empty-list {
+.empty-list{
     text-align:center;
-    padding:45px 20px;
+    padding:42px 18px;
     color:var(--muted);
 }
-.empty-list .symbol {
-    font-size:42px;
-    color:var(--purple-light);
+.empty-list .symbol{
+    font-size:40px;
+    color:var(--light);
     margin-bottom:13px;
 }
-.empty-list h3 {
+.empty-list h3{
     color:#e8e0f2;
     font-size:15px;
     margin-bottom:8px;
 }
-.empty-list p {
+.empty-list p{
     font-size:12px;
-    line-height:1.6;
+    line-height:1.7;
 }
-.chat-area {
+.chat-area{
     flex:1;
     min-width:0;
     min-height:0;
@@ -305,10 +308,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     position:relative;
     background:rgba(9,8,14,.48);
 }
-.chat-header {
-    height:76px;
-    min-height:76px;
-    padding:0 23px;
+.chat-header{
+    height:74px;
+    min-height:74px;
+    padding:0 22px;
     display:flex;
     align-items:center;
     gap:12px;
@@ -317,35 +320,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     backdrop-filter:blur(15px);
     z-index:2;
 }
-.header-avatar {
-    width:43px;
-    height:43px;
-    min-width:43px;
-    border-radius:14px;
-    display:grid;
-    place-items:center;
-    background:linear-gradient(145deg,#393044,#211c2c);
-    color:#e7d8ff;
-    font-weight:800;
-}
-.header-details {
+.header-details{
     min-width:0;
 }
-.header-name {
+.header-name{
     font-weight:800;
     font-size:14px;
 }
-.header-status {
+.header-status{
     color:var(--muted);
     font-size:11px;
     margin-top:4px;
 }
-.header-actions {
+.header-actions{
     margin-left:auto;
     display:flex;
     gap:8px;
 }
-.icon-btn {
+.icon-btn{
     width:38px;
     height:38px;
     border:1px solid var(--border);
@@ -354,10 +346,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     color:#c9bddb;
     font-size:16px;
 }
-.mobile-back {
+.mobile-back{
     display:none;
 }
-.messages {
+.messages{
     flex:1 1 auto;
     min-height:0;
     overflow-y:auto;
@@ -367,27 +359,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     gap:13px;
     overscroll-behavior:contain;
 }
-.messages::-webkit-scrollbar,.chat-items::-webkit-scrollbar,.page-content::-webkit-scrollbar {
-    width:5px;
-}
-.messages::-webkit-scrollbar-thumb,.chat-items::-webkit-scrollbar-thumb,.page-content::-webkit-scrollbar-thumb {
-    background:#373044;
-    border-radius:10px;
-}
-.day-divider {
-    text-align:center;
-    color:#77717f;
-    font-size:10px;
-    margin:4px 0 12px;
-}
-.message-row {
+.message-row{
     display:flex;
     width:100%;
 }
-.message-row.mine {
+.message-row.mine{
     justify-content:flex-end;
 }
-.bubble {
+.bubble{
     max-width:min(72%,520px);
     padding:11px 14px 8px;
     border:1px solid var(--border);
@@ -395,49 +374,48 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     border-radius:15px 15px 15px 4px;
     overflow-wrap:anywhere;
 }
-.mine .bubble {
+.mine .bubble{
     background:linear-gradient(140deg,#493064,#30213f);
     border-color:rgba(184,139,239,.28);
     border-radius:15px 15px 4px 15px;
 }
-.message-text {
+.message-text{
     font-size:13px;
     line-height:1.55;
     white-space:pre-wrap;
 }
-.message-meta {
+.message-meta{
     color:#aaa0b5;
     text-align:right;
     font-size:9px;
     margin-top:5px;
 }
-.empty-chat {
+.empty-chat{
     margin:auto;
     text-align:center;
     color:#8e8798;
-    max-width:300px;
+    max-width:320px;
     padding:20px;
 }
-.empty-chat .empty-symbol {
-    font-size:48px;
+.empty-chat .empty-symbol{
+    font-size:49px;
     margin-bottom:14px;
     color:#b48be8;
     text-shadow:0 0 25px rgba(166,106,232,.35);
 }
-.empty-chat h3 {
+.empty-chat h3{
     color:#e8e0f2;
-    margin-bottom:7px;
+    margin-bottom:8px;
 }
-.empty-chat p {
+.empty-chat p{
     font-size:12px;
-    line-height:1.7;
+    line-height:1.8;
 }
-/* Поле отправки */
-.composer {
+.composer{
     flex:0 0 auto;
     width:100%;
     min-height:70px;
-    padding:12px 22px calc(12px + var(--safe-bottom));
+    padding:12px 22px calc(12px + var(--safe));
     display:flex;
     align-items:flex-end;
     gap:10px;
@@ -446,20 +424,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     position:relative;
     z-index:8;
 }
-.composer[hidden] {
-    display:none !important;
+.composer[hidden]{
+    display:none!important;
 }
-.attach-btn {
+.attach-btn,.send-btn{
     width:43px;
     height:43px;
     flex:0 0 43px;
+    border-radius:13px;
+    font-size:19px;
+}
+.attach-btn{
     border:1px solid var(--border);
     background:#191722;
     color:#bca2df;
-    border-radius:13px;
-    font-size:20px;
 }
-.message-input {
+.send-btn{
+    border:1px solid rgba(196,154,255,.35);
+    background:linear-gradient(135deg,#9c64d5,#70449e);
+    color:white;
+}
+.message-input{
     flex:1;
     min-width:0;
     resize:none;
@@ -474,28 +459,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     font-size:13px;
     line-height:19px;
 }
-.message-input:focus {
+.message-input:focus{
     border-color:rgba(166,106,232,.5);
 }
-.message-input::placeholder {
+.message-input::placeholder{
     color:#77717f;
 }
-.send-btn {
-    height:43px;
-    min-width:48px;
-    flex:0 0 48px;
-    border:1px solid rgba(196,154,255,.35);
-    background:linear-gradient(135deg,#9c64d5,#70449e);
-    color:white;
-    border-radius:13px;
-    font-size:18px;
-}
-.send-btn:disabled {
-    opacity:.45;
-    cursor:not-allowed;
-}
-/* Страницы профиля, поиска и настроек */
-.page-view {
+.page-view{
     flex:1;
     min-width:0;
     min-height:0;
@@ -503,93 +473,92 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     flex-direction:column;
     background:rgba(9,8,14,.48);
 }
-.page-view[hidden] {
-    display:none !important;
+.page-view[hidden]{
+    display:none!important;
 }
-.page-header {
-    min-height:76px;
+.page-header{
+    min-height:74px;
     display:flex;
     align-items:center;
     padding:0 25px;
     border-bottom:1px solid var(--border);
     background:rgba(17,16,24,.85);
 }
-.page-header h2 {
+.page-header h2{
     font-size:18px;
 }
-.page-content {
+.page-content{
     width:100%;
-    max-width:850px;
+    max-width:900px;
     margin:0 auto;
-    padding:28px;
+    padding:27px;
     overflow-y:auto;
 }
-.profile-card {
+.profile-card{
     border:1px solid var(--border);
     background:linear-gradient(145deg,rgba(35,29,47,.95),rgba(17,16,24,.96));
     border-radius:20px;
-    padding:25px;
-    box-shadow:0 15px 40px rgba(0,0,0,.15);
+    padding:24px;
 }
-.profile-top {
+.profile-top{
     display:flex;
     align-items:center;
     gap:18px;
-    padding-bottom:22px;
+    padding-bottom:21px;
     border-bottom:1px solid var(--border);
 }
-.profile-avatar {
-    width:82px;
-    height:82px;
-    min-width:82px;
+.profile-avatar{
+    width:80px;
+    height:80px;
+    min-width:80px;
     display:grid;
     place-items:center;
-    border-radius:24px;
+    border-radius:23px;
     background:linear-gradient(145deg,#55416d,#211c2c);
     border:1px solid rgba(210,190,240,.35);
     color:#eee1ff;
     font-size:30px;
     font-weight:900;
 }
-.profile-name {
+.profile-name{
     font-size:22px;
     font-weight:800;
     overflow-wrap:anywhere;
 }
-.profile-handle {
-    color:var(--purple-light);
+.profile-handle{
+    color:var(--light);
     font-size:13px;
     margin-top:6px;
 }
-.profile-description {
+.profile-description{
     color:#b0a9ba;
     font-size:13px;
     line-height:1.7;
     margin-top:17px;
     overflow-wrap:anywhere;
 }
-.profile-section-title {
+.section-title{
     font-size:14px;
     margin:23px 0 13px;
 }
-.profile-fields {
+.profile-fields{
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:13px;
 }
-.field-group {
+.field-group{
     display:flex;
     flex-direction:column;
     gap:7px;
 }
-.field-group.full {
+.field-group.full{
     grid-column:1/-1;
 }
-.field-group label {
+.field-group label{
     color:#a59cad;
     font-size:11px;
 }
-.field-group input,.field-group textarea,.page-search {
+.field-group input,.field-group textarea{
     width:100%;
     border:1px solid var(--border);
     border-radius:11px;
@@ -599,97 +568,168 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     padding:12px;
     font-size:13px;
 }
-.field-group textarea {
+.field-group textarea{
     min-height:90px;
     resize:vertical;
 }
-.field-group input:focus,.field-group textarea:focus,.page-search:focus {
+.field-group input:focus,.field-group textarea:focus{
     border-color:rgba(166,106,232,.6);
 }
-.primary-btn,.secondary-btn {
+.primary-btn,.secondary-btn{
     border-radius:11px;
     padding:12px 17px;
     font-size:12px;
     font-weight:700;
 }
-.primary-btn {
+.primary-btn{
     background:linear-gradient(135deg,#9c64d5,#70449e);
     color:white;
     border:1px solid rgba(196,154,255,.35);
 }
-.secondary-btn {
+.secondary-btn{
     background:#211c2c;
     color:#d5c6e8;
     border:1px solid var(--border);
 }
-.profile-save-row {
+.save-row{
     display:flex;
     justify-content:flex-end;
     gap:9px;
     margin-top:17px;
 }
-.profile-note {
+.note{
     margin-top:17px;
     font-size:11px;
     line-height:1.6;
     color:var(--muted);
 }
-.page-search {
-    height:47px;
-    margin-bottom:18px;
-}
-.search-empty {
+.search-empty,.feature-empty{
     text-align:center;
-    padding:45px 20px;
+    padding:42px 20px;
     color:var(--muted);
     border:1px dashed rgba(190,155,230,.2);
     border-radius:15px;
 }
-.search-empty .symbol {
-    color:var(--purple-light);
-    font-size:37px;
+.search-empty .symbol,.feature-empty .symbol{
+    color:var(--light);
+    font-size:38px;
     margin-bottom:12px;
 }
-.search-empty h3 {
+.search-empty h3,.feature-empty h3{
     color:#e8e0f2;
     margin-bottom:8px;
     font-size:15px;
 }
-.search-empty p {
+.search-empty p,.feature-empty p{
     font-size:12px;
     line-height:1.7;
+    max-width:450px;
+    margin:auto;
 }
-.settings-list {
+.feature-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:13px;
+    margin-top:17px;
+}
+.feature-card{
+    padding:18px;
+    border:1px solid var(--border);
+    background:#15131e;
+    border-radius:15px;
+    min-height:115px;
+}
+.feature-icon{
+    font-size:23px;
+    color:var(--light);
+    margin-bottom:12px;
+}
+.feature-card h3{
+    font-size:13px;
+    margin-bottom:6px;
+}
+.feature-card p{
+    font-size:11px;
+    color:var(--muted);
+    line-height:1.6;
+}
+.settings-list{
     display:flex;
     flex-direction:column;
     gap:10px;
 }
-.setting-row {
+.setting-row{
     padding:17px;
     border:1px solid var(--border);
     background:#15131e;
     border-radius:13px;
 }
-.setting-row strong {
+.setting-row strong{
     font-size:13px;
 }
-.setting-row p {
+.setting-row p{
     color:var(--muted);
     font-size:11px;
     line-height:1.6;
     margin-top:6px;
 }
-.mobile-bottom {
+.setting-action{
+    margin-top:12px;
+}
+.setting-action button{
+    padding:9px 13px;
+    border:1px solid var(--border);
+    background:#211c2c;
+    color:#d9c8ee;
+    border-radius:9px;
+    font-size:11px;
+}
+.mobile-bottom{
     display:none;
 }
-.toast {
+.mobile-more-menu{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.7);
+    z-index:50;
+    align-items:flex-end;
+}
+.mobile-more-menu.show{
+    display:flex;
+}
+.more-panel{
+    width:100%;
+    background:#171521;
+    border-radius:20px 20px 0 0;
+    padding:22px 18px calc(20px + var(--safe));
+    border-top:1px solid var(--border);
+}
+.more-panel h3{
+    font-size:16px;
+    margin-bottom:15px;
+}
+.more-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+}
+.more-grid button{
+    padding:15px;
+    border:1px solid var(--border);
+    background:#211c2c;
+    border-radius:12px;
+    color:#e9dff5;
+    text-align:left;
+}
+.toast{
     position:fixed;
     bottom:25px;
     left:50%;
     transform:translate(-50%,20px);
     opacity:0;
     pointer-events:none;
-    z-index:70;
+    z-index:80;
     background:#24202e;
     border:1px solid rgba(190,155,230,.3);
     color:#eee4fa;
@@ -701,11 +741,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     max-width:90%;
     text-align:center;
 }
-.toast.show {
+.toast.show{
     opacity:1;
     transform:translate(-50%,0);
 }
-.modal-backdrop {
+.modal-backdrop{
     display:none;
     position:fixed;
     inset:0;
@@ -716,10 +756,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     justify-content:center;
     padding:18px;
 }
-.modal-backdrop.show {
+.modal-backdrop.show{
     display:flex;
 }
-.modal {
+.modal{
     width:min(390px,100%);
     background:#171521;
     border:1px solid rgba(190,155,230,.22);
@@ -727,17 +767,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     padding:22px;
     box-shadow:0 12px 40px rgba(0,0,0,.28);
 }
-.modal h3 {
+.modal h3{
     font-size:18px;
     margin-bottom:7px;
 }
-.modal p {
+.modal p{
     color:var(--muted);
     font-size:12px;
     line-height:1.6;
     margin-bottom:17px;
 }
-.modal input {
+.modal input{
     width:100%;
     height:44px;
     padding:0 13px;
@@ -748,80 +788,80 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
     outline:none;
     margin-bottom:12px;
 }
-.modal-actions {
+.modal-actions{
     display:flex;
     justify-content:flex-end;
     gap:9px;
 }
-.modal-actions button {
+.modal-actions button{
     border-radius:10px;
     padding:10px 15px;
     border:1px solid var(--border);
     background:#24202e;
     color:#ddd;
 }
-.modal-actions .primary {
+.modal-actions .primary{
     background:#8052ae;
     border-color:#a66ae8;
     color:white;
 }
-@media(max-width:850px) {
-    .chat-list {
+@media(max-width:850px){
+    .chat-list{
         width:300px;
-        min-width:270px;
+        min-width:265px;
     }
 }
-@media(max-width:650px) {
-    .sidebar {
+@media(max-width:650px){
+    .sidebar{
         display:none;
     }
-    .workspace {
+    .workspace{
         display:block;
         width:100%;
         height:100%;
     }
-    .chat-list {
+    .chat-list{
         position:absolute;
-        inset:0 0 65px 0;
+        inset:0 0 65px;
         width:100%;
         min-width:0;
         border:0;
     }
-    .chat-list.mobile-hidden {
+    .chat-list.mobile-hidden{
         display:none;
     }
-    .chat-area {
+    .chat-area{
         display:none;
         position:absolute;
-        inset:0 0 0 0;
+        inset:0;
         width:100%;
         height:100%;
     }
-    .chat-area.mobile-visible {
+    .chat-area.mobile-visible{
         display:flex;
     }
-    .page-view {
+    .page-view{
         display:none;
         position:absolute;
-        inset:0 0 65px 0;
+        inset:0 0 65px;
         width:100%;
         height:auto;
     }
-    .page-view.mobile-visible {
+    .page-view.mobile-visible{
         display:flex;
     }
-    .list-header {
-        padding:18px 17px 12px;
+    .list-header{
+        padding:17px 16px 12px;
     }
-    .list-heading {
-        margin-top:18px;
+    .list-heading{
+        margin-top:17px;
     }
-    .chat-header {
+    .chat-header{
         height:65px;
         min-height:65px;
         padding:0 10px;
     }
-    .mobile-back {
+    .mobile-back{
         display:block;
         width:35px;
         height:35px;
@@ -831,71 +871,74 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
         color:#d6b7fa;
         font-size:20px;
     }
-    .header-actions .icon-btn:first-child {
+    .header-actions .icon-btn{
         display:none;
     }
-    .messages {
+    .messages{
         padding:17px 12px;
     }
-    .bubble {
+    .bubble{
         max-width:86%;
     }
-    .composer {
+    .composer{
         min-height:65px;
-        padding:9px 9px calc(9px + var(--safe-bottom));
+        padding:9px 9px calc(9px + var(--safe));
         gap:7px;
     }
-    .attach-btn {
+    .attach-btn{
         display:none;
     }
-    .message-input {
+    .message-input{
         min-height:43px;
         font-size:16px;
     }
-    .send-btn {
-        min-width:46px;
+    .send-btn{
+        width:46px;
         flex-basis:46px;
     }
-    .page-header {
+    .page-header{
         min-height:65px;
         padding:0 17px;
     }
-    .page-content {
-        padding:17px 13px;
+    .page-content{
+        padding:16px 13px;
     }
-    .profile-card {
+    .profile-card{
         padding:17px;
     }
-    .profile-avatar {
+    .profile-avatar{
         width:67px;
         height:67px;
         min-width:67px;
         border-radius:20px;
     }
-    .profile-name {
+    .profile-name{
         font-size:19px;
     }
-    .profile-fields {
+    .profile-fields{
         grid-template-columns:1fr;
     }
-    .field-group.full {
+    .field-group.full{
         grid-column:auto;
     }
-    .mobile-bottom {
+    .feature-grid{
+        grid-template-columns:1fr;
+    }
+    .mobile-bottom{
         position:absolute;
         display:flex;
         left:0;
         right:0;
         bottom:0;
         height:65px;
-        padding-bottom:var(--safe-bottom);
+        padding-bottom:var(--safe);
         align-items:center;
         justify-content:space-around;
         background:rgba(15,13,22,.98);
         border-top:1px solid var(--border);
         z-index:12;
     }
-    .mobile-bottom button {
+    .mobile-bottom button{
         border:0;
         background:transparent;
         color:#8f899c;
@@ -906,15 +949,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
         gap:3px;
         min-width:55px;
     }
-    .mobile-bottom button.active {
+    .mobile-bottom button.active{
         color:#c69aff;
     }
-    .mobile-bottom small {
+    .mobile-bottom small{
         font-size:9px;
     }
 }
-@media(prefers-reduced-motion:reduce) {
-    *,*::before,*::after {
+@media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{
         animation-duration:.01ms!important;
         transition-duration:.01ms!important;
     }
@@ -929,13 +972,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
         <div class="brand-mark">Z</div>
         <nav class="nav-list">
             <button class="nav-btn active" data-section="chats" title="Чаты">✉</button>
+            <button class="nav-btn" data-section="contacts" title="Контакты">♧</button>
+            <button class="nav-btn" data-section="groups" title="Группы">♙</button>
+            <button class="nav-btn" data-section="channels" title="Каналы">▤</button>
+            <button class="nav-btn" data-section="favorites" title="Избранное">☆</button>
             <button class="nav-btn" data-section="search" title="Поиск пользователей">⌕</button>
-            <button class="nav-btn" data-section="profile" title="Мой профиль">♙</button>
+            <button class="nav-btn" data-section="profile" title="Мой профиль">◉</button>
             <button class="nav-btn" data-section="settings" title="Настройки">⚙</button>
         </nav>
-        <div class="sidebar-bottom">
-            <div class="brand-subtitle">ZYRION</div>
-        </div>
+        <div class="sidebar-bottom">ZYRION</div>
     </aside>
 
     <div class="workspace">
@@ -963,7 +1008,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
                     <div class="header-status" id="headerStatus">Твои сообщения</div>
                 </div>
                 <div class="header-actions">
-                    <button class="icon-btn" id="chatInfoBtn" title="Информация">ⓘ</button>
+                    <button class="icon-btn" id="chatProfileBtn" title="Профиль пользователя">ⓘ</button>
                 </div>
             </header>
 
@@ -971,7 +1016,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
                 <div class="empty-chat">
                     <div class="empty-symbol">✦</div>
                     <h3>Добро пожаловать в ZYRION</h3>
-                    <p>Здесь будут твои диалоги. Нажми «+», чтобы создать черновик нового диалога.</p>
+                    <p>Здесь будут твои диалоги. Нажми «+», чтобы создать локальный черновик.</p>
                 </div>
             </div>
 
@@ -983,9 +1028,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
         </main>
 
         <section class="page-view" id="profilePage" hidden>
-            <header class="page-header">
-                <h2>Мой профиль</h2>
-            </header>
+            <header class="page-header"><h2>Мой профиль</h2></header>
             <div class="page-content">
                 <div class="profile-card">
                     <div class="profile-top">
@@ -996,8 +1039,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
                         </div>
                     </div>
                     <div class="profile-description" id="profileBioPreview">Здесь пока нет описания профиля.</div>
-
-                    <h3 class="profile-section-title">Редактирование профиля</h3>
+                    <h3 class="section-title">Редактирование профиля</h3>
                     <div class="profile-fields">
                         <div class="field-group">
                             <label for="profileNameInput">Отображаемое имя</label>
@@ -1012,45 +1054,124 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
                             <textarea id="profileBioInput" maxlength="300" placeholder="Расскажи немного о себе..."></textarea>
                         </div>
                     </div>
-                    <div class="profile-save-row">
+                    <div class="save-row">
                         <button class="primary-btn" id="saveProfileBtn" type="button">Сохранить профиль</button>
                     </div>
-                    <p class="profile-note">Пока профиль хранится только в этом браузере. После подключения Supabase он будет связан с твоим аккаунтом.</p>
+                    <p class="note">На этом этапе профиль сохраняется в браузере. Подключение аккаунта будет на этапе 6 и далее.</p>
                 </div>
             </div>
         </section>
 
         <section class="page-view" id="searchPage" hidden>
-            <header class="page-header">
-                <h2>Поиск пользователей</h2>
-            </header>
+            <header class="page-header"><h2>Поиск пользователей</h2></header>
             <div class="page-content">
                 <input class="page-search" id="userSearchInput" placeholder="Найти пользователя по нику..." autocomplete="off">
                 <div class="search-empty">
                     <div class="symbol">⌕</div>
                     <h3>Поиск пользователей</h3>
-                    <p>Здесь будет поиск зарегистрированных пользователей ZYRION. Он заработает после подключения базы данных и регистрации аккаунтов.</p>
+                    <p>Здесь будет поиск зарегистрированных пользователей ZYRION. Реальный поиск подключим после настройки базы данных.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-view" id="contactsPage" hidden>
+            <header class="page-header"><h2>Контакты</h2></header>
+            <div class="page-content">
+                <div class="feature-empty">
+                    <div class="symbol">♧</div>
+                    <h3>Твои контакты</h3>
+                    <p>Здесь будут отображаться пользователи, которых ты добавишь в контакты.</p>
+                </div>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">⌕</div>
+                        <h3>Поиск людей</h3>
+                        <p>Поиск аккаунтов по уникальному никнейму.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">◉</div>
+                        <h3>Карточки профилей</h3>
+                        <p>Просмотр информации об участниках.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-view" id="groupsPage" hidden>
+            <header class="page-header"><h2>Группы</h2></header>
+            <div class="page-content">
+                <div class="feature-empty">
+                    <div class="symbol">♙</div>
+                    <h3>Группы</h3>
+                    <p>Здесь будут групповые чаты, участники, роли, права доступа и управление группами.</p>
+                </div>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">♙</div>
+                        <h3>Участники</h3>
+                        <p>Список участников и переход к их профилям.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚙</div>
+                        <h3>Управление</h3>
+                        <p>Настройки группы и права участников.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-view" id="channelsPage" hidden>
+            <header class="page-header"><h2>Каналы</h2></header>
+            <div class="page-content">
+                <div class="feature-empty">
+                    <div class="symbol">▤</div>
+                    <h3>Каналы</h3>
+                    <p>Здесь появятся каналы ZYRION с публикациями, подписчиками и настройками владельца.</p>
+                </div>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">▤</div>
+                        <h3>Публикации</h3>
+                        <p>Лента записей и обновлений каналов.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">♧</div>
+                        <h3>Подписчики</h3>
+                        <p>Управление подписками и аудиторией.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-view" id="favoritesPage" hidden>
+            <header class="page-header"><h2>Избранное</h2></header>
+            <div class="page-content">
+                <div id="favoritesContent" class="feature-empty">
+                    <div class="symbol">☆</div>
+                    <h3>Пока ничего не сохранено</h3>
+                    <p>Здесь будут храниться сообщения, которые ты решишь сохранить.</p>
                 </div>
             </div>
         </section>
 
         <section class="page-view" id="settingsPage" hidden>
-            <header class="page-header">
-                <h2>Настройки</h2>
-            </header>
+            <header class="page-header"><h2>Настройки</h2></header>
             <div class="page-content">
                 <div class="settings-list">
                     <div class="setting-row">
                         <strong>Внешний вид</strong>
-                        <p>Тёмная тема ZYRION с серебряными и фиолетовыми элементами.</p>
+                        <p>Тёмная тема с серебряными и фиолетовыми элементами.</p>
                     </div>
                     <div class="setting-row">
                         <strong>Снежинки</strong>
-                        <p>Декоративная анимация интерфейса включена.</p>
+                        <p>Декоративная анимация интерфейса.</p>
+                        <div class="setting-action">
+                            <button id="snowToggle" type="button">Выключить снежинки</button>
+                        </div>
                     </div>
                     <div class="setting-row">
                         <strong>Хранение данных</strong>
-                        <p>На этом этапе черновики диалогов и данные профиля сохраняются локально в браузере.</p>
+                        <p>Черновики, локальные сообщения и профиль сохраняются в браузере.</p>
                     </div>
                     <div class="setting-row">
                         <strong>Безопасность аккаунта</strong>
@@ -1058,7 +1179,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
                     </div>
                     <div class="setting-row">
                         <strong>ZYRION Messenger</strong>
-                        <p>Версия разработки: этап 3 из 30.</p>
+                        <p>Объединённая версия: этапы 1–5 из 30.</p>
                     </div>
                 </div>
             </div>
@@ -1067,10 +1188,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
 
     <nav class="mobile-bottom" id="mobileBottom">
         <button class="active" data-section="chats">✉<small>Чаты</small></button>
+        <button data-section="contacts">♧<small>Контакты</small></button>
         <button data-section="search">⌕<small>Поиск</small></button>
-        <button data-section="profile">♙<small>Профиль</small></button>
-        <button data-section="settings">⚙<small>Настройки</small></button>
+        <button id="mobileMoreBtn">•••<small>Ещё</small></button>
     </nav>
+</div>
+
+<div class="mobile-more-menu" id="mobileMoreMenu">
+    <div class="more-panel">
+        <h3>Дополнительные разделы</h3>
+        <div class="more-grid">
+            <button data-section="groups">♙ Группы</button>
+            <button data-section="channels">▤ Каналы</button>
+            <button data-section="favorites">☆ Избранное</button>
+            <button data-section="profile">◉ Мой профиль</button>
+            <button data-section="settings">⚙ Настройки</button>
+        </div>
+    </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1078,7 +1212,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
 <div class="modal-backdrop" id="newChatModal">
     <div class="modal">
         <h3>Новый диалог</h3>
-        <p>Введи ник пользователя. Пока создаётся только локальный черновик — настоящий поиск и отправка другому человеку появятся после подключения базы данных.</p>
+        <p>Введи ник пользователя. Пока создаётся локальный черновик, а не реальная переписка с зарегистрированным пользователем.</p>
         <input id="newChatUsername" maxlength="25" placeholder="@username" autocomplete="off">
         <div class="modal-actions">
             <button type="button" id="cancelNewChat">Отмена</button>
@@ -1090,16 +1224,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible {
 <script>
 "use strict";
 
-const ZYRION = {
-    storageKeys:{
-        chats:"zyrion_stage3_chats",
-        profile:"zyrion_stage3_profile"
+const ZYRION={
+    keys:{
+        chats:"zyrion_merged_chats",
+        profile:"zyrion_merged_profile",
+        favorites:"zyrion_merged_favorites",
+        settings:"zyrion_merged_settings"
     },
 
     state:{
-        activeSection:"chats",
+        section:"chats",
         activeChatId:null,
         chats:[],
+        favorites:[],
+        snowEnabled:true,
         profile:{
             name:"Новый пользователь",
             username:"username",
@@ -1107,144 +1245,174 @@ const ZYRION = {
         }
     },
 
-    elements:{},
+    el:{},
+    toastTimer:null,
 
     init(){
         this.cacheElements();
         this.loadData();
         this.bindEvents();
-        this.renderChatList();
+        this.renderChats();
         this.renderProfile();
         this.renderEmptyChat();
+        this.renderFavorites();
         this.createSnowflakes();
-        this.autoResizeInput();
+        this.resizeInput();
+        this.updateSnowButton();
     },
 
     cacheElements(){
         const ids=[
-            "chatList","chatItems","chatArea","headerAvatar",
-            "headerName","headerStatus","messages","messageForm",
-            "messageInput","chatSearch","toast","newChatBtn",
-            "newChatModal","newChatUsername","cancelNewChat",
-            "createNewChat","backBtn","chatInfoBtn","attachBtn",
-            "profilePage","searchPage","settingsPage",
-            "profileAvatarPreview","profileNamePreview",
-            "profileHandlePreview","profileBioPreview",
-            "profileNameInput","profileUsernameInput",
-            "profileBioInput","saveProfileBtn","userSearchInput"
+            "chatList","chatItems","chatArea","headerAvatar","headerName",
+            "headerStatus","messages","messageForm","messageInput","chatSearch",
+            "toast","newChatBtn","newChatModal","newChatUsername",
+            "cancelNewChat","createNewChat","backBtn","chatProfileBtn",
+            "attachBtn","profilePage","searchPage","settingsPage",
+            "contactsPage","groupsPage","channelsPage","favoritesPage",
+            "profileAvatarPreview","profileNamePreview","profileHandlePreview",
+            "profileBioPreview","profileNameInput","profileUsernameInput",
+            "profileBioInput","saveProfileBtn","userSearchInput",
+            "mobileMoreBtn","mobileMoreMenu","favoritesContent","snowToggle"
         ];
         ids.forEach(id=>{
-            this.elements[id]=document.getElementById(id);
+            this.el[id]=document.getElementById(id);
         });
     },
 
     loadData(){
         try{
-            const savedChats=localStorage.getItem(this.storageKeys.chats);
-            const savedProfile=localStorage.getItem(this.storageKeys.profile);
+            const chats=JSON.parse(localStorage.getItem(this.keys.chats)||"[]");
+            const profile=JSON.parse(localStorage.getItem(this.keys.profile)||"null");
+            const favorites=JSON.parse(localStorage.getItem(this.keys.favorites)||"[]");
+            const settings=JSON.parse(localStorage.getItem(this.keys.settings)||"null");
 
-            if(savedChats){
-                const parsed=JSON.parse(savedChats);
-                if(Array.isArray(parsed)){
-                    this.state.chats=parsed.filter(chat=>
-                        chat &&
-                        typeof chat.id==="string" &&
-                        typeof chat.username==="string" &&
-                        Array.isArray(chat.messages)
-                    );
-                }
+            if(Array.isArray(chats)){
+                this.state.chats=chats.filter(chat=>
+                    chat &&
+                    typeof chat.id==="string" &&
+                    typeof chat.username==="string" &&
+                    Array.isArray(chat.messages)
+                );
             }
 
-            if(savedProfile){
-                const parsedProfile=JSON.parse(savedProfile);
-                if(parsedProfile && typeof parsedProfile==="object"){
-                    this.state.profile={
-                        ...this.state.profile,
-                        ...parsedProfile
-                    };
-                }
+            if(profile && typeof profile==="object"){
+                this.state.profile={
+                    ...this.state.profile,
+                    ...profile
+                };
+            }
+
+            if(Array.isArray(favorites)){
+                this.state.favorites=favorites;
+            }
+
+            if(settings && typeof settings==="object"){
+                this.state.snowEnabled=settings.snowEnabled!==false;
             }
         }catch(error){
-            console.warn("ZYRION: не удалось прочитать локальные данные.",error);
+            console.warn("ZYRION: ошибка чтения локальных данных",error);
             this.state.chats=[];
+            this.state.favorites=[];
         }
     },
 
     saveChats(){
         try{
-            localStorage.setItem(
-                this.storageKeys.chats,
-                JSON.stringify(this.state.chats)
-            );
+            localStorage.setItem(this.keys.chats,JSON.stringify(this.state.chats));
         }catch(error){
-            this.showToast("Не удалось сохранить черновики в браузере.");
+            this.toast("Не удалось сохранить сообщения в браузере.");
         }
     },
 
     saveProfileData(){
         try{
-            localStorage.setItem(
-                this.storageKeys.profile,
-                JSON.stringify(this.state.profile)
-            );
+            localStorage.setItem(this.keys.profile,JSON.stringify(this.state.profile));
         }catch(error){
-            this.showToast("Не удалось сохранить профиль.");
+            this.toast("Не удалось сохранить профиль.");
+        }
+    },
+
+    saveFavorites(){
+        try{
+            localStorage.setItem(this.keys.favorites,JSON.stringify(this.state.favorites));
+        }catch(error){
+            this.toast("Не удалось сохранить избранное.");
+        }
+    },
+
+    saveSettings(){
+        try{
+            localStorage.setItem(this.keys.settings,JSON.stringify({
+                snowEnabled:this.state.snowEnabled
+            }));
+        }catch(error){
+            this.toast("Не удалось сохранить настройки.");
         }
     },
 
     bindEvents(){
-        this.elements.messageForm.addEventListener("submit",event=>{
+        this.el.messageForm.addEventListener("submit",event=>{
             event.preventDefault();
             this.sendMessage();
         });
 
-        this.elements.chatSearch.addEventListener("input",()=>{
-            this.renderChatList();
+        this.el.chatSearch.addEventListener("input",()=>{
+            this.renderChats();
         });
 
-        this.elements.newChatBtn.addEventListener("click",()=>{
+        this.el.newChatBtn.addEventListener("click",()=>{
             this.openNewChatModal();
         });
 
-        this.elements.cancelNewChat.addEventListener("click",()=>{
+        this.el.cancelNewChat.addEventListener("click",()=>{
             this.closeNewChatModal();
         });
 
-        this.elements.createNewChat.addEventListener("click",()=>{
+        this.el.createNewChat.addEventListener("click",()=>{
             this.createChat();
         });
 
-        this.elements.newChatUsername.addEventListener("keydown",event=>{
+        this.el.newChatUsername.addEventListener("keydown",event=>{
             if(event.key==="Enter"){
                 event.preventDefault();
                 this.createChat();
             }
         });
 
-        this.elements.backBtn.addEventListener("click",()=>{
-            this.showMobileList();
+        this.el.backBtn.addEventListener("click",()=>{
+            this.mobileBack();
         });
 
-        this.elements.chatInfoBtn.addEventListener("click",()=>{
-            const chat=this.getActiveChat();
-            if(chat){
-                this.showToast("Черновик диалога: "+chat.username);
-            }
+        this.el.chatProfileBtn.addEventListener("click",()=>{
+            this.openCurrentProfile();
         });
 
-        this.elements.attachBtn.addEventListener("click",()=>{
-            this.showToast("Вложения будут добавлены на этапе 14.");
+        this.el.attachBtn.addEventListener("click",()=>{
+            this.toast("Вложения будут добавлены на этапе 14.");
         });
 
-        this.elements.saveProfileBtn.addEventListener("click",()=>{
+        this.el.saveProfileBtn.addEventListener("click",()=>{
             this.saveProfile();
         });
 
-        this.elements.userSearchInput.addEventListener("input",()=>{
-            const value=this.elements.userSearchInput.value.trim();
-            if(value){
-                this.showToast("Реальный поиск появится после подключения базы данных.");
+        this.el.userSearchInput.addEventListener("input",()=>{
+            if(this.el.userSearchInput.value.trim()){
+                this.toast("Поиск зарегистрированных пользователей появится после подключения базы данных.");
             }
+        });
+
+        this.el.mobileMoreBtn.addEventListener("click",()=>{
+            this.el.mobileMoreMenu.classList.add("show");
+        });
+
+        this.el.mobileMoreMenu.addEventListener("click",event=>{
+            if(event.target===this.el.mobileMoreMenu){
+                this.el.mobileMoreMenu.classList.remove("show");
+            }
+        });
+
+        this.el.snowToggle.addEventListener("click",()=>{
+            this.toggleSnow();
         });
 
         document.querySelectorAll("[data-section]").forEach(button=>{
@@ -1253,8 +1421,8 @@ const ZYRION = {
             });
         });
 
-        this.elements.newChatModal.addEventListener("click",event=>{
-            if(event.target===this.elements.newChatModal){
+        this.el.newChatModal.addEventListener("click",event=>{
+            if(event.target===this.el.newChatModal){
                 this.closeNewChatModal();
             }
         });
@@ -1262,24 +1430,12 @@ const ZYRION = {
         document.addEventListener("keydown",event=>{
             if(event.key==="Escape"){
                 this.closeNewChatModal();
+                this.el.mobileMoreMenu.classList.remove("show");
             }
         });
     },
 
-    getActiveChat(){
-        return this.state.chats.find(chat=>
-            chat.id===this.state.activeChatId
-        ) || null;
-    },
-
-    getCurrentTime(){
-        return new Date().toLocaleTimeString("ru-RU",{
-            hour:"2-digit",
-            minute:"2-digit"
-        });
-    },
-
-    escapeHTML(value){
+    escape(value){
         return String(value).replace(/[&<>"']/g,char=>({
             "&":"&amp;",
             "<":"&lt;",
@@ -1289,97 +1445,109 @@ const ZYRION = {
         })[char]);
     },
 
-    renderChatList(){
-        const container=this.elements.chatItems;
-        const query=this.elements.chatSearch.value.trim().toLowerCase();
+    getTime(){
+        return new Date().toLocaleTimeString("ru-RU",{
+            hour:"2-digit",
+            minute:"2-digit"
+        });
+    },
+
+    getActiveChat(){
+        return this.state.chats.find(chat=>
+            chat.id===this.state.activeChatId
+        )||null;
+    },
+
+    getLastMessage(chat){
+        if(!chat.messages.length){
+            return "Новый диалог";
+        }
+        return chat.messages[chat.messages.length-1].text;
+    },
+
+    renderChats(){
+        const query=this.el.chatSearch.value.trim().toLowerCase();
 
         const filtered=this.state.chats.filter(chat=>{
-            return chat.username.toLowerCase().includes(query) ||
-                String(chat.name || "").toLowerCase().includes(query) ||
+            return chat.username.toLowerCase().includes(query)||
+                String(chat.name||"").toLowerCase().includes(query)||
                 this.getLastMessage(chat).toLowerCase().includes(query);
         });
 
         if(!filtered.length){
-            container.innerHTML=`
+            this.el.chatItems.innerHTML=`
                 <div class="empty-list">
                     <div class="symbol">✦</div>
-                    <h3>${query ? "Ничего не найдено" : "Пока нет диалогов"}</h3>
+                    <h3>${query?"Ничего не найдено":"Пока нет диалогов"}</h3>
                     <p>${query
-                        ? "Измени поисковый запрос."
-                        : "Здесь появятся твои переписки. Нажми плюс, чтобы создать черновик диалога."}</p>
+                        ?"Измени поисковый запрос."
+                        :"Здесь появятся твои переписки. Нажми плюс, чтобы создать локальный черновик."}</p>
                 </div>`;
             return;
         }
 
-        container.innerHTML=filtered.map(chat=>{
-            const lastMessage=this.escapeHTML(this.getLastMessage(chat));
-            const active=chat.id===this.state.activeChatId;
-            const label=chat.name || chat.username;
-
+        this.el.chatItems.innerHTML=filtered.map(chat=>{
+            const title=chat.name||chat.username;
             return `
-                <button class="chat-item ${active ? "active" : ""}"
-                    data-chat-id="${this.escapeHTML(chat.id)}">
-                    <div class="avatar">${this.escapeHTML(
-                        label.substring(0,1).toUpperCase()
-                    )}</div>
+                <button class="chat-item ${chat.id===this.state.activeChatId?"active":""}" data-chat-id="${this.escape(chat.id)}">
+                    <div class="avatar">${this.escape(title.substring(0,1).toUpperCase())}</div>
                     <div class="chat-info">
                         <div class="chat-topline">
-                            <span class="chat-name">${this.escapeHTML(label)}</span>
-                            <span class="chat-time">${this.escapeHTML(chat.time || "")}</span>
+                            <span class="chat-name">${this.escape(title)}</span>
+                            <span class="chat-time">${this.escape(chat.time||"")}</span>
                         </div>
                         <div class="chat-preview-row">
-                            <span class="chat-preview">${lastMessage || "Новый диалог"}</span>
+                            <span class="chat-preview">${this.escape(this.getLastMessage(chat))}</span>
                         </div>
                     </div>
                 </button>`;
         }).join("");
 
-        container.querySelectorAll("[data-chat-id]").forEach(button=>{
+        this.el.chatItems.querySelectorAll("[data-chat-id]").forEach(button=>{
             button.addEventListener("click",()=>{
                 this.openChat(button.dataset.chatId);
             });
         });
     },
 
-    getLastMessage(chat){
-        if(!chat.messages.length) return "Новый диалог";
-        return chat.messages[chat.messages.length-1].text;
-    },
-
     renderEmptyChat(){
-        this.elements.headerAvatar.textContent="Z";
-        this.elements.headerName.textContent="ZYRION";
-        this.elements.headerStatus.textContent="Твои сообщения";
-        this.elements.messageForm.hidden=true;
+        this.el.headerAvatar.textContent="Z";
+        this.el.headerName.textContent="ZYRION";
+        this.el.headerStatus.textContent="Твои сообщения";
+        this.el.messageForm.hidden=true;
 
-        this.elements.messages.innerHTML=`
+        this.el.messages.innerHTML=`
             <div class="empty-chat">
                 <div class="empty-symbol">✦</div>
                 <h3>Добро пожаловать в ZYRION</h3>
-                <p>Здесь будут твои диалоги. Нажми «+», чтобы создать черновик нового диалога.</p>
+                <p>Здесь будут твои диалоги. Нажми «+», чтобы создать локальный черновик.</p>
             </div>`;
     },
 
     openChat(chatId){
         const chat=this.state.chats.find(item=>item.id===chatId);
-        if(!chat) return;
+        if(!chat)return;
 
         this.state.activeChatId=chatId;
-        this.elements.headerAvatar.textContent=
-            (chat.name || chat.username).substring(0,1).toUpperCase();
-        this.elements.headerName.textContent=chat.name || chat.username;
-        this.elements.headerStatus.textContent="Локальный черновик";
-        this.elements.headerStatus.style.color="var(--muted)";
-        this.elements.messageForm.hidden=false;
+        const title=chat.name||chat.username;
+
+        this.el.headerAvatar.textContent=title.substring(0,1).toUpperCase();
+        this.el.headerName.textContent=title;
+        this.el.headerStatus.textContent="Локальный черновик";
+        this.el.messageForm.hidden=false;
 
         this.renderMessages();
-        this.renderChatList();
-        this.showMobileChat();
+        this.renderChats();
+
+        if(window.innerWidth<=650){
+            this.el.chatList.classList.add("mobile-hidden");
+            this.hidePages();
+            this.el.chatArea.classList.add("mobile-visible");
+        }
     },
 
     renderMessages(){
         const chat=this.getActiveChat();
-        const container=this.elements.messages;
 
         if(!chat){
             this.renderEmptyChat();
@@ -1387,78 +1555,84 @@ const ZYRION = {
         }
 
         if(!chat.messages.length){
-            container.innerHTML=`
+            this.el.messages.innerHTML=`
                 <div class="empty-chat">
                     <div class="empty-symbol">✦</div>
                     <h3>Начало диалога</h3>
-                    <p>Это локальный черновик переписки с ${this.escapeHTML(chat.username)}. Пока сообщения видны только в этом браузере.</p>
+                    <p>Это локальный черновик переписки с ${this.escape(chat.username)}. Пока сообщения доступны только в этом браузере.</p>
                 </div>`;
             return;
         }
 
-        container.innerHTML=`
-            <div class="day-divider">ИСТОРИЯ ЭТОГО БРАУЗЕРА</div>
-            ${chat.messages.map(message=>`
-                <div class="message-row ${message.mine ? "mine" : ""}">
+        this.el.messages.innerHTML=`
+            <div style="text-align:center;color:#77717f;font-size:10px;margin:4px 0 12px">ЛОКАЛЬНАЯ ИСТОРИЯ</div>
+            ${chat.messages.map((message,index)=>`
+                <div class="message-row ${message.mine?"mine":""}">
                     <div class="bubble">
-                        <div class="message-text">${this.escapeHTML(message.text)}</div>
+                        <div class="message-text">${this.escape(message.text)}</div>
                         <div class="message-meta">
-                            ${this.escapeHTML(message.time)}
-                            ${message.mine ? " ✓" : ""}
+                            ${this.escape(message.time)}
+                            ${message.mine?" ✓":""}
+                            <button type="button" data-favorite-index="${index}" title="Сохранить в избранное" style="border:0;background:transparent;color:#d2aaff;margin-left:7px">☆</button>
                         </div>
                     </div>
                 </div>
             `).join("")}`;
 
-        container.scrollTop=container.scrollHeight;
+        this.el.messages.querySelectorAll("[data-favorite-index]").forEach(button=>{
+            button.addEventListener("click",()=>{
+                this.addFavorite(chat,Number(button.dataset.favoriteIndex));
+            });
+        });
+
+        this.el.messages.scrollTop=this.el.messages.scrollHeight;
     },
 
     sendMessage(){
-        const input=this.elements.messageInput;
-        const text=input.value.trim();
-
-        if(!text) return;
-
+        const text=this.el.messageInput.value.trim();
         const chat=this.getActiveChat();
+
+        if(!text)return;
+
         if(!chat){
-            this.showToast("Сначала создай диалог.");
+            this.toast("Сначала открой диалог.");
             return;
         }
 
         chat.messages.push({
             text,
             mine:true,
-            time:this.getCurrentTime()
+            time:this.getTime()
         });
 
-        chat.time=this.getCurrentTime();
-        input.value="";
-        input.style.height="43px";
+        chat.time=this.getTime();
+        this.el.messageInput.value="";
+        this.el.messageInput.style.height="43px";
 
         this.saveChats();
         this.renderMessages();
-        this.renderChatList();
-        input.focus();
+        this.renderChats();
+        this.el.messageInput.focus();
     },
 
     openNewChatModal(){
-        this.elements.newChatModal.classList.add("show");
-        this.elements.newChatUsername.value="";
+        this.el.newChatModal.classList.add("show");
+        this.el.newChatUsername.value="";
         setTimeout(()=>{
-            this.elements.newChatUsername.focus();
+            this.el.newChatUsername.focus();
         },50);
     },
 
     closeNewChatModal(){
-        this.elements.newChatModal.classList.remove("show");
+        this.el.newChatModal.classList.remove("show");
     },
 
     createChat(){
-        let username=this.elements.newChatUsername.value.trim();
-        username=username.replace(/^@/,"").toLowerCase();
+        const username=this.el.newChatUsername.value.trim()
+            .replace(/^@/,"").toLowerCase();
 
         if(!/^[a-z0-9_]{3,24}$/.test(username)){
-            this.showToast("Введи ник из 3–24 латинских букв, цифр или знака подчёркивания.");
+            this.toast("Ник должен содержать 3–24 латинских символа, цифры или подчёркивание.");
             return;
         }
 
@@ -1473,170 +1647,252 @@ const ZYRION = {
         }
 
         const chat={
-            id:"draft_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+            id:"draft_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),
             name:"@"+username,
             username:"@"+username,
-            time:this.getCurrentTime(),
+            time:this.getTime(),
             messages:[]
         };
 
         this.state.chats.unshift(chat);
         this.state.activeChatId=chat.id;
+
         this.saveChats();
         this.closeNewChatModal();
-        this.renderChatList();
+        this.renderChats();
         this.openChat(chat.id);
 
-        this.showToast("Локальный черновик создан. Это ещё не реальный пользовательский чат.");
+        this.toast("Создан локальный черновик. Это ещё не реальный пользовательский чат.");
     },
 
-    showMobileChat(){
-        if(window.innerWidth<=650){
-            this.elements.chatList.classList.add("mobile-hidden");
-            this.hideAllPages();
-            this.elements.chatArea.classList.add("mobile-visible");
+    openCurrentProfile(){
+        const chat=this.getActiveChat();
+
+        if(!chat){
+            this.toast("Сначала открой диалог.");
+            return;
         }
+
+        this.toast("Профили других пользователей появятся после подключения поиска аккаунтов.");
     },
 
-    showMobileList(){
-        this.elements.chatList.classList.remove("mobile-hidden");
-        this.elements.chatArea.classList.remove("mobile-visible");
-        this.hideAllPages();
+    renderProfile(){
+        const profile=this.state.profile;
+        const initial=(profile.name||"Z").substring(0,1).toUpperCase();
+
+        this.el.profileAvatarPreview.textContent=initial;
+        this.el.profileNamePreview.textContent=profile.name||"Новый пользователь";
+        this.el.profileHandlePreview.textContent="@"+(profile.username||"username");
+        this.el.profileBioPreview.textContent=profile.bio||"Здесь пока нет описания профиля.";
+
+        this.el.profileNameInput.value=profile.name||"";
+        this.el.profileUsernameInput.value=profile.username||"";
+        this.el.profileBioInput.value=profile.bio||"";
     },
 
-    hideAllPages(){
-        ["profilePage","searchPage","settingsPage"].forEach(id=>{
-            this.elements[id].classList.remove("mobile-visible");
-            this.elements[id].hidden=true;
+    saveProfile(){
+        const name=this.el.profileNameInput.value.trim();
+        const username=this.el.profileUsernameInput.value.trim().replace(/^@/,"");
+        const bio=this.el.profileBioInput.value.trim();
+
+        if(name.length<2){
+            this.toast("Имя должно содержать хотя бы 2 символа.");
+            return;
+        }
+
+        if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){
+            this.toast("Ник: 3–24 латинских символа, цифры или подчёркивание.");
+            return;
+        }
+
+        this.state.profile={name,username,bio};
+        this.saveProfileData();
+        this.renderProfile();
+        this.toast("Профиль сохранён в этом браузере.");
+    },
+
+    addFavorite(chat,index){
+        const message=chat.messages[index];
+        if(!message)return;
+
+        const exists=this.state.favorites.some(item=>
+            item.chatId===chat.id&&item.messageTime===message.time&&item.text===message.text
+        );
+
+        if(exists){
+            this.toast("Это сообщение уже в избранном.");
+            return;
+        }
+
+        this.state.favorites.unshift({
+            chatId:chat.id,
+            chatName:chat.name||chat.username,
+            messageTime:message.time,
+            text:message.text
+        });
+
+        this.saveFavorites();
+        this.renderFavorites();
+        this.toast("Сообщение добавлено в избранное.");
+    },
+
+    renderFavorites(){
+        if(!this.state.favorites.length){
+            this.el.favoritesContent.innerHTML=`
+                <div class="symbol">☆</div>
+                <h3>Пока ничего не сохранено</h3>
+                <p>Нажимай на звёздочку рядом с локальным сообщением, чтобы сохранить его здесь.</p>`;
+            return;
+        }
+
+        this.el.favoritesContent.className="";
+        this.el.favoritesContent.innerHTML=this.state.favorites.map((item,index)=>`
+            <div class="feature-card" style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;gap:12px">
+                    <strong style="font-size:12px">${this.escape(item.chatName)}</strong>
+                    <button type="button" data-remove-favorite="${index}" style="border:0;background:transparent;color:#d2aaff">Удалить</button>
+                </div>
+                <p style="font-size:13px;color:#dedbe7;margin-top:12px;line-height:1.6">${this.escape(item.text)}</p>
+                <div style="font-size:10px;color:#898393;margin-top:10px">${this.escape(item.messageTime)}</div>
+            </div>
+        `).join("");
+
+        this.el.favoritesContent.querySelectorAll("[data-remove-favorite]").forEach(button=>{
+            button.addEventListener("click",()=>{
+                this.state.favorites.splice(Number(button.dataset.removeFavorite),1);
+                this.saveFavorites();
+                this.renderFavorites();
+            });
+        });
+    },
+
+    hidePages(){
+        [
+            "profilePage","searchPage","settingsPage","contactsPage",
+            "groupsPage","channelsPage","favoritesPage"
+        ].forEach(id=>{
+            this.el[id].hidden=true;
+            this.el[id].classList.remove("mobile-visible");
         });
     },
 
     showSection(section){
-        this.state.activeSection=section;
+        this.state.section=section;
+        this.el.mobileMoreMenu.classList.remove("show");
 
         document.querySelectorAll("[data-section]").forEach(button=>{
-            button.classList.toggle(
-                "active",
-                button.dataset.section===section
-            );
+            button.classList.toggle("active",button.dataset.section===section);
         });
 
-        this.hideAllPages();
-        this.elements.chatArea.classList.remove("mobile-visible");
-        this.elements.chatList.classList.remove("mobile-hidden");
+        this.hidePages();
+        this.el.chatArea.classList.remove("mobile-visible");
+        this.el.chatList.classList.remove("mobile-hidden");
 
         if(section==="chats"){
-            if(window.innerWidth<=650){
-                this.elements.chatList.classList.remove("mobile-hidden");
-            }else{
-                this.elements.chatArea.style.display="flex";
-            }
-            this.renderChatList();
+            this.renderChats();
             return;
         }
-
-        this.elements.chatList.classList.add("mobile-hidden");
 
         const pages={
             profile:"profilePage",
             search:"searchPage",
-            settings:"settingsPage"
+            settings:"settingsPage",
+            contacts:"contactsPage",
+            groups:"groupsPage",
+            channels:"channelsPage",
+            favorites:"favoritesPage"
         };
 
         const pageId=pages[section];
-        if(!pageId) return;
+        if(!pageId)return;
 
-        const page=this.elements[pageId];
-        page.hidden=false;
+        this.el.chatList.classList.add("mobile-hidden");
+        this.el[pageId].hidden=false;
 
         if(window.innerWidth<=650){
-            page.classList.add("mobile-visible");
+            this.el[pageId].classList.add("mobile-visible");
         }
 
         if(section==="profile"){
             this.renderProfile();
         }
-    },
 
-    renderProfile(){
-        const profile=this.state.profile;
-        const initial=(profile.name || "Z").substring(0,1).toUpperCase();
-
-        this.elements.profileAvatarPreview.textContent=initial;
-        this.elements.profileNamePreview.textContent=profile.name || "Новый пользователь";
-        this.elements.profileHandlePreview.textContent="@"+(profile.username || "username");
-        this.elements.profileBioPreview.textContent=
-            profile.bio || "Здесь пока нет описания профиля.";
-
-        this.elements.profileNameInput.value=profile.name || "";
-        this.elements.profileUsernameInput.value=profile.username || "";
-        this.elements.profileBioInput.value=profile.bio || "";
-    },
-
-    saveProfile(){
-        const name=this.elements.profileNameInput.value.trim();
-        const username=this.elements.profileUsernameInput.value.trim().replace(/^@/,"");
-        const bio=this.elements.profileBioInput.value.trim();
-
-        if(name.length<2){
-            this.showToast("Имя должно содержать хотя бы 2 символа.");
-            return;
+        if(section==="favorites"){
+            this.renderFavorites();
         }
-
-        if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){
-            this.showToast("Ник: 3–24 латинских символа, цифры или подчёркивание.");
-            return;
-        }
-
-        this.state.profile={
-            name,
-            username,
-            bio
-        };
-
-        this.saveProfileData();
-        this.renderProfile();
-        this.showToast("Профиль сохранён в этом браузере.");
     },
 
-    showToast(message){
-        const toast=this.elements.toast;
-        toast.textContent=message;
-        toast.classList.add("show");
+    mobileBack(){
+        this.el.chatList.classList.remove("mobile-hidden");
+        this.el.chatArea.classList.remove("mobile-visible");
+        this.hidePages();
+        this.state.section="chats";
 
-        clearTimeout(this.toastTimeout);
-        this.toastTimeout=setTimeout(()=>{
-            toast.classList.remove("show");
-        },2800);
+        document.querySelectorAll("[data-section]").forEach(button=>{
+            button.classList.toggle("active",button.dataset.section==="chats");
+        });
+
+        this.renderChats();
     },
 
-    autoResizeInput(){
-        const input=this.elements.messageInput;
-
-        input.addEventListener("input",()=>{
-            input.style.height="43px";
-            input.style.height=Math.min(input.scrollHeight,120)+"px";
+    resizeInput(){
+        this.el.messageInput.addEventListener("input",()=>{
+            this.el.messageInput.style.height="43px";
+            this.el.messageInput.style.height=
+                Math.min(this.el.messageInput.scrollHeight,120)+"px";
         });
     },
 
     createSnowflakes(){
         const layer=document.getElementById("snowLayer");
 
-        if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        if(!this.state.snowEnabled||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches){
             return;
         }
 
-        for(let index=0;index<24;index++){
-            const snowflake=document.createElement("span");
-            snowflake.className="snowflake";
-            snowflake.textContent="❄";
-            snowflake.style.left=Math.random()*100+"%";
-            snowflake.style.fontSize=(8+Math.random()*9)+"px";
-            snowflake.style.opacity=String(0.2+Math.random()*0.45);
-            snowflake.style.animationDuration=(9+Math.random()*15)+"s";
-            snowflake.style.animationDelay=(-Math.random()*20)+"s";
-            layer.appendChild(snowflake);
+        for(let index=0;index<26;index++){
+            const item=document.createElement("span");
+            item.className="snowflake";
+            item.textContent="❄";
+            item.style.left=Math.random()*100+"%";
+            item.style.fontSize=(8+Math.random()*9)+"px";
+            item.style.opacity=String(.2+Math.random()*.45);
+            item.style.animationDuration=(9+Math.random()*15)+"s";
+            item.style.animationDelay=(-Math.random()*20)+"s";
+            layer.appendChild(item);
         }
+    },
+
+    toggleSnow(){
+        this.state.snowEnabled=!this.state.snowEnabled;
+        this.saveSettings();
+
+        const layer=document.getElementById("snowLayer");
+        layer.innerHTML="";
+
+        if(this.state.snowEnabled){
+            this.createSnowflakes();
+        }
+
+        this.updateSnowButton();
+        this.toast(this.state.snowEnabled?"Снежинки включены.":"Снежинки выключены.");
+    },
+
+    updateSnowButton(){
+        this.el.snowToggle.textContent=this.state.snowEnabled
+            ?"Выключить снежинки"
+            :"Включить снежинки";
+    },
+
+    toast(message){
+        this.el.toast.textContent=message;
+        this.el.toast.classList.add("show");
+
+        clearTimeout(this.toastTimer);
+        this.toastTimer=setTimeout(()=>{
+            this.el.toast.classList.remove("show");
+        },2800);
     }
 };
 
@@ -1646,37 +1902,38 @@ document.addEventListener("DOMContentLoaded",()=>{
 
 window.addEventListener("resize",()=>{
     if(window.innerWidth>650){
-        ZYRION.elements.chatList.classList.remove("mobile-hidden");
-        ZYRION.elements.chatArea.classList.remove("mobile-visible");
+        ZYRION.el.chatList.classList.remove("mobile-hidden");
+        ZYRION.el.chatArea.classList.remove("mobile-visible");
 
-        ["profilePage","searchPage","settingsPage"].forEach(id=>{
-            ZYRION.elements[id].classList.remove("mobile-visible");
+        [
+            "profilePage","searchPage","settingsPage","contactsPage",
+            "groupsPage","channelsPage","favoritesPage"
+        ].forEach(id=>{
+            ZYRION.el[id].classList.remove("mobile-visible");
         });
-
-        if(ZYRION.state.activeSection==="chats"){
-            ZYRION.elements.chatArea.style.display="flex";
+    }else if(ZYRION.state.section==="chats"){
+        if(ZYRION.state.activeChatId){
+            ZYRION.el.chatList.classList.add("mobile-hidden");
+            ZYRION.el.chatArea.classList.add("mobile-visible");
+        }else{
+            ZYRION.el.chatList.classList.remove("mobile-hidden");
+            ZYRION.el.chatArea.classList.remove("mobile-visible");
         }
     }else{
-        if(ZYRION.state.activeSection==="chats"){
-            if(ZYRION.state.activeChatId){
-                ZYRION.elements.chatList.classList.add("mobile-hidden");
-                ZYRION.elements.chatArea.classList.add("mobile-visible");
-            }else{
-                ZYRION.elements.chatList.classList.remove("mobile-hidden");
-                ZYRION.elements.chatArea.classList.remove("mobile-visible");
-            }
-        }else{
-            const pageMap={
-                profile:"profilePage",
-                search:"searchPage",
-                settings:"settingsPage"
-            };
-            const pageId=pageMap[ZYRION.state.activeSection];
+        const pageMap={
+            profile:"profilePage",
+            search:"searchPage",
+            settings:"settingsPage",
+            contacts:"contactsPage",
+            groups:"groupsPage",
+            channels:"channelsPage",
+            favorites:"favoritesPage"
+        };
+        const pageId=pageMap[ZYRION.state.section];
 
-            if(pageId){
-                ZYRION.elements.chatList.classList.add("mobile-hidden");
-                ZYRION.elements[pageId].classList.add("mobile-visible");
-            }
+        if(pageId){
+            ZYRION.el.chatList.classList.add("mobile-hidden");
+            ZYRION.el[pageId].classList.add("mobile-visible");
         }
     }
 });
